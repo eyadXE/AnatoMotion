@@ -1,5 +1,28 @@
 # Changelog
 
+## M2 Pen (color mode) (2026-10-16)
+
+**Demo:** run `scripts/dev.sh`, hold a pen with a neon-green cap in your dominant hand. The
+cursor ring follows the cap; the preview shows a teal circle on it and the interaction box
+outline. The PEN chip turns green. Hide the pen: the cursor holds for 100 ms, then disappears.
+After 3 s your index fingertip takes over (toast, PEN chip "Fingertip"). Show the pen again
+and it takes back over.
+
+- Color-tip detector: HSV presets, size limits, full-res sub-pixel refinement.
+- Pen selection by track continuity and nearness to a hand (distractor rejection).
+- Pen hand = DH in the handedness vote.
+- Interaction box (central 60 % × 60 %) → viewport, clamped; One-Euro smoothing (3 levels).
+- F1 finger fallback after 3 s without a pen; Hand-only mode; `settings` message applies
+  `mode`, `smoothing`, `penDetector`, `dominantHand` live.
+- `TrackingChip` (PEN, HAND) and `Toast` components.
+- Recordings now include pen candidates.
+- **Measured:** 30.5 fps (min 28.5), latency 16 ms median / 20 ms p95 with pen detection on;
+  no false pen detections in the room over 10 s.
+- Tests: backend 54, frontend 10, all green.
+- **Not yet verified with a real pen** at 40–100 cm (synthetic images cover 1.5 cm caps at
+  those distances).
+
+
 ## M1 Hands → events (2026-10-16)
 
 **Demo:** run `scripts/dev.sh`, open http://127.0.0.1:5173. The right card shows the camera

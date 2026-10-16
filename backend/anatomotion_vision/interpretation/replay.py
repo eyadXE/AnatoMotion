@@ -4,7 +4,8 @@ Format, one JSON object per line:
     {"type": "header", "v": 1, "aspect": 1.778, "dominantHand": "right",
      "bindings": null | [...], "expect": [["pinch_tap", "end"], ...],
      "phases": ["end"], "gestures": null | [...], "note": "..."}
-    {"t": 12.345, "hands": [{"lm": [[x, y, z] x 21], "handedness": "left", "score": 0.97}]}
+    {"t": 12.345, "hands": [{"lm": [[x, y, z] x 21], "handedness": "left", "score": 0.97}],
+     "pen": [{"tip": [x, y], "area": 0.0004, "conf": 0.9}]}   # pen is optional
 
 `expect` (optional) lists the gesture events, in order, that replay must
 produce, counting only the phases in `phases` (default ["end"]: the
@@ -23,6 +24,7 @@ from typing import Any
 import numpy as np
 
 from ..perception.hands import HandObservation
+from ..perception.pen.base import PenCandidate
 from .gestures.base import Continuous, GestureEvent
 from .interpreter import Interpreter, Step
 
@@ -30,7 +32,7 @@ from .interpreter import Interpreter, Step
 @dataclass
 class Session:
     header: dict[str, Any]
-    frames: list[tuple[float, list[HandObservation]]]
+    frames: list[tuple[float, list[HandObservation], list[PenCandidate]]]
 
 
 @dataclass
@@ -64,6 +66,15 @@ def observation_to_json(h: HandObservation) -> dict[str, Any]:
     }
 
 
+def pen_to_json(p: PenCandidate) -> dict[str, Any]:
+    return {"tip": [round(p.tip[0], 5), round(p.tip[1], 5)], "area": round(p.area, 6), "conf": p.conf}
+
+
+def _pen(d: dict[str, Any]) -> PenCandidate:
+    return PenCandidate(tip=(float(d["tip"][0]), float(d["tip"][1])), area=float(d.get("area", 0.0)),
+                        conf=float(d.get("conf", 1.0)))
+
+
 def _observation(d: dict[str, Any]) -> HandObservation:
     return HandObservation(
         landmarks=np.asarray(d["lm"], dtype=np.float32),
@@ -74,13 +85,17 @@ def _observation(d: dict[str, Any]) -> HandObservation:
 
 def load_session(path: Path) -> Session:
     header: dict[str, Any] = {}
-    frames: list[tuple[float, list[HandObservation]]] = []
+    frames: list[tuple[float, list[HandObservation], list[PenCandidate]]] = []
     for line in _lines(path):
         rec = json.loads(line)
         if rec.get("type") == "header":
             header = rec
         else:
-            frames.append((float(rec["t"]), [_observation(h) for h in rec.get("hands", [])]))
+            frames.append((
+                float(rec["t"]),
+                [_observation(h) for h in rec.get("hands", [])],
+                [_pen(p) for p in rec.get("pen", [])],
+            ))
     return Session(header=header, frames=frames)
 
 
@@ -96,9 +111,10 @@ def replay(session: Session, config: dict[str, Any]) -> ReplayResult:
     interp = Interpreter(config, aspect=float(h.get("aspect", 16 / 9)))
     interp.set_dominant(h.get("dominantHand", "right"))
     interp.set_bindings(h.get("bindings"))
+    interp.set_mode(h.get("mode", "pen_hand"))
     result = ReplayResult()
-    for t, hands in session.frames:
-        step = interp.step(hands, t)
+    for t, hands, pen in session.frames:
+        step = interp.step(hands, t, pen)
         result.steps.append(step)
         result.events.extend(step.events)
         result.continuous.add(step.continuous)

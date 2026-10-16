@@ -21,6 +21,8 @@ from .interpretation.frame_source import FrameState, ServiceStatus
 from .interpretation.gestures.base import Continuous, GestureEvent
 from .interpretation.interpreter import Interpreter, Step
 from .perception.hands import HandTracker
+from .perception.pen.base import PenDetector
+from .perception.pen.color_tip import ColorTipConfig, ColorTipDetector
 from .preview import render_preview
 
 log = logging.getLogger(__name__)
@@ -39,6 +41,10 @@ class LivePipeline:
             log.error("hand model unavailable: %s", exc)
         aspect = config["camera"]["width"] / config["camera"]["height"]
         self.interpreter = Interpreter(config, aspect=aspect)
+        self.pen_cfg = config.get("pen", {})
+        self.pen_detector: PenDetector | None = None
+        self._pen_kind = "missing"
+        self._choose_pen_detector(self.pen_cfg.get("detector", "auto"))
 
         pcfg = config.get("preview", {})
         self.preview_size = tuple(pcfg.get("size", (320, 180)))
@@ -98,7 +104,7 @@ class LivePipeline:
         return ServiceStatus(
             camera="ok" if self.camera.connected else "missing",
             hands="ok" if self.tracker else "missing",
-            pen="missing",  # M2
+            pen=self._pen_kind,  # type: ignore[arg-type]
             lighting=self._lighting,  # type: ignore[arg-type]
         )
 
@@ -106,10 +112,24 @@ class LivePipeline:
         return self._preview
 
     def apply_settings(self, settings: dict[str, Any]) -> None:
-        hand = settings.get("dominantHand")
-        if hand in ("left", "right"):
-            with self._lock:
+        with self._lock:
+            hand = settings.get("dominantHand")
+            if hand in ("left", "right"):
                 self.interpreter.set_dominant(hand)
+            if isinstance(settings.get("mode"), str):
+                self.interpreter.set_mode(settings["mode"])
+            if isinstance(settings.get("smoothing"), str):
+                self.interpreter.set_smoothing(settings["smoothing"])
+            if settings.get("penDetector") in ("auto", "color", "yolo"):
+                self._choose_pen_detector(settings["penDetector"])
+
+    def _choose_pen_detector(self, kind: str) -> None:
+        # YOLO and the hybrid detector arrive in M7; until then every choice uses color.
+        if kind == "yolo":
+            log.warning("YOLO pen detector not available yet (M7); using color mode")
+        if self.pen_detector is None:
+            self.pen_detector = ColorTipDetector(ColorTipConfig.from_config(self.pen_cfg.get("color_tip", {})))
+        self._pen_kind = "color"
 
     def set_bindings(self, bindings: list[str] | None) -> None:
         with self._lock:
@@ -132,8 +152,9 @@ class LivePipeline:
                 continue
             seq = frame.seq
             hands = self.tracker.detect(frame.image, frame.t_capture) if self.tracker else []
+            pen = self.pen_detector.detect(frame.image) if self.pen_detector else []
             with self._lock:
-                step = self.interpreter.step(hands, frame.t_capture)
+                step = self.interpreter.step(hands, frame.t_capture, pen)
             now = time.monotonic()
             dt = now - last_t
             last_t = now
@@ -150,7 +171,9 @@ class LivePipeline:
     def _publish(self, step: Step, latency_ms: int) -> None:
         with self._lock:
             self._state = FrameState(
+                pointer=step.pointer,
                 ndh=step.ndh,
+                pen=step.pen,
                 hand=step.hand,
                 fps=round(self._fps, 1),
                 latency_ms=latency_ms,

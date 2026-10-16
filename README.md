@@ -67,6 +67,11 @@ Gestures use the **non-dominant hand** (left by default). The check screen logs 
 | Swipe right (G5) | Open hand, sweep it quickly to the right (> 1/4 of the frame) |
 | Thumbs-up (G6) | Fist with the thumb pointing up, hold 0.4 s |
 
+**Pen:** put a neon-green cap or tape on the pen tip and hold it in your dominant hand. Other
+colors: set `pen.color_tip.color` in the config (`green`, `magenta`, `orange`, `blue`). The
+preview shows the detected tip (teal circle) and the interaction box. No pen for 3 s → your
+dominant index fingertip becomes the pointer.
+
 To turn a real attempt into a regression test, stop the vision service (it owns the camera)
 and record landmarks only, no images:
 

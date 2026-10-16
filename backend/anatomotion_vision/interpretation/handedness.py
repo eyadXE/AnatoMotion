@@ -2,10 +2,11 @@
 
 Hands have no identity across frames, so each detected hand is matched to a
 short-lived track by nearest wrist. Each track keeps the last `window`
-handedness labels, and its label is the majority vote, so a one-frame
-label flip can't swap the hands. The NDH is the track whose label is the
-opposite of the user's dominant hand. (M2 adds: the hand nearest the pen
-bbox is the DH.)
+handedness votes, and its label is the majority, so a one-frame flip can't
+swap the hands. A vote is MediaPipe's handedness label, except when the pen
+tip is seen: then the hand nearest the pen votes "dominant" and the other
+"non-dominant" (the pen hand is the DH by definition). The NDH is the track
+labelled opposite to the user's dominant hand.
 """
 
 from __future__ import annotations
@@ -29,14 +30,25 @@ class _Track:
 
 
 class HandAssigner:
-    def __init__(self, dominant: Handedness = "right", window: int = 10, max_jump: float = 0.25) -> None:
+    def __init__(
+        self,
+        dominant: Handedness = "right",
+        window: int = 10,
+        max_jump: float = 0.25,
+        pen_gate: float = 0.15,
+    ) -> None:
         self.dominant: Handedness = dominant
         self.window = window
         self.max_jump = max_jump  # max wrist travel per frame to keep a track (normalized)
+        self.pen_gate = pen_gate  # max pen-tip distance from a hand's landmarks to claim it (normalized)
         self._tracks: list[_Track] = []
 
+    @property
+    def non_dominant(self) -> Handedness:
+        return "left" if self.dominant == "right" else "right"
+
     def assign(
-        self, hands: list[HandObservation]
+        self, hands: list[HandObservation], pen_tip: tuple[float, float] | None = None
     ) -> tuple[HandObservation | None, HandObservation | None]:
         """Returns (dominant, non_dominant) observations; either may be None."""
         matched: list[tuple[HandObservation, _Track]] = []
@@ -52,10 +64,17 @@ class HandAssigner:
                 self._tracks.append(track)
             track.wrist = wrist
             track.missed = 0
-            track.labels.append(obs.handedness)
+            matched.append((obs, track))
+
+        pen_hand = self._pen_hand([obs for obs, _ in matched], pen_tip)
+        for obs, track in matched:
+            if pen_hand is None:
+                vote = obs.handedness
+            else:
+                vote = self.dominant if obs is pen_hand else self.non_dominant
+            track.labels.append(vote)
             while len(track.labels) > self.window:
                 track.labels.popleft()
-            matched.append((obs, track))
 
         for track in free:
             track.missed += 1
@@ -80,3 +99,13 @@ class HandAssigner:
             else:
                 ndh = obs
         return dh, ndh
+
+    def _pen_hand(
+        self, hands: list[HandObservation], pen_tip: tuple[float, float] | None
+    ) -> HandObservation | None:
+        if pen_tip is None or not hands:
+            return None
+        tip = np.array(pen_tip)
+        dists = [float(np.min(np.linalg.norm(h.landmarks[:, :2] - tip, axis=1))) for h in hands]
+        i = int(np.argmin(dists))
+        return hands[i] if dists[i] <= self.pen_gate else None

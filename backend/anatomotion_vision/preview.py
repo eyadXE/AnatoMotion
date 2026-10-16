@@ -31,6 +31,16 @@ def render_preview(bgr: np.ndarray, step: Step | None, size: tuple[int, int], qu
     if step is not None:
         if step.dh_obs is not None:
             _skeleton(img, step.dh_obs.landmarks, WHITE)
+        x0, y0, x1, y1 = (int(v * s) for v, s in zip(step.box, (w, h, w, h)))
+        cv2.rectangle(img, (x0, y0), (x1, y1), MUTED, 1, cv2.LINE_AA)  # interaction box
+        if step.pen_tip is not None:
+            px, py = int(step.pen_tip.tip[0] * w), int(step.pen_tip.tip[1] * h)
+            color = ACCENT if step.pen == "ok" else WARNING
+            cv2.circle(img, (px, py), 7, color, 2, cv2.LINE_AA)
+            cv2.circle(img, (px, py), 1, color, -1, cv2.LINE_AA)
+        if step.pointer is not None and step.pointer.src == "finger" and step.dh_obs is not None:
+            fx, fy = int(step.dh_obs.landmarks[8, 0] * w), int(step.dh_obs.landmarks[8, 1] * h)
+            cv2.circle(img, (fx, fy), 7, WHITE, 2, cv2.LINE_AA)
         if step.ndh_obs is not None:
             _skeleton(img, step.ndh_obs.landmarks, ACCENT)
             f = step.ndh_features

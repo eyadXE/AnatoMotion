@@ -5,7 +5,7 @@
 
 Stop the vision service first (only one process can own the camera).
 Copy good recordings to tests/fixtures/recorded/ and they become tests.
-M2 adds pen observations to each frame.
+Each frame stores hand landmarks and color-tip pen candidates, never images.
 """
 
 from __future__ import annotations
@@ -18,8 +18,9 @@ from pathlib import Path
 
 from anatomotion_vision.capture.camera import Camera
 from anatomotion_vision.config import load_config
-from anatomotion_vision.interpretation.replay import observation_to_json
+from anatomotion_vision.interpretation.replay import observation_to_json, pen_to_json
 from anatomotion_vision.perception.hands import HandTracker
+from anatomotion_vision.perception.pen.color_tip import ColorTipConfig, ColorTipDetector
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -40,6 +41,7 @@ def main() -> int:
     cfg = load_config(args.config)
     cam = Camera(cfg["camera"])
     tracker = HandTracker(ROOT / cfg["hands"]["model"], cfg["hands"])
+    pen = ColorTipDetector(ColorTipConfig.from_config(cfg.get("pen", {}).get("color_tip", {})))
     cam.start()
     try:
         if cam.wait_newer(0, timeout=5.0) is None:
@@ -77,7 +79,11 @@ def main() -> int:
                     continue
                 seq = frame.seq
                 hands = tracker.detect(frame.image, frame.t_capture)
-                rec = {"t": round(frame.t_capture, 4), "hands": [observation_to_json(h) for h in hands]}
+                rec = {
+                    "t": round(frame.t_capture, 4),
+                    "hands": [observation_to_json(h) for h in hands],
+                    "pen": [pen_to_json(p) for p in pen.detect(frame.image)],
+                }
                 fh.write(json.dumps(rec) + "\n")
                 n += 1
         print(f"saved {n} frames ({n / args.seconds:.1f} fps) to {args.out}")

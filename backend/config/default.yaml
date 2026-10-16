@@ -71,6 +71,36 @@ gestures:
     progress_hz: 15
     release_frames: 2
 
+pen:
+  detector: auto        # auto | color | yolo  (auto = hybrid when the YOLO model + CUDA exist, M7; else color)
+  color_tip:
+    color: green        # preset: green | magenta | orange | blue (OpenCV HSV ranges in color_tip.py)
+    hsv_low: null       # set both to override the preset, e.g. [35, 90, 90]
+    hsv_high: null
+    work_width: 640     # detection resolution; centroid is refined at full resolution
+    min_area_px: 10     # at work resolution (~1.5 cm cap at 1 m is ~35 px)
+    max_area_frac: 0.02 # bigger blobs are not a pen tip
+    good_area_px: 60
+    max_candidates: 4
+    refine_margin_px: 6  # full-res centroid refinement window = blob bbox + margin
+
+pointer:
+  box: [0.2, 0.2, 0.8, 0.8]  # interaction box in the camera frame (x0, y0, x1, y1); calibration overrides
+  smoothing: medium     # low | medium | high (overridden by the frontend settings message)
+  track_gate: 0.12      # max tip jump per frame to stay on the same pen track (frame fraction)
+  track_memory_s: 0.3
+  hand_gate: 2.5        # a new pen track must start within this many hand scales of a hand
+  min_conf: 0.2
+  low_conf: 0.5         # below this the PEN chip shows "low"
+  coast_s: 0.1          # keep the last position through brief misses
+  finger_fallback_s: 3.0  # F1: no pen for this long -> index fingertip of the pen hand
+  reacquire_frames: 3   # consecutive pen detections before the pen takes back over
+
+smoothing:              # One-Euro parameters per level, in normalized screen units
+  low:    {min_cutoff: 3.0, beta: 20.0, d_cutoff: 1.0}
+  medium: {min_cutoff: 1.5, beta: 10.0, d_cutoff: 1.0}
+  high:   {min_cutoff: 0.7, beta: 5.0,  d_cutoff: 1.0}
+
 preview:
   size: [320, 180]
   fps: 10

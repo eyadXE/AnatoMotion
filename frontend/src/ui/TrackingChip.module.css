@@ -1,0 +1,24 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.state { font-weight: 400; color: var(--text-muted); }
+
+.ok .dot { background: var(--success); }
+.ok { border-color: color-mix(in srgb, var(--success) 50%, var(--border)); }
+.low .dot { background: var(--warning); }
+.low { border-color: color-mix(in srgb, var(--warning) 60%, var(--border)); }
+.lost .dot { background: transparent; border: 2px solid var(--text-disabled); }
+.lost { color: var(--text-muted); }

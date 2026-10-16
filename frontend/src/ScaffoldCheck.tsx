@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { APP_NAME, DEV_INPUT, HEALTH_URL, PREVIEW_URL } from './app.config';
-import { onInput, usePointer, useServiceState, type GestureName } from './input';
+import { onInput, usePointer, useServiceState, type GestureName, type PointerPx } from './input';
 import styles from './ScaffoldCheck.module.css';
+import { Toast, useToast } from './ui/Toast';
+import { TrackingChip } from './ui/TrackingChip';
 
 type Health = { state: 'pending' } | { state: 'ok'; uptimeS: number } | { state: 'error' };
 type Tone = 'ok' | 'warn' | 'bad';
@@ -22,6 +24,7 @@ export function ScaffoldCheck() {
   const pointer = usePointer();
   const health = useHealth(service.connection === 'open');
   const { log, progress } = useGestureLog();
+  const toast = usePointerSourceToast(pointer);
 
   const ws = service.connection;
   const camOk = service.status?.camera === 'ok';
@@ -36,6 +39,14 @@ export function ScaffoldCheck() {
         {ws === 'open' && service.status?.lighting === 'dark' && (
           <div className={styles.banner}>It's a bit dark: turn on a light facing you</div>
         )}
+      </div>
+      <div className={styles.chips}>
+        <TrackingChip
+          label="PEN"
+          state={pointer?.src === 'finger' ? 'low' : (tracking?.pen ?? 'lost')}
+          detail={pointer?.src === 'finger' ? 'Fingertip' : undefined}
+        />
+        <TrackingChip label="HAND" state={tracking?.hand ?? 'lost'} />
       </div>
       <header className={styles.head}>
         <h1 className={styles.wordmark}>{APP_NAME}</h1>
@@ -74,7 +85,7 @@ export function ScaffoldCheck() {
           />
           <Check
             label="Pointer"
-            value={pointer ? `✓ ${pointer.src} ${Math.round(pointer.x)}, ${Math.round(pointer.y)}` : '– Not tracked (M2)'}
+            value={pointer ? `✓ ${pointer.src} ${Math.round(pointer.x)}, ${Math.round(pointer.y)}` : '– Not visible'}
             tone={pointer ? 'ok' : 'warn'}
           />
         </ul>
@@ -108,6 +119,7 @@ export function ScaffoldCheck() {
       </div>
 
       {DEV_INPUT && <p className={styles.note}>Dev input enabled: the mouse simulates the pen pointer.</p>}
+      <Toast message={toast} />
     </main>
   );
 }
@@ -163,6 +175,20 @@ function useGestureLog() {
     [],
   );
   return { log, progress };
+}
+
+/** F1: tell the user when the fingertip stands in for the pen, and when the pen is back. */
+function usePointerSourceToast(pointer: PointerPx | null): string | null {
+  const [message, show] = useToast();
+  const last = useRef<PointerPx['src'] | null>(null);
+  const src = pointer?.src ?? null;
+  useEffect(() => {
+    if (src === null) return;
+    if (last.current !== 'finger' && src === 'finger') show('No pen seen: your fingertip is the pointer for now');
+    if (last.current === 'finger' && src === 'pen') show('Pen found: pointing with the pen again');
+    last.current = src;
+  }, [src, show]);
+  return message;
 }
 
 function useHealth(connected: boolean): Health {

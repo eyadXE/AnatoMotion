@@ -79,3 +79,31 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
     MediaPipe output. Fixture headers can filter by `phases` and `gestures`.
 28. **`/preview` is served by the backend only to local origins**, like `/ws`, and returns 503
     while the camera is missing.
+
+## M2 (2026-10-16)
+
+29. **Color detection runs on a 640-wide copy, then each blob's centroid is refined on the
+    full-resolution frame** inside its own bounding box plus 6 px. Sub-pixel accuracy at 40–100 cm
+    for ~1 ms. (A fixed-size refinement window clipped close-up tips and biased the centroid;
+    caught by the tests.)
+30. **L1 returns every color candidate; L2 picks the pen.** The pick is the candidate that
+    continues the current track (≤ 12 % of frame width per frame), else the largest one within
+    2.5 hand scales of a hand. A green mug on the desk can't start a pen track. With no hands in
+    view, the largest candidate is used.
+31. **The hand nearest the pen tip votes "dominant"** in the 10-frame handedness vote (§7.1),
+    overriding MediaPipe's label for that frame. The pen hand is the DH by definition, so this
+    fixes mislabelled hands.
+32. **Pointer timeline in Pen + Hand mode:** pen seen → pen pointer; misses ≤ 100 ms → keep the
+    last position (`pen: low`); then no pointer (`pen: lost`) until 3 s, when the DH index
+    fingertip takes over (`src: finger`). The pen takes back over after 3 consecutive detections.
+    The 3 s count starts at startup. The filter resets on every pen ↔ finger switch so the cursor
+    doesn't glide between them.
+33. **One-Euro runs in normalized screen space**, after the interaction-box mapping and clamp.
+    Presets: low 3.0 Hz / β 20, medium 1.5 / 10, high 0.7 / 5 (β is larger than the paper's
+    pixel-space values because units are 0..1).
+34. **`penDetector: yolo` and `auto` both use color until M7.** The status reports `pen: color`,
+    and choosing `yolo` logs a warning.
+35. **The frontend shows a toast whenever the fingertip takes over** (including at startup with no
+    pen ever seen) and when the pen comes back. The PEN chip then reads "Fingertip" in amber.
+36. **Pen color presets** (OpenCV HSV): green (default, neon highlighter cap), magenta, orange,
+    blue, or explicit `hsv_low`/`hsv_high`. The picker in calibration (M6) will write these.
