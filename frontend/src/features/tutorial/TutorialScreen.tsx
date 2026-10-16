@@ -208,6 +208,7 @@ function DwellLesson({ onDone, onStatus }: { onDone: () => void; onStatus: (s: s
 function CubeLesson({ kind, onDone, onStatus }: { kind: 'rotate' | 'zoom'; onDone: () => void; onStatus: (s: string) => void }) {
   const [rot, setRot] = useState({ x: -20, y: 30 });
   const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
   const progress = useRef({ turned: 0, grew: false, shrank: false, done: false });
   useEffect(
     () =>
@@ -226,17 +227,17 @@ function CubeLesson({ kind, onDone, onStatus }: { kind: 'rotate' | 'zoom'; onDon
           }
         }
         if (kind === 'zoom' && e.zoomDelta) {
-          setZoom((z) => {
-            const nz = Math.min(2.2, Math.max(0.5, z * Math.exp(e.zoomDelta)));
-            if (nz >= 1.5) p.grew = true;
-            if (p.grew && nz <= 0.8) p.shrank = true;
-            onStatus(!p.grew ? 'Push toward the camera to make it bigger' : !p.shrank ? 'Now pull back to make it smaller' : 'Done ✓');
-            if (p.grew && p.shrank && !p.done) {
-              p.done = true;
-              onDone();
-            }
-            return nz;
-          });
+          // compute outside the state updater: updaters must not set other components' state
+          const nz = Math.min(2.2, Math.max(0.5, zoomRef.current * Math.exp(e.zoomDelta)));
+          zoomRef.current = nz;
+          setZoom(nz);
+          if (nz >= 1.5) p.grew = true;
+          if (p.grew && nz <= 0.8) p.shrank = true;
+          onStatus(!p.grew ? 'Push toward the camera to make it bigger' : !p.shrank ? 'Now pull back to make it smaller' : 'Done ✓');
+          if (p.grew && p.shrank && !p.done) {
+            p.done = true;
+            onDone();
+          }
         }
       }),
     [kind, onDone, onStatus],

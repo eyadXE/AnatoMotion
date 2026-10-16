@@ -19,7 +19,7 @@ import numpy as np
 from ..perception.hands import Handedness, HandObservation
 
 
-@dataclass
+@dataclass(eq=False)  # identity equality: fields hold numpy arrays, which can't be compared with ==
 class _Track:
     wrist: np.ndarray
     labels: deque[Handedness] = field(default_factory=deque)

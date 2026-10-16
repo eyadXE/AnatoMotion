@@ -19,8 +19,13 @@ export function setScreen(name: string): void {
   sendContext();
 }
 
-function sendContext(): void {
-  vision.send({ v: 1, type: 'context', screen, activeBindings: activeGestureNames() });
+let lastContext = '';
+
+function sendContext(force = false): void {
+  const names = activeGestureNames();
+  const key = `${screen}|${names.join(',')}`;
+  if (!force && key === lastContext) return; // bindings recompute on renders; only send real changes
+  if (vision.send({ v: 1, type: 'context', screen, activeBindings: names })) lastContext = key;
 }
 
 /**
@@ -41,10 +46,8 @@ export function startInput(): void {
       }
     }
   });
-  subscribeBindings(sendContext);
-  vision.onService((s) => {
-    if (s.connection === 'open') sendContext();
-  });
+  subscribeBindings(() => sendContext());
+  vision.onOpen(() => sendContext(true)); // new connection: the backend has no context yet
   for (const a of adapters) a.connect();
   const loop = () => {
     interaction.tick();

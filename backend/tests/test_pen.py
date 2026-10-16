@@ -222,3 +222,14 @@ def test_interpreter_end_to_end_pen_pointer():
     assert step.pen_tip == pen[0]
     assert step.ndh.present and step.ndh_obs is not None
     assert step.ndh_obs.landmarks[0, 0] == pytest.approx(0.3)
+
+
+def test_two_hands_in_changing_order_never_crash_the_assigner():
+    """Regression: matching the second track called list.remove -> dataclass __eq__ on numpy arrays."""
+    a = obs(Hand("open", (0.3, 0.7), handedness="left"))
+    b = obs(Hand("open", (0.7, 0.7), handedness="right"))
+    assigner = HandAssigner(dominant="right")
+    for i in range(20):
+        hands = [a, b] if i % 2 else [b, a]
+        dh, ndh = assigner.assign(hands, pen_tip=(0.7, 0.6) if i % 3 == 0 else None)
+    assert dh is b and ndh is a

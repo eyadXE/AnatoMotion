@@ -68,6 +68,7 @@ class LivePipeline:
         self._preview: bytes | None = None
         self._lighting = "ok"
         self._fps = 0.0
+        self._last_error_log = 0.0
         self._listener: Callable[[], None] | None = None
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="pipeline", daemon=True)
@@ -191,10 +192,18 @@ class LivePipeline:
                     self._publish_lost(time.monotonic())
                 continue
             seq = frame.seq
-            hands = self.tracker.detect(frame.image, frame.t_capture) if self.tracker else []
-            pen = self.pen_detector.detect(frame.image) if self.pen_detector else []
-            with self._lock:
-                step = self.interpreter.step(hands, frame.t_capture, pen)
+            try:
+                hands = self.tracker.detect(frame.image, frame.t_capture) if self.tracker else []
+                pen = self.pen_detector.detect(frame.image) if self.pen_detector else []
+                with self._lock:
+                    step = self.interpreter.step(hands, frame.t_capture, pen)
+            except Exception:
+                # one bad frame must never stop tracking: log it (rate-limited) and carry on
+                now = time.monotonic()
+                if now - self._last_error_log > 5.0:
+                    log.exception("frame processing failed; continuing")
+                    self._last_error_log = now
+                continue
             now = time.monotonic()
             dt = now - last_t
             last_t = now

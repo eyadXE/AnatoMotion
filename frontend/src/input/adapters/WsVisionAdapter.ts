@@ -52,6 +52,16 @@ export class WsVisionAdapter implements InputAdapter {
     return () => this.inputListeners.delete(cb);
   }
 
+  /** Called once each time the WebSocket (re)opens: the place to (re)send settings and context. */
+  onOpen(cb: () => void): () => void {
+    let wasOpen = this.state.connection === 'open';
+    return this.onService((s) => {
+      const open = s.connection === 'open';
+      if (open && !wasOpen) cb();
+      wasOpen = open;
+    });
+  }
+
   onService(cb: Listener<ServiceState>): () => void {
     this.serviceListeners.add(cb);
     cb(this.state);

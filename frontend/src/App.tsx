@@ -31,9 +31,7 @@ export function App() {
       penDetector: settings.penDetector,
     };
     vision.send(msg);
-    return vision.onService((st) => {
-      if (st.connection === 'open') vision.send(msg);
-    });
+    return vision.onOpen(() => vision.send(msg));
   }, [settings]);
 
   const Screen = routeComponent(route.name);

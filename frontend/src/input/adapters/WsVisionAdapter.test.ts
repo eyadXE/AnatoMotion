@@ -124,6 +124,19 @@ describe('WsVisionAdapter', () => {
     expect(FakeSocket.instances).toHaveLength(3);
   });
 
+  it('onOpen fires once per (re)connection, not on every frame', () => {
+    const opened = vi.fn();
+    adapter.onOpen(opened);
+    sock().open();
+    sock().receive(frame(null));
+    sock().receive(frame({ x: 0.5, y: 0.5, src: 'pen', conf: 1 }));
+    expect(opened).toHaveBeenCalledTimes(1);
+    sock().close();
+    vi.advanceTimersByTime(500);
+    sock().open();
+    expect(opened).toHaveBeenCalledTimes(2);
+  });
+
   it('does not reconnect after disconnect()', () => {
     sock().open();
     adapter.disconnect();

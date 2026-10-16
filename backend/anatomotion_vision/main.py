@@ -40,7 +40,8 @@ def cli() -> None:
     host, port = config["server"]["host"], config["server"]["port"]
     # Access log only with --dev: /health is polled every 2 s.
     access_log = logging.getLogger("aiohttp.access") if args.dev else None
-    web.run_app(server.build_app(), host=host, port=port, print=None, access_log=access_log)
+    # open MJPEG /preview streams never end on their own, so don't wait aiohttp's default 60 s for them
+    web.run_app(server.build_app(), host=host, port=port, print=None, access_log=access_log, shutdown_timeout=2.0)
 
 
 if __name__ == "__main__":
