@@ -1,0 +1,40 @@
+{
+  "id": "white_matter",
+  "meshNames": [
+    "Allen_white_matter_of_forebrain_L",
+    "Allen_anterior_commissure_L",
+    "Allen_corpus_callosum_L",
+    "Allen_optic_tract_L",
+    "Allen_optic_radiation_L",
+    "Allen_white_matter_of_forebrain_R",
+    "Allen_anterior_commissure_R",
+    "Allen_corpus_callosum_R",
+    "Allen_optic_tract_R",
+    "Allen_optic_radiation_R",
+    "VH_M_optic_chiasm"
+  ],
+  "name": "Cerebral white matter and commissures",
+  "latin": "Substantia alba cerebri",
+  "system": "nervous",
+  "overview": "The myelinated fibre tracts of the cerebrum, including the corpus callosum, the anterior commissure and the visual pathway.",
+  "structure": [
+    "Corpus callosum: largest commissure joining the hemispheres",
+    "Optic chiasm, optic tracts and optic radiations",
+    "Projection, association and commissural fibres"
+  ],
+  "function": [
+    "Fast communication between cortical areas and with deeper structures"
+  ],
+  "clinical": [
+    "Multiple sclerosis plaques in periventricular white matter",
+    "Pituitary tumours compress the optic chiasm (bitemporal hemianopia)"
+  ],
+  "related": [
+    "basal_ganglia",
+    "occipital_lobe",
+    "ventricles"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

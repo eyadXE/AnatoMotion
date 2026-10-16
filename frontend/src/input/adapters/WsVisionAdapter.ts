@@ -1,5 +1,5 @@
 import { WS_BACKOFF, WS_URL } from '../../app.config';
-import { parseServerMsg, type ClientMsg, type FrameMsg, type StatusMsg } from '../protocol';
+import { parseServerMsg, type CalibrationMsg, type ClientMsg, type FrameMsg, type StatusMsg } from '../protocol';
 import type { InputAdapter, InputEvent } from '../types';
 
 export type Connection = 'connecting' | 'open' | 'reconnecting';
@@ -22,6 +22,7 @@ export class WsVisionAdapter implements InputAdapter {
   private ws: WebSocket | null = null;
   private inputListeners = new Set<Listener<InputEvent>>();
   private serviceListeners = new Set<Listener<ServiceState>>();
+  private calibrationListeners = new Set<Listener<CalibrationMsg>>();
   private state: ServiceState = { connection: 'connecting', status: null, tracking: null, ndh: null };
   private backoffMs: number = WS_BACKOFF.initialMs;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -57,7 +58,17 @@ export class WsVisionAdapter implements InputAdapter {
     return () => this.serviceListeners.delete(cb);
   }
 
+  onCalibration(cb: Listener<CalibrationMsg>): () => void {
+    this.calibrationListeners.add(cb);
+    return () => this.calibrationListeners.delete(cb);
+  }
+
   send(msg: ClientMsg): boolean {
+    return this.sendRaw(msg);
+  }
+
+  /** For message types outside the typed set (e.g. batched `log` events). */
+  sendRaw(msg: { v: 1; type: string } & Record<string, unknown>): boolean {
     if (this.ws?.readyState !== WebSocket.OPEN) return false;
     this.ws.send(JSON.stringify(msg));
     return true;
@@ -99,7 +110,7 @@ export class WsVisionAdapter implements InputAdapter {
         this.emit({ kind: 'gesture', name: msg.name, phase: msg.phase, progress: msg.progress });
         break;
       case 'calibration':
-        // Routed to the calibration feature in M6.
+        for (const cb of this.calibrationListeners) cb(msg);
         break;
     }
   }

@@ -1,0 +1,26 @@
+{
+  "id": "brachialis",
+  "meshNames": [
+    "arm_brachialis"
+  ],
+  "name": "Brachialis",
+  "latin": "Musculus brachialis",
+  "system": "musculoskeletal",
+  "overview": "A broad muscle deep to the biceps, from the lower anterior humerus to the coronoid process and ulnar tuberosity.",
+  "structure": [
+    "Lies directly on the elbow joint capsule",
+    "Innervation: mainly musculocutaneous nerve"
+  ],
+  "function": [
+    "Main flexor of the elbow in every forearm position"
+  ],
+  "clinical": [
+    "Myositis ossificans after elbow injury"
+  ],
+  "related": [
+    "biceps_brachii",
+    "humerus"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

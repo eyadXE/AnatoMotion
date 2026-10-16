@@ -1,0 +1,33 @@
+{
+  "name": "Heart",
+  "latin": "Cor",
+  "overview": "A four-chambered muscular pump in the middle mediastinum. The right side pumps deoxygenated blood to the lungs; the left side pumps oxygenated blood to the body.",
+  "structure": [
+    "Two atria receive blood, two ventricles pump it out",
+    "Four valves keep blood flowing one way: tricuspid, pulmonary, mitral, aortic",
+    "Wall layers: endocardium, myocardium, epicardium; enclosed by the pericardium"
+  ],
+  "function": [
+    "Pulmonary circulation (right heart) and systemic circulation (left heart) in series",
+    "Intrinsic conduction: SA node → AV node → bundle of His → Purkinje fibres"
+  ],
+  "clinical": [
+    "Ischaemic heart disease from coronary artery narrowing",
+    "Valve stenosis or regurgitation produces murmurs"
+  ],
+  "system": "cardiovascular",
+  "parts": [
+    "left_ventricle",
+    "right_ventricle",
+    "left_atrium",
+    "right_atrium",
+    "interventricular_septum",
+    "mitral_valve",
+    "tricuspid_valve",
+    "aortic_valve",
+    "pulmonary_valve",
+    "papillary_muscles"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

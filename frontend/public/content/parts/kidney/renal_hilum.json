@@ -1,0 +1,27 @@
+{
+  "id": "renal_hilum",
+  "meshNames": [
+    "VH_M_hilum_of_kidney_L"
+  ],
+  "name": "Renal hilum",
+  "latin": "Hilum renale",
+  "system": "urinary",
+  "overview": "The vertical slit on the medial border where structures enter and leave the kidney. It opens into the renal sinus.",
+  "structure": [
+    "Front to back: renal vein, renal artery, renal pelvis",
+    "Lies at about the level of L1 on the left"
+  ],
+  "function": [
+    "Entry and exit point for blood vessels, nerves, lymphatics and the ureter"
+  ],
+  "clinical": [
+    "Pelviureteric junction obstruction",
+    "Renal artery stenosis causes renovascular hypertension"
+  ],
+  "related": [
+    "renal_capsule",
+    "renal_papillae"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,30 @@
+{
+  "id": "right_upper_lobe",
+  "meshNames": [
+    "VH_M_right_apical_bronchopulmonary_segment",
+    "VH_M_right_posterior_bronchopulmonary_segment",
+    "VH_M_right_anterior_bronchopulmonary_segment"
+  ],
+  "name": "Right upper lobe",
+  "latin": "Lobus superior pulmonis dextri",
+  "system": "respiratory",
+  "overview": "The upper lobe of the right lung, separated from the middle lobe by the horizontal fissure and from the lower lobe by the oblique fissure.",
+  "structure": [
+    "Segments: apical (S1), posterior (S2), anterior (S3)",
+    "Supplied by the right upper lobe bronchus, the first branch of the right main bronchus"
+  ],
+  "function": [
+    "Ventilation and gas exchange"
+  ],
+  "clinical": [
+    "Apical tumours (Pancoast) can involve the brachial plexus and sympathetic chain",
+    "Reactivated tuberculosis favours the apical and posterior segments"
+  ],
+  "related": [
+    "right_middle_lobe",
+    "bronchial_tree"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

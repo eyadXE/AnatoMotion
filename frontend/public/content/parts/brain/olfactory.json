@@ -1,0 +1,37 @@
+{
+  "id": "olfactory",
+  "meshNames": [
+    "Allen_olfactory_bulb_L",
+    "Allen_anterior_olfactory_nucleus_L",
+    "Allen_piriform_region_L",
+    "Allen_olfactory_tract_L",
+    "Allen_lateral_olfactory_gyrus_L",
+    "Allen_olfactory_bulb_R",
+    "Allen_anterior_olfactory_nucleus_R",
+    "Allen_piriform_region_R",
+    "Allen_olfactory_tract_R",
+    "Allen_lateral_olfactory_gyrus_R"
+  ],
+  "name": "Olfactory structures",
+  "latin": "Rhinencephalon",
+  "system": "nervous",
+  "overview": "The pathway for smell: olfactory bulb and tract under the frontal lobe, and the olfactory (piriform) cortex.",
+  "structure": [
+    "Olfactory bulb on the cribriform plate",
+    "Olfactory tract to the anterior perforated substance",
+    "Piriform cortex: primary olfactory cortex"
+  ],
+  "function": [
+    "Smell; the only sense that reaches the cortex without a thalamic relay"
+  ],
+  "clinical": [
+    "Anosmia after head injury (shearing of olfactory fibres)",
+    "Early loss of smell in Parkinson's disease"
+  ],
+  "related": [
+    "frontal_lobe",
+    "hippocampus_amygdala"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,34 @@
+{
+  "id": "renal_papillae",
+  "meshNames": [
+    "VH_M_renal_papilla_L_a",
+    "VH_M_renal_papilla_L_b",
+    "VH_M_renal_papilla_L_c",
+    "VH_M_renal_papilla_L_d",
+    "VH_M_renal_papilla_L_e",
+    "VH_M_renal_papilla_L_f",
+    "VH_M_renal_papilla_L_g",
+    "VH_M_renal_papilla_L_h",
+    "VH_M_renal_papilla_L_i"
+  ],
+  "name": "Renal papillae",
+  "latin": "Papillae renales",
+  "system": "urinary",
+  "overview": "The rounded tips of the renal pyramids, where collecting ducts open and urine drains into the minor calyces.",
+  "structure": [
+    "Perforated by the openings of papillary ducts (area cribrosa)",
+    "Each fits into the cup of a minor calyx"
+  ],
+  "function": [
+    "Deliver final urine into the collecting system"
+  ],
+  "clinical": [
+    "Renal papillary necrosis can cause haematuria and obstruction"
+  ],
+  "related": [
+    "renal_pyramids",
+    "renal_hilum"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

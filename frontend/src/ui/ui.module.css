@@ -1,0 +1,57 @@
+/* Shared design-system styles. Same style = same behaviour everywhere (SPEC §9.1). */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--btn-h);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  border: var(--bw) solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body-lg);
+  font-weight: 600;
+  transition: box-shadow 120ms, border-color 120ms, transform 120ms, background 120ms;
+  user-select: none;
+}
+.btn .icon { font-size: 1.05em; line-height: 1; }
+
+.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.destructive { background: transparent; color: var(--danger); border: 2px solid var(--danger); }
+
+/* hover = border + glow (dwell progress lives only on the cursor ring) */
+.hover { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 28px rgb(45 212 191 / 0.35); }
+.primary.hover { border-color: #fff; box-shadow: 0 0 0 3px #fff, 0 0 28px rgb(45 212 191 / 0.55); }
+.destructive.hover { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger), 0 0 28px rgb(244 63 94 / 0.35); }
+.selected { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.disabled { opacity: 0.4; box-shadow: none; }
+
+.segmented { display: flex; gap: var(--space-1); }
+.segment {
+  min-width: 104px;
+  min-height: clamp(46px, 6.2vh, 72px);
+  padding: 0 14px;
+  white-space: nowrap;
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+
+.card {
+  background: var(--surface);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.overline {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.muted { color: var(--text-muted); }

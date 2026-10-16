@@ -1,0 +1,31 @@
+{
+  "id": "pulmonary_hila",
+  "meshNames": [
+    "VH_M_hilum_L",
+    "VH_M_hilum_upper_L",
+    "VH_M_hilum_lower_L",
+    "VH_M_hilum_R",
+    "VH_M_hilum_upper_R",
+    "VH_M_hilum_middle_R",
+    "VH_M_hilum_lower_R"
+  ],
+  "name": "Pulmonary hila",
+  "latin": "Hilum pulmonis",
+  "system": "respiratory",
+  "overview": "The area on the medial surface of each lung where the root of the lung (bronchi, pulmonary vessels, nerves, lymphatics) enters and leaves.",
+  "structure": [
+    "Pulmonary veins lie most anterior and inferior",
+    "On the right the upper lobe bronchus lies above the pulmonary artery (eparterial)"
+  ],
+  "function": [
+    "Passage for airways, blood vessels and lymph"
+  ],
+  "clinical": [
+    "Hilar lymphadenopathy in sarcoidosis, tuberculosis or lung cancer"
+  ],
+  "related": [
+    "bronchial_tree"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,37 @@
+.panel {
+  position: relative;
+  width: clamp(420px, 29vw, 560px);
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  background: var(--surface);
+  border-left: var(--bw) solid var(--border);
+  min-height: 0;
+}
+.rail { width: 64px; padding: var(--space-2) 0; display: grid; justify-items: center; align-content: start; background: var(--surface); border-left: var(--bw) solid var(--border); }
+.rail > * { width: 56px; min-height: 120px; padding: 0; writing-mode: vertical-rl; font-size: var(--fs-body); }
+.head { display: grid; gap: 4px; padding-right: 150px; }
+.hide { position: absolute; top: var(--space-2); right: var(--space-2); min-height: 72px; padding: 0 var(--space-2); }
+.name { font-size: var(--fs-h1); font-weight: 700; line-height: 1.15; }
+.latin { font-style: italic; color: var(--text-muted); font-size: var(--fs-body); }
+.tag { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--fs-caption); }
+.tag i { width: 10px; height: 10px; border-radius: 50%; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tabs .tab { min-height: 72px; min-width: 0; padding: 0 4px; font-size: var(--fs-body); font-weight: 600; }
+@media (max-width: 1600px) { .tabs .tab { font-size: var(--fs-caption); } .head { padding-right: 120px; } }
+.scrollZone {
+  min-height: 56px; height: 56px; font-size: var(--fs-caption); font-weight: 500;
+  border-style: dashed; color: var(--text-muted); background: transparent;
+}
+.bodyWrap { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
+.body { min-height: 0; overflow-y: auto; scrollbar-width: none; font-size: var(--fs-body); line-height: 1.55; padding-right: 4px; }
+.body::-webkit-scrollbar { display: none; }
+.body h3 { font-size: var(--fs-caption); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: var(--space-2) 0 6px; }
+.body ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+.body li::marker { color: var(--accent); }
+.hintBox { padding: var(--space-2); border-radius: var(--radius-md); border: var(--bw) dashed var(--border); color: var(--text-muted); margin-top: var(--space-2); }
+.related { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.related > *, .related .btn { min-height: 64px; font-size: var(--fs-caption); padding: 0 var(--space-2); }
+.draft { font-size: 14px; color: var(--text-muted); }

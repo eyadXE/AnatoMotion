@@ -1,0 +1,28 @@
+{
+  "id": "renal_capsule",
+  "meshNames": [
+    "VH_M_kidney_capsule_L"
+  ],
+  "name": "Renal capsule",
+  "latin": "Capsula fibrosa renis",
+  "system": "urinary",
+  "overview": "A tough fibrous layer tightly covering the kidney's surface. Outside it lie perirenal fat, renal fascia and pararenal fat.",
+  "structure": [
+    "Thin, dense connective tissue",
+    "Continues at the hilum onto the walls of the renal sinus"
+  ],
+  "function": [
+    "Protects the kidney and helps keep its shape"
+  ],
+  "clinical": [
+    "Stretching of the capsule (e.g. pyelonephritis, obstruction) causes flank pain",
+    "Subcapsular haematoma after trauma"
+  ],
+  "related": [
+    "renal_cortex",
+    "renal_hilum"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

@@ -1,0 +1,29 @@
+{
+  "id": "left_atrium",
+  "meshNames": [
+    "VH_M_left_cardiac_atrium"
+  ],
+  "name": "Left atrium",
+  "latin": "Atrium sinistrum",
+  "system": "cardiovascular",
+  "overview": "Receives oxygenated blood from the four pulmonary veins and passes it to the left ventricle through the mitral valve.",
+  "structure": [
+    "Forms most of the base (posterior surface) of the heart",
+    "Smooth-walled except for the muscular left auricle",
+    "Lies directly in front of the oesophagus"
+  ],
+  "function": [
+    "Reservoir during ventricular systole, conduit and booster pump in diastole"
+  ],
+  "clinical": [
+    "Atrial fibrillation; thrombi tend to form in the left auricle",
+    "An enlarged left atrium can indent the oesophagus on a barium swallow"
+  ],
+  "related": [
+    "mitral_valve",
+    "left_ventricle"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

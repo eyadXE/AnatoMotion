@@ -1,0 +1,36 @@
+{
+  "id": "renal_pyramids",
+  "meshNames": [
+    "VH_M_renal_pyramid_L_a",
+    "VH_M_renal_pyramid_L_b",
+    "VH_M_renal_pyramid_L_c",
+    "VH_M_renal_pyramid_L_d",
+    "VH_M_renal_pyramid_L_e",
+    "VH_M_renal_pyramid_L_f",
+    "VH_M_renal_pyramid_L_g",
+    "VH_M_renal_pyramid_L_h",
+    "VH_M_renal_pyramid_L_i"
+  ],
+  "name": "Renal pyramids",
+  "latin": "Pyramides renales",
+  "system": "urinary",
+  "overview": "Cone-shaped masses of medulla, about 8–18 per kidney. Their bases face the cortex and their tips (papillae) point into the minor calyces.",
+  "structure": [
+    "Striated appearance from loops of Henle and collecting ducts",
+    "A pyramid with its covering cortex forms a renal lobe"
+  ],
+  "function": [
+    "Concentrate urine through the countercurrent multiplier of the loops of Henle"
+  ],
+  "clinical": [
+    "Medullary sponge kidney",
+    "Papillary necrosis (analgesic use, diabetes, sickle cell disease)"
+  ],
+  "related": [
+    "renal_papillae",
+    "renal_columns",
+    "renal_cortex"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Brain",
+  "latin": "Encephalon",
+  "overview": "The brain from the Allen human brain atlas, grouped here into 14 teachable regions from 283 atlas structures. Use “Show inside” to look past the cortex at the deep structures.",
+  "structure": [
+    "Cerebrum: two hemispheres with frontal, parietal, temporal and occipital lobes, plus insula and limbic cortex",
+    "Diencephalon, brainstem and cerebellum",
+    "Deep grey matter: basal ganglia, thalamus, hippocampus and amygdala"
+  ],
+  "function": [
+    "Sensation, movement, cognition, emotion, memory and homeostasis"
+  ],
+  "clinical": [
+    "Stroke symptoms depend on the vascular territory and region affected",
+    "Regional atrophy patterns help distinguish types of dementia"
+  ],
+  "system": "nervous",
+  "parts": [
+    "frontal_lobe",
+    "parietal_lobe",
+    "temporal_lobe",
+    "occipital_lobe",
+    "insula",
+    "limbic_cortex",
+    "hippocampus_amygdala",
+    "olfactory",
+    "basal_ganglia",
+    "diencephalon",
+    "brainstem",
+    "cerebellum",
+    "ventricles",
+    "white_matter"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,28 @@
+{
+  "id": "falciform_round_ligament",
+  "meshNames": [
+    "VH_M_falciform_ligament",
+    "VH_M_round_ligament_of_liver",
+    "VH_M_ligamentum_venosum"
+  ],
+  "name": "Falciform and round ligaments, ligamentum venosum",
+  "latin": "Ligamentum falciforme hepatis",
+  "system": "digestive",
+  "overview": "The falciform ligament attaches the liver to the anterior abdominal wall; its free edge holds the round ligament (the obliterated umbilical vein). The ligamentum venosum is the remnant of the fetal ductus venosus.",
+  "structure": [
+    "Falciform ligament divides the anatomical right and left lobes",
+    "Round ligament runs from the umbilicus to the left portal vein"
+  ],
+  "function": [
+    "Fetal remnants of the umbilical venous circulation; suspend the liver anteriorly"
+  ],
+  "clinical": [
+    "In portal hypertension paraumbilical veins along the round ligament can dilate (caput medusae)"
+  ],
+  "related": [
+    "left_lateral_section",
+    "caudate_lobe"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

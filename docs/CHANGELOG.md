@@ -1,5 +1,37 @@
 # Changelog
 
+## v1 app: M3 UI shell, M4 Library + Viewer, M5 Info panel, M6 Calibration + Tutorial + About, M8 logging (2026-10-16)
+
+**Demo:** `scripts/dev.sh`, open http://127.0.0.1:5173. First run: boot → calibration → tutorial →
+start menu. Start studying → pick Heart → point at a chamber (name label appears) → hold still or
+pinch-tap to select it (others fade, info panel fills) → fist to rotate, pinch-hold to zoom →
+open palm for the pause menu → swipe right to go back. Without a camera: `scripts/dev.sh --dev`
+and use the mouse (see README).
+
+- **M3:** router + feature registry (`features/*/index.ts`), global top bar (corner Back,
+  breadcrumb, PEN/HAND chips, camera preview), legend generated from bindings, DwellCursor states,
+  InteractionManager (dwell, drift, cooldown, leave-to-reselect, magnetism, modal layers, pick
+  targets with 120 ms hysteresis), S2 Start menu, S7 Settings (constrained controls, instant,
+  "Saved" toast), Pause overlay, Confirm dialog (1.5× dwell on destructive), tracking-lost and
+  reconnect banners, palm-hold progress ring.
+- **M4:** S3 Library from `organs.json` (Figma illustrations); S4 Viewer with the HRA heart,
+  brain, lungs, liver and kidney (optimized to ≤ 133 k triangles each) and an arm placeholder;
+  grab-rotate, pinch push/pull zoom, view tools, 0.6–4× and ±80° clamps, reset animation,
+  auto-rotate, hover label via raycast, "Show inside".
+- **M5:** S5 Info panel with tabs from the `viewer.info.tabs` slot, fade-others selection,
+  related structures, dwell scroll zones and pinch-scroll; 52 parts across 6 organs (draft text).
+- **M6:** S0 Boot status, S1 calibration wizard (pen, hand + thumbs-up / switch hands, corners →
+  interaction box saved on disk), lighting check, skip; S6 six lessons with success checks;
+  S8 About with credits and the hidden study participant panel.
+- **M8 (partial):** session logging to `backend/logs/`, `tools/export_logs.py` CSV, sound cues,
+  large text, high contrast.
+- Tests: backend 60, frontend 24 unit + 2 Playwright e2e, all green. Layout checked at 1920×1080
+  and 1366×768 in headless Chrome.
+- **Not verified with real hands/pen yet:** the gesture-driven flows (calibration, tutorial,
+  viewer) were tested with the mouse simulator and with the camera running, but not performed by a
+  person.
+
+
 ## M2 Pen (color mode) (2026-10-16)
 
 **Demo:** run `scripts/dev.sh`, hold a pen with a neon-green cap in your dominant hand. The

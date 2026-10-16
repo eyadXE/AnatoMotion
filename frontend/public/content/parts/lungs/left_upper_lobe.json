@@ -1,0 +1,31 @@
+{
+  "id": "left_upper_lobe",
+  "meshNames": [
+    "VH_M_left_apical_bronchopulmonary_segment",
+    "VH_M_left_posterior_bronchopulmonary_segment",
+    "VH_M_left_anterior_bronchopulmonary_segment",
+    "VH_M_left_lingula_superior_bronchopulmonary_segment",
+    "VH_M_left_lingula_inferior_bronchopulmonary_segment"
+  ],
+  "name": "Left upper lobe and lingula",
+  "latin": "Lobus superior pulmonis sinistri",
+  "system": "respiratory",
+  "overview": "The upper lobe of the left lung, above the oblique fissure. Its tongue-like lower part, the lingula, corresponds to the right middle lobe.",
+  "structure": [
+    "Segments: apicoposterior (S1+2), anterior (S3), superior and inferior lingular (S4, S5)",
+    "Cardiac notch on its anterior border"
+  ],
+  "function": [
+    "Ventilation and gas exchange"
+  ],
+  "clinical": [
+    "Lingular consolidation blurs the left heart border on a chest X-ray"
+  ],
+  "related": [
+    "left_lower_lobe",
+    "bronchial_tree"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

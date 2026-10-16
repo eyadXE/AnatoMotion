@@ -1,0 +1,28 @@
+{
+  "id": "bare_area_ligaments",
+  "meshNames": [
+    "VH_M_bare_area_of_liver",
+    "VH_M_coronary_ligament_of_liver",
+    "VH_M_triangular_ligament_of_liver"
+  ],
+  "name": "Bare area and coronary ligaments",
+  "latin": "Area nuda hepatis",
+  "system": "digestive",
+  "overview": "The posterior area of the liver not covered by peritoneum, in direct contact with the diaphragm. It is bounded by the layers of the coronary ligament, which meet at the triangular ligaments.",
+  "structure": [
+    "Coronary ligament: reflections of peritoneum from the liver to the diaphragm",
+    "Left and right triangular ligaments at its edges"
+  ],
+  "function": [
+    "Attaches the liver to the diaphragm"
+  ],
+  "clinical": [
+    "Infection can spread between the liver and diaphragm in the subphrenic space"
+  ],
+  "related": [
+    "liver_surface",
+    "right_posterior_section"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

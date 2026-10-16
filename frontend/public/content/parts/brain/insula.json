@@ -1,0 +1,36 @@
+{
+  "id": "insula",
+  "meshNames": [
+    "Allen_frontal_agranular_insular_cortex_area_Fl_L",
+    "Allen_temporal_agranular_insular_cortex_area_Tl_L",
+    "Allen_long_insular_gyri_L",
+    "Allen_short_insular_gyri_L",
+    "Allen_limen_insula_L",
+    "Allen_frontal_agranular_insular_cortex_area_Fl_R",
+    "Allen_temporal_agranular_insular_cortex_area_Tl_R",
+    "Allen_long_insular_gyri_R",
+    "Allen_short_insular_gyri_R",
+    "Allen_limen_insula_R"
+  ],
+  "name": "Insula",
+  "latin": "Insula",
+  "system": "nervous",
+  "overview": "A cortical lobe hidden deep in the lateral sulcus, covered by the frontal, parietal and temporal opercula.",
+  "structure": [
+    "Short (anterior) and long (posterior) insular gyri",
+    "Limen insulae at its anterior-inferior edge"
+  ],
+  "function": [
+    "Interoception, taste, pain, emotional awareness, autonomic control"
+  ],
+  "clinical": [
+    "Often involved in middle cerebral artery strokes"
+  ],
+  "related": [
+    "frontal_lobe",
+    "temporal_lobe"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

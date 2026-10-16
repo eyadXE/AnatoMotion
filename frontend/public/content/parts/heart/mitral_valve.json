@@ -1,0 +1,30 @@
+{
+  "id": "mitral_valve",
+  "meshNames": [
+    "VH_M_mitral_valve"
+  ],
+  "name": "Mitral valve",
+  "latin": "Valva atrioventricularis sinistra",
+  "system": "cardiovascular",
+  "overview": "The left atrioventricular valve, with two cusps (anterior and posterior). It stops blood flowing back into the left atrium when the left ventricle contracts.",
+  "structure": [
+    "Two cusps attached to a fibrous annulus",
+    "Chordae tendineae connect the cusps to two papillary muscles"
+  ],
+  "function": [
+    "Opens in diastole to fill the left ventricle; closes at the start of systole (first heart sound)"
+  ],
+  "clinical": [
+    "Mitral regurgitation and mitral valve prolapse",
+    "Mitral stenosis, classically after rheumatic fever",
+    "Best heard at the apex (5th intercostal space, midclavicular line)"
+  ],
+  "related": [
+    "left_atrium",
+    "left_ventricle",
+    "papillary_muscles",
+    "aortic_valve"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,26 @@
+{
+  "id": "right_anterior_section",
+  "meshNames": [
+    "VH_M_right_anteroinferior_segment",
+    "VH_M_right_anterosuperior_segment"
+  ],
+  "name": "Right anterior section (segments V and VIII)",
+  "latin": "Sectio anterior dextra",
+  "system": "digestive",
+  "overview": "The anterior part of the right liver, made of segments V (inferior) and VIII (superior), between the middle and right hepatic veins.",
+  "structure": [
+    "Supplied by the right anterior portal branch"
+  ],
+  "function": [
+    "Hepatic metabolism and bile production"
+  ],
+  "clinical": [
+    "Removed together with the posterior section in a right hepatectomy (segments V–VIII)"
+  ],
+  "related": [
+    "right_posterior_section",
+    "left_medial_section"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

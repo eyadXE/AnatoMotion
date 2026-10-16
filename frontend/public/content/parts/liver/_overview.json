@@ -1,0 +1,33 @@
+{
+  "name": "Liver",
+  "latin": "Hepar",
+  "overview": "The largest internal organ and gland, in the right upper quadrant under the diaphragm. It receives blood from the portal vein and the hepatic artery and drains through the hepatic veins.",
+  "structure": [
+    "Anatomical lobes: right, left, caudate, quadrate",
+    "Functional (Couinaud) segments I–VIII, each with its own portal triad",
+    "Covered by the fibrous Glisson capsule; bare area against the diaphragm"
+  ],
+  "function": [
+    "Metabolism of carbohydrates, lipids and proteins",
+    "Bile production, detoxification, synthesis of plasma proteins and clotting factors"
+  ],
+  "clinical": [
+    "Cirrhosis and portal hypertension",
+    "Segmental anatomy lets surgeons resect parts of the liver"
+  ],
+  "system": "digestive",
+  "parts": [
+    "liver_surface",
+    "caudate_lobe",
+    "quadrate_lobe",
+    "left_lateral_section",
+    "left_medial_section",
+    "right_anterior_section",
+    "right_posterior_section",
+    "porta_hepatis",
+    "falciform_round_ligament",
+    "bare_area_ligaments"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

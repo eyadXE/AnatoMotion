@@ -1,0 +1,27 @@
+{
+  "id": "left_lateral_section",
+  "meshNames": [
+    "VH_M_left_posterolateral_segment",
+    "VH_M_left_anterolateral_segment"
+  ],
+  "name": "Left lateral section (segments II–III)",
+  "latin": "Sectio lateralis sinistra",
+  "system": "digestive",
+  "overview": "The part of the liver to the left of the falciform ligament, made of Couinaud segments II (posterior) and III (anterior).",
+  "structure": [
+    "Segments II and III, supplied by the left portal vein",
+    "Drained by the left hepatic vein"
+  ],
+  "function": [
+    "Hepatic metabolism like the rest of the liver; separate portal triads per segment"
+  ],
+  "clinical": [
+    "Commonly used as the graft in paediatric living-donor liver transplantation"
+  ],
+  "related": [
+    "left_medial_section",
+    "falciform_round_ligament"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

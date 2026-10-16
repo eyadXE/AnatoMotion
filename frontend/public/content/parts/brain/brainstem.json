@@ -1,0 +1,53 @@
+{
+  "id": "brainstem",
+  "meshNames": [
+    "Allen_white_matter_of_hindbrain_L",
+    "Allen_substantia_nigra_L",
+    "Allen_superior_colliculus_L",
+    "Allen_cerebral_peduncle_crus_cerebri_L",
+    "Allen_basilar_part_of_pons_L",
+    "Allen_pontine_tegmentum_L",
+    "Allen_pyramidal_part_of_medulla_oblongata_L",
+    "Allen_tegmentum_of_medulla_oblongata_L",
+    "Allen_inferior_olive_L",
+    "Allen_white_matter_of_hindbrain_R",
+    "Allen_red_nucleus_R",
+    "Allen_substantia_nigra_R",
+    "Allen_superior_colliculus_R",
+    "Allen_inferior_colliculus_R",
+    "Allen_cerebral_peduncle_crus_cerebri_R",
+    "Allen_basilar_part_of_pons_R",
+    "Allen_pontine_tegmentum_R",
+    "Allen_pyramidal_part_of_medulla_oblongata_R",
+    "Allen_tegmentum_of_medulla_oblongata_R",
+    "Allen_inferior_olive_R",
+    "Allen_midbrain_tegmentum_R",
+    "Allen_midbrain_tegmentum_L",
+    "Allen_red_nucleus_L",
+    "Allen_inferior_colliculus_L"
+  ],
+  "name": "Brainstem",
+  "latin": "Truncus encephali",
+  "system": "nervous",
+  "overview": "Midbrain, pons and medulla oblongata: the connection between the brain and spinal cord, and home of most cranial nerve nuclei.",
+  "structure": [
+    "Midbrain: cerebral peduncles, colliculi, red nucleus, substantia nigra",
+    "Pons: basilar part and tegmentum",
+    "Medulla: pyramids, olives, tegmentum"
+  ],
+  "function": [
+    "Breathing, heart rate, blood pressure, consciousness (reticular formation)",
+    "Cranial nerve nuclei III–XII; all long tracts pass through"
+  ],
+  "clinical": [
+    "Brainstem strokes cause 'crossed' signs (ipsilateral cranial nerve, contralateral body)",
+    "Locked-in syndrome from a basilar pontine lesion"
+  ],
+  "related": [
+    "cerebellum",
+    "diencephalon",
+    "ventricles"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

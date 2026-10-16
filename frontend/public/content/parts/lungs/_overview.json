@@ -1,0 +1,30 @@
+{
+  "name": "Lungs",
+  "latin": "Pulmones",
+  "overview": "The paired organs of gas exchange in the thoracic cavity. The right lung has three lobes, the left has two and a lingula. Each lobe is divided into bronchopulmonary segments.",
+  "structure": [
+    "Right lung: upper, middle, lower lobes; left lung: upper (with lingula) and lower lobes",
+    "10 bronchopulmonary segments on the right, 8–10 on the left",
+    "Covered by visceral pleura; hilum on the medial surface"
+  ],
+  "function": [
+    "Gas exchange across about 70 m² of alveolar surface",
+    "Also: acid–base balance, filtering small emboli, ACE activity"
+  ],
+  "clinical": [
+    "Pneumonia often localises to a lobe or segment",
+    "Segmental anatomy guides bronchoscopy and lung resections"
+  ],
+  "system": "respiratory",
+  "parts": [
+    "right_upper_lobe",
+    "right_middle_lobe",
+    "right_lower_lobe",
+    "left_upper_lobe",
+    "left_lower_lobe",
+    "bronchial_tree",
+    "pulmonary_hila"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

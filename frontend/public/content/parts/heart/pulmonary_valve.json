@@ -1,0 +1,27 @@
+{
+  "id": "pulmonary_valve",
+  "meshNames": [
+    "VH_M_pulmonary_valve"
+  ],
+  "name": "Pulmonary valve",
+  "latin": "Valva trunci pulmonalis",
+  "system": "cardiovascular",
+  "overview": "A semilunar valve with three cusps between the right ventricle and the pulmonary trunk.",
+  "structure": [
+    "Three semilunar cusps (anterior, right, left)",
+    "Lies at the top of the conus arteriosus, the most anterior valve"
+  ],
+  "function": [
+    "Prevents backflow from the pulmonary trunk into the right ventricle (P2 component of the second heart sound)"
+  ],
+  "clinical": [
+    "Pulmonary stenosis, part of tetralogy of Fallot",
+    "Best heard at the left 2nd intercostal space"
+  ],
+  "related": [
+    "right_ventricle",
+    "tricuspid_valve"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,28 @@
+{
+  "id": "aortic_valve",
+  "meshNames": [
+    "VH_M_aortic_valve"
+  ],
+  "name": "Aortic valve",
+  "latin": "Valva aortae",
+  "system": "cardiovascular",
+  "overview": "A semilunar valve with three cusps between the left ventricle and the ascending aorta.",
+  "structure": [
+    "Three semilunar cusps (right, left, posterior)",
+    "Aortic sinuses behind the cusps give rise to the coronary arteries"
+  ],
+  "function": [
+    "Opens during ventricular ejection; closes at the end of systole (second heart sound, A2)"
+  ],
+  "clinical": [
+    "Aortic stenosis, often from calcification of a bicuspid or ageing valve",
+    "Aortic regurgitation",
+    "Best heard at the right 2nd intercostal space"
+  ],
+  "related": [
+    "left_ventricle",
+    "mitral_valve"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,31 @@
+{
+  "id": "right_lower_lobe",
+  "meshNames": [
+    "VH_M_right_superior_bronchopulmonary_segment",
+    "VH_M_right_anterior_basal_bronchopulmonary_segment",
+    "VH_M_right_lateral_basal_bronchopulmonary_segment",
+    "VH_M_right_medial_basal_bronchopulmonary_segment",
+    "VH_M_right_posterior_basal_bronchopulmonary_segment"
+  ],
+  "name": "Right lower lobe",
+  "latin": "Lobus inferior pulmonis dextri",
+  "system": "respiratory",
+  "overview": "The largest lobe of the right lung, below and behind the oblique fissure, resting on the diaphragm.",
+  "structure": [
+    "Segments: superior (S6), medial basal (S7), anterior basal (S8), lateral basal (S9), posterior basal (S10)"
+  ],
+  "function": [
+    "Ventilation and gas exchange; receives most blood flow when upright"
+  ],
+  "clinical": [
+    "Aspirated material most often enters the right lower lobe (wider, more vertical right main bronchus)",
+    "Superior segment is affected when aspirating lying on the back"
+  ],
+  "related": [
+    "right_middle_lobe",
+    "bronchial_tree"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

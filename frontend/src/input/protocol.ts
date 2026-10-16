@@ -33,6 +33,7 @@ export interface CalibrationMsg {
   step: 'pen' | 'hand' | 'corners';
   status: 'waiting' | 'ok' | 'fail';
   detail?: string;
+  corner?: 'tl' | 'br';
 }
 
 export interface StatusMsg {
@@ -47,7 +48,7 @@ export type ServerMsg = FrameMsg | GestureMsg | CalibrationMsg | StatusMsg;
 
 export type ClientMsg =
   | { v: 1; type: 'settings'; dominantHand?: 'left' | 'right'; mode?: 'pen_hand' | 'hand_only'; smoothing?: 'low' | 'medium' | 'high'; penDetector?: 'auto' | 'color' | 'yolo' }
-  | { v: 1; type: 'calibrate'; action: 'start' | 'corner'; corner?: 'tl' | 'br' }
+  | { v: 1; type: 'calibrate'; action: 'start' | 'corner' | 'reset'; corner?: 'tl' | 'br'; screen?: { x: number; y: number } }
   | { v: 1; type: 'context'; screen: string; activeBindings: GestureName[] };
 
 const SERVER_TYPES = new Set(['frame', 'gesture', 'calibration', 'status']);

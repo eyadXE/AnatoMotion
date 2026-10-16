@@ -1,0 +1,25 @@
+{
+  "id": "quadrate_lobe",
+  "meshNames": [
+    "VH_M_quadrate_lobe_of_liver"
+  ],
+  "name": "Quadrate lobe",
+  "latin": "Lobus quadratus",
+  "system": "digestive",
+  "overview": "A lobe on the visceral surface between the gallbladder fossa and the fissure for the round ligament, in front of the porta hepatis.",
+  "structure": [
+    "Corresponds roughly to segment IVb"
+  ],
+  "function": [
+    "Functionally part of the left liver (supplied by the left portal vein and hepatic artery)"
+  ],
+  "clinical": [
+    "Its relation to the gallbladder matters in cholecystectomy"
+  ],
+  "related": [
+    "left_medial_section",
+    "porta_hepatis"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

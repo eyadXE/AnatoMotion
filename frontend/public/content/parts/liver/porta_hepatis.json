@@ -1,0 +1,28 @@
+{
+  "id": "porta_hepatis",
+  "meshNames": [
+    "VH_M_porta_hepatis",
+    "VH_M_hepataduodenal_ligament"
+  ],
+  "name": "Porta hepatis and hepatoduodenal ligament",
+  "latin": "Porta hepatis",
+  "system": "digestive",
+  "overview": "The transverse fissure on the visceral surface where the portal vein, hepatic artery and bile ducts enter and leave the liver. The hepatoduodenal ligament carries them from the duodenum.",
+  "structure": [
+    "Portal triad: hepatic portal vein (posterior), hepatic artery proper (left), common bile duct (right)",
+    "Hepatoduodenal ligament forms the free edge of the lesser omentum"
+  ],
+  "function": [
+    "Inflow of about 75 % portal venous and 25 % arterial blood; outflow of bile"
+  ],
+  "clinical": [
+    "Pringle manoeuvre: clamping the hepatoduodenal ligament controls bleeding",
+    "Tumours here (e.g. cholangiocarcinoma) cause obstructive jaundice"
+  ],
+  "related": [
+    "caudate_lobe",
+    "quadrate_lobe"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

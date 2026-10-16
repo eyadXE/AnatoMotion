@@ -1,0 +1,20 @@
+.wrap { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; justify-items: center; gap: clamp(8px, 1.6vh, 20px); padding: clamp(12px, 2.4vh, 32px) var(--space-4); }
+.title { text-align: center; display: grid; gap: 6px; }
+.title h1 { font-size: var(--fs-h1); }
+.title p { color: var(--text-muted); font-size: var(--fs-body); }
+.main { display: grid; grid-template-columns: minmax(0, 880px) minmax(320px, 560px); gap: var(--space-4); align-items: center; min-height: 0; height: 100%; width: 100%; justify-content: center; }
+.previewBox { height: 100%; min-height: 0; display: grid; place-items: center; }
+.preview { height: 100%; max-width: 100%; width: auto; aspect-ratio: 16 / 9; object-fit: contain; border-radius: var(--radius-lg); border: 3px solid var(--border); background: #000; }
+.previewOk { border-color: var(--accent); }
+.side { display: grid; gap: var(--space-2); }
+.card { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface); border: var(--bw) solid var(--border); font-size: var(--fs-body-lg); display: grid; gap: 6px; }
+.cardOk { border-color: var(--success); background: color-mix(in srgb, var(--success) 10%, var(--surface)); }
+.small { font-size: var(--fs-caption); color: var(--text-muted); }
+.meter { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.meter > div { height: 100%; background: var(--accent); transition: width 80ms linear; }
+.light { font-size: var(--fs-caption); color: var(--success); }
+.dark { font-size: var(--fs-body); color: var(--warning); }
+.skip { min-width: 360px; }
+.cornerStage { position: absolute; inset: 0; pointer-events: none; }
+.corner { position: absolute; width: var(--target-min); height: var(--target-min); border-radius: 50%; border: 4px dashed var(--accent); display: grid; place-items: center; font-size: var(--fs-body); font-weight: 600; background: rgb(45 212 191 / 0.08); pointer-events: auto; }
+.cornerDone { border-style: solid; border-color: var(--success); background: rgb(34 197 94 / 0.15); }

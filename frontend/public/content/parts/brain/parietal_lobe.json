@@ -1,0 +1,43 @@
+{
+  "id": "parietal_lobe",
+  "meshNames": [
+    "Allen_postcentral_gyrus_L",
+    "Allen_supraparietal_lobule_L",
+    "Allen_supramarginal_gyrus_L",
+    "Allen_angular_gyrus_L",
+    "Allen_precuneus_L",
+    "Allen_paracentral_lobule_caudal_part_L",
+    "Allen_parietal_operculum_L",
+    "Allen_postcentral_gyrus_R",
+    "Allen_supraparietal_lobule_R",
+    "Allen_supramarginal_gyrus_R",
+    "Allen_angular_gyrus_R",
+    "Allen_precuneus_R",
+    "Allen_paracentral_lobule_caudal_part_R",
+    "Allen_parietal_operculum_R"
+  ],
+  "name": "Parietal lobe",
+  "latin": "Lobus parietalis",
+  "system": "nervous",
+  "overview": "Behind the central sulcus, above the temporal lobe. It processes touch and body position and integrates sensory information in space.",
+  "structure": [
+    "Postcentral gyrus: primary somatosensory cortex",
+    "Supramarginal and angular gyri (inferior parietal lobule)",
+    "Superior parietal lobule and precuneus"
+  ],
+  "function": [
+    "Somatic sensation, spatial attention, reading and calculation (angular gyrus)"
+  ],
+  "clinical": [
+    "Contralateral hemineglect, usually after right parietal lesions",
+    "Gerstmann syndrome (left angular gyrus)"
+  ],
+  "related": [
+    "frontal_lobe",
+    "occipital_lobe",
+    "temporal_lobe"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

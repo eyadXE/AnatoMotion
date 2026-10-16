@@ -77,6 +77,10 @@ class FrameSource(Protocol):
         """`cb` is called from the worker thread whenever new state is ready."""
         ...
 
+    def calibrate(self, msg: dict[str, Any]) -> dict[str, Any] | None:
+        """Handles a `calibrate` message; returns fields for the `calibration` reply, if any."""
+        ...
+
 
 class IdleFrameSource:
     """Reports 'nothing tracked'. No camera, no models."""
@@ -107,3 +111,8 @@ class IdleFrameSource:
 
     def set_listener(self, cb: Callable[[], None]) -> None:
         pass
+
+    def calibrate(self, msg: dict[str, Any]) -> dict[str, Any] | None:
+        if msg.get("action") == "corner":
+            return {"step": "corners", "status": "fail", "detail": "no camera", "corner": msg.get("corner")}
+        return None

@@ -1,0 +1,65 @@
+{
+  "id": "frontal_lobe",
+  "meshNames": [
+    "Allen_precentral_gyrus_L",
+    "Allen_superior_frontal_gyrus_L",
+    "Allen_middle_frontal_gyrus_L",
+    "Allen_inferior_frontal_gyrus_triangular_part_L",
+    "Allen_inferior_frontal_gyrus_opercular_part_L",
+    "Allen_gyrus_rectus_straight_gyrus_L",
+    "Allen_medial_orbital_gyrus_L",
+    "Allen_anterior_intermediate_orbital_gyrus_L",
+    "Allen_posterior_intermediate_orbital_gyrus_L",
+    "Allen_lateral_orbital_gyrus_L",
+    "Allen_paracentral_lobule_rostral_part_L",
+    "Allen_frontal_operculum_L",
+    "Allen_subcallosal_gyrus_parolfactory_gyrus_L",
+    "Allen_paracingulate_gyrus_L",
+    "Allen_rostral_gyrus_L",
+    "Allen_frontomarginal_gyrus_L",
+    "Allen_frontal_pole_L",
+    "Allen_precentral_gyrus_R",
+    "Allen_superior_frontal_gyrus_R",
+    "Allen_middle_frontal_gyrus_R",
+    "Allen_inferior_frontal_gyrus_triangular_part_R",
+    "Allen_inferior_frontal_gyrus_opercular_part_R",
+    "Allen_gyrus_rectus_straight_gyrus_R",
+    "Allen_medial_orbital_gyrus_R",
+    "Allen_anterior_intermediate_orbital_gyrus_R",
+    "Allen_posterior_intermediate_orbital_gyrus_R",
+    "Allen_lateral_orbital_gyrus_R",
+    "Allen_paracentral_lobule_rostral_part_R",
+    "Allen_frontal_operculum_R",
+    "Allen_subcallosal_gyrus_parolfactory_gyrus_R",
+    "Allen_paracingulate_gyrus_R",
+    "Allen_rostral_gyrus_R",
+    "Allen_frontomarginal_gyrus_R",
+    "Allen_frontal_pole_R"
+  ],
+  "name": "Frontal lobe",
+  "latin": "Lobus frontalis",
+  "system": "nervous",
+  "overview": "The largest lobe, in front of the central sulcus. It includes the primary motor cortex, the prefrontal cortex and Broca's area.",
+  "structure": [
+    "Precentral gyrus: primary motor cortex",
+    "Superior, middle and inferior frontal gyri; orbital gyri underneath",
+    "Inferior frontal gyrus (opercular + triangular parts): Broca's area, usually left"
+  ],
+  "function": [
+    "Voluntary movement, planning, decision-making, personality",
+    "Speech production (Broca's area)"
+  ],
+  "clinical": [
+    "Broca's (expressive) aphasia",
+    "Frontal lobe syndrome: disinhibition, poor planning",
+    "Contralateral weakness from precentral lesions"
+  ],
+  "related": [
+    "parietal_lobe",
+    "insula",
+    "basal_ganglia"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

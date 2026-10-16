@@ -1,0 +1,59 @@
+{
+  "id": "bronchial_tree",
+  "meshNames": [
+    "VH_M_cartilage_of_the_lobar_bronchus_L",
+    "VH_M_cartilage_of_the_tertiary_bronchus_L",
+    "VH_M_left_superior_lobar_bronchus",
+    "VH_M_left_inferior_lobar_bronchus",
+    "VH_M_left_superior_bronchus",
+    "VH_M_left_posterior_basal_bronchus",
+    "VH_M_left_medial_basal_bronchus",
+    "VH_M_left_apical_bronchus",
+    "VH_M_left_anterior_bronchus",
+    "VH_M_left_lingular_bronchus",
+    "VH_M_left_lingula_superior_bronchus",
+    "VH_M_left_lingula_inferior_bronchus",
+    "VH_M_left_lateral_basal_bronchus",
+    "VH_M_left_anterior_basal_bronchus",
+    "VH_M_cartilage_of_the_lobar_bronchus_R",
+    "VH_M_cartilage_of_the_tertiary_bronchus_R",
+    "VH_M_right_intermediate_bronchus",
+    "VH_M_right_middle_lobar_bronchus",
+    "VH_M_right_superior_lobar_bronchus",
+    "VH_M_right_anterior_bronchus",
+    "VH_M_right_lateral_basal_bronchus",
+    "VH_M_right_lateral_bronchus",
+    "VH_M_right_lower_lobar_bronchus",
+    "VH_M_right_medial_basal_bronchus",
+    "VH_M_right_medial_bronchus",
+    "VH_M_right_posterior_basal",
+    "VH_M_right_posterior_bronchus",
+    "VH_M_right_superior_bronchus",
+    "VH_M_right_apical_bronchus",
+    "VH_M_right_anterior_basal_bronchus",
+    "VH_M_bronchus"
+  ],
+  "name": "Bronchial tree",
+  "latin": "Arbor bronchialis",
+  "system": "respiratory",
+  "overview": "The branching airways from the main bronchi to the segmental and smaller bronchi, held open by cartilage.",
+  "structure": [
+    "Main → lobar (secondary) → segmental (tertiary) bronchi",
+    "Right main bronchus is wider, shorter and more vertical than the left",
+    "Cartilage plates in the bronchial walls; smooth muscle and ciliated epithelium"
+  ],
+  "function": [
+    "Conducts and humidifies air; mucociliary clearance of particles"
+  ],
+  "clinical": [
+    "Asthma: reversible bronchial smooth-muscle constriction",
+    "Bronchiectasis: permanent dilation of bronchi"
+  ],
+  "related": [
+    "pulmonary_hila",
+    "right_lower_lobe",
+    "left_upper_lobe"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

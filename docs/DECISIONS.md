@@ -107,3 +107,51 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
     pen ever seen) and when the pen comes back. The PEN chip then reads "Fingertip" in amber.
 36. **Pen color presets** (OpenCV HSV): green (default, neon highlighter cap), magenta, orange,
     blue, or explicit `hsv_low`/`hsv_high`. The picker in calibration (M6) will write these.
+
+## v1 app: M3–M6 + logging (2026-10-16)
+
+37. **3D models are committed** (≈11 MB, CC BY 4.0) so the app runs after a clone without network
+    or Blender. `scripts/assets/fetch_models.sh` rebuilds them; the README there has the exact
+    sources and commands.
+38. **Arm muscles use placeholder mode** (procedural capsules named `arm_*`): the Z-Anatomy source
+    needs Blender, which isn't installed. The overview text says it's a placeholder.
+39. **Brain: 283 atlas structures → 14 regions** (lobes, insula, limbic cortex, hippocampus +
+    amygdala, olfactory, basal ganglia, diencephalon, brainstem, cerebellum, ventricles, white
+    matter). Lungs: 20 segments → 5 lobes + bronchial tree + hila. Liver: 26 meshes → 10 parts
+    (Couinaud sections, lobes, ligaments, surface). Every mesh of every model maps to a part.
+40. **"Show inside" view tool** (an extra view-tool button, not a gesture). Parts flagged
+    `shell: true` (cortex lobes, white matter, heart chambers, kidney capsule and cortex, liver
+    surface, lung lobes) go see-through and stop catching the pointer, so inner parts can be
+    pointed at. Without it, deep structures (valves, thalamus, pyramids) are unreachable. The
+    interaction vocabulary (§4) is unchanged.
+41. **Anatomy text is an AI-drafted placeholder**, written from general anatomy knowledge, with
+    `sources: []` and `reviewedBy: null`. The info panel says "Draft text: not yet reviewed".
+    The JSON files are the source of truth; the medical-student collaborator edits them directly.
+42. **Hover highlight is an emissive teal tint, not a geometric outline.** Outlines need a
+    post-processing pass (or drei's `Outlines`, whose React-18 line predates three 0.186). The
+    floating label still names the part.
+43. **No `@react-three/drei`**: GLTF loading uses three's `GLTFLoader` directly; labels are a DOM
+    element positioned from the projected part centre.
+44. **Hit-testing order:** plain targets (buttons) always win over pick targets (the 3D canvas),
+    whatever order React registered them in.
+45. **Tracking loss resets dwell** rather than pausing it (safer reading of "dwell timers pause
+    while tracking is lost; nothing is selected by accident").
+46. **Empty 3D space clears the selection only by pinch-tap**, never by dwell (otherwise resting
+    the pen on the background would keep clearing it).
+47. **Calibration corners solve the box exactly:** the frontend sends each target's screen
+    position with the corner; the backend pairs it with the raw camera position, so targets don't
+    have to sit in the screen corners. A degenerate result (hand barely moved) is rejected and the
+    default box is kept. Saved to `backend/config/calibration.json` and reloaded at start-up.
+    Protocol addition: `calibrate.screen {x, y}`, `calibration.corner`, `calibrate.action: reset`.
+48. **New `log` message** (frontend → backend, batched each second) carries §10 events; the backend
+    appends them to `logs/session-<id>.jsonl` (file names sanitized).
+49. **Exit** can't close a browser tab reliably, so after the confirm the app shows a "you can close
+    this window" screen and tries `window.close()`.
+50. **In dev mode (`--dev`) the boot screen continues after 2.5 s without a camera**, so the UI can
+    be tested with the mouse simulator. Normal runs wait for the camera.
+51. **Fluid layout:** top bar, legend, buttons and targets scale with `clamp()` between 1366×768 and
+    1920×1080; the legend wraps to two rows below 1600 px wide instead of shrinking text under
+    16 px.
+52. **Settings and app state persist in `localStorage`** (settings, calibrated, tutorial done,
+    last organ). Interaction logs never use it.
+53. **Library filter chips** are implemented but hidden while there are ≤ 6 organs (§3.3).

@@ -17,6 +17,7 @@ from typing import Any
 import cv2
 
 from .capture.camera import Camera
+from .interpretation.calibration import CornerCalibration
 from .interpretation.frame_source import FrameState, ServiceStatus
 from .interpretation.gestures.base import Continuous, GestureEvent
 from .interpretation.interpreter import Interpreter, Step
@@ -41,6 +42,12 @@ class LivePipeline:
             log.error("hand model unavailable: %s", exc)
         aspect = config["camera"]["width"] / config["camera"]["height"]
         self.interpreter = Interpreter(config, aspect=aspect)
+        self.default_box = tuple(config.get("pointer", {}).get("box", (0.2, 0.2, 0.8, 0.8)))
+        self.calibration = CornerCalibration(root / config.get("calibration", {}).get("path", "config/calibration.json"))
+        saved = self.calibration.load()
+        if saved:
+            self.interpreter.pointer.set_box(*saved)
+            log.info("loaded calibration box %s", saved)
         self.pen_cfg = config.get("pen", {})
         self.pen_detector: PenDetector | None = None
         self._pen_kind = "missing"
@@ -137,6 +144,39 @@ class LivePipeline:
 
     def set_listener(self, cb: Callable[[], None]) -> None:
         self._listener = cb
+
+    def calibrate(self, msg: dict[str, Any]) -> dict[str, Any] | None:
+        action = msg.get("action")
+        with self._lock:
+            mapper = self.interpreter.pointer
+            if action == "start":
+                # corners must be reachable with the default mapping
+                self.calibration.start()
+                mapper.set_box(*self.default_box)
+                return {"step": "corners", "status": "waiting"}
+            if action == "reset":
+                self.calibration.clear()
+                mapper.set_box(*self.default_box)
+                return None
+            if action == "corner":
+                corner = msg.get("corner")
+                screen = msg.get("screen") or {}
+                raw = mapper.last_raw
+                if corner not in ("tl", "br") or raw is None:
+                    return {"step": "corners", "status": "fail", "detail": "pointer not visible", "corner": corner}
+                try:
+                    scr = (float(screen["x"]), float(screen["y"]))
+                except (KeyError, TypeError, ValueError):
+                    return {"step": "corners", "status": "fail", "detail": "bad screen position", "corner": corner}
+                box = self.calibration.add(corner, raw, scr)
+                if corner == "br":
+                    if box is None:
+                        return {"step": "corners", "status": "fail", "detail": "corners too close", "corner": corner}
+                    mapper.set_box(*box)
+                    self.calibration.save(box)
+                    log.info("calibrated interaction box %s", box)
+                return {"step": "corners", "status": "ok", "corner": corner}
+        return None
 
     # ---- worker -----------------------------------------------------------
 

@@ -1,0 +1,33 @@
+{
+  "id": "left_ventricle",
+  "meshNames": [
+    "VH_M_heart_left_ventricle"
+  ],
+  "name": "Left ventricle",
+  "latin": "Ventriculus sinister",
+  "system": "cardiovascular",
+  "overview": "The heart's main pumping chamber. It receives oxygenated blood from the left atrium through the mitral valve and pumps it through the aortic valve into the aorta.",
+  "structure": [
+    "Thickest myocardial wall of the heart, about 2–3× the right ventricle's",
+    "Forms the apex and most of the left (pulmonary) surface",
+    "Two papillary muscles anchor the mitral valve via chordae tendineae"
+  ],
+  "function": [
+    "Generates systemic pressure (≈120 mmHg systolic at rest)",
+    "Ejects about 60–70 % of its end-diastolic volume per beat"
+  ],
+  "clinical": [
+    "Left ventricular hypertrophy in chronic hypertension or aortic stenosis",
+    "Myocardial infarction most often affects the left ventricle",
+    "Heart failure with reduced ejection fraction"
+  ],
+  "related": [
+    "mitral_valve",
+    "aortic_valve",
+    "interventricular_septum",
+    "papillary_muscles"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

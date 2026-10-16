@@ -1,0 +1,81 @@
+[
+  {
+    "id": "heart",
+    "name": "Heart",
+    "system": "cardiovascular",
+    "model": "models/heart.glb",
+    "thumb": "thumbs/heart.png",
+    "defaultCamera": {
+      "distance": 4.2,
+      "yaw": 20,
+      "pitch": 10
+    },
+    "overview": "parts/heart/_overview.json"
+  },
+  {
+    "id": "brain",
+    "name": "Brain",
+    "system": "nervous",
+    "model": "models/brain.glb",
+    "thumb": "thumbs/brain.png",
+    "defaultCamera": {
+      "distance": 4.2,
+      "yaw": -60,
+      "pitch": 10
+    },
+    "overview": "parts/brain/_overview.json"
+  },
+  {
+    "id": "lungs",
+    "name": "Lungs",
+    "system": "respiratory",
+    "model": "models/lungs.glb",
+    "thumb": "thumbs/lungs.png",
+    "defaultCamera": {
+      "distance": 4.2,
+      "yaw": 0,
+      "pitch": 5
+    },
+    "overview": "parts/lungs/_overview.json"
+  },
+  {
+    "id": "liver",
+    "name": "Liver",
+    "system": "digestive",
+    "model": "models/liver.glb",
+    "thumb": "thumbs/liver.png",
+    "defaultCamera": {
+      "distance": 4.2,
+      "yaw": 0,
+      "pitch": 10
+    },
+    "overview": "parts/liver/_overview.json"
+  },
+  {
+    "id": "kidney",
+    "name": "Kidney",
+    "system": "urinary",
+    "model": "models/kidney.glb",
+    "thumb": "thumbs/kidney.png",
+    "defaultCamera": {
+      "distance": 4.2,
+      "yaw": 0,
+      "pitch": 0
+    },
+    "overview": "parts/kidney/_overview.json"
+  },
+  {
+    "id": "arm",
+    "name": "Arm muscles",
+    "system": "musculoskeletal",
+    "model": null,
+    "placeholder": "arm",
+    "thumb": "thumbs/arm.png",
+    "defaultCamera": {
+      "distance": 4.2,
+      "yaw": 30,
+      "pitch": 5
+    },
+    "overview": "parts/arm/_overview.json"
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "id": "right_middle_lobe",
+  "meshNames": [
+    "VH_M_right_lateral_bronchopulmonary_segment",
+    "VH_M_right_medial_bronchopulmonary_segment"
+  ],
+  "name": "Right middle lobe",
+  "latin": "Lobus medius pulmonis dextri",
+  "system": "respiratory",
+  "overview": "A wedge-shaped lobe of the right lung between the horizontal and oblique fissures. It lies against the right heart border.",
+  "structure": [
+    "Segments: lateral (S4) and medial (S5)",
+    "Supplied by the middle lobe bronchus from the intermediate bronchus"
+  ],
+  "function": [
+    "Ventilation and gas exchange"
+  ],
+  "clinical": [
+    "Middle lobe pneumonia blurs the right heart border on a chest X-ray",
+    "Middle lobe syndrome: recurrent collapse from a narrow bronchus"
+  ],
+  "related": [
+    "right_upper_lobe",
+    "right_lower_lobe"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

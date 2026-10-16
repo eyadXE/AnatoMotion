@@ -1,0 +1,58 @@
+[
+  {
+    "model": "Heart (VH_M_Heart v1.2)",
+    "source": "Human Reference Atlas 3D Reference Object Library",
+    "author": "HuBMAP Consortium",
+    "license": "CC BY 4.0",
+    "url": "github.com/hubmapconsortium/ccf-3d-reference-object-library",
+    "changes": "welded, simplified to 99k triangles, quantized; per-part colours assigned in the app"
+  },
+  {
+    "model": "Lungs (3d-vh-m-lung v1.4)",
+    "source": "Human Reference Atlas 3D Reference Object Library",
+    "author": "HuBMAP Consortium",
+    "license": "CC BY 4.0",
+    "url": "github.com/hubmapconsortium/ccf-3d-reference-object-library",
+    "changes": "welded, simplified to 126k triangles, quantized; segments grouped into lobes"
+  },
+  {
+    "model": "Brain (Allen_M_Brain v1.2)",
+    "source": "Human Reference Atlas 3D Reference Object Library (Allen Human Brain Atlas structures)",
+    "author": "HuBMAP Consortium; Allen Institute",
+    "license": "CC BY 4.0",
+    "url": "github.com/hubmapconsortium/ccf-3d-reference-object-library",
+    "changes": "welded, simplified to 133k triangles, quantized; 283 structures grouped into 14 regions"
+  },
+  {
+    "model": "Liver (VH_M_Liver v1.2)",
+    "source": "Human Reference Atlas 3D Reference Object Library",
+    "author": "HuBMAP Consortium",
+    "license": "CC BY 4.0",
+    "url": "github.com/hubmapconsortium/ccf-3d-reference-object-library",
+    "changes": "welded, quantized; segments grouped into sections"
+  },
+  {
+    "model": "Left kidney (VH_M_Kidney_L v1.2)",
+    "source": "Human Reference Atlas 3D Reference Object Library",
+    "author": "HuBMAP Consortium",
+    "license": "CC BY 4.0",
+    "url": "github.com/hubmapconsortium/ccf-3d-reference-object-library",
+    "changes": "welded, quantized"
+  },
+  {
+    "model": "Arm muscles (placeholder)",
+    "source": "Procedural shapes made in the app",
+    "author": "AnatoMotion team",
+    "license": "\u2014",
+    "url": "\u2014",
+    "changes": "Temporary until the Z-Anatomy (CC BY-SA 4.0) arm model is exported from Blender"
+  },
+  {
+    "model": "Organ illustrations",
+    "source": "AnatoMotion Phase I Figma file",
+    "author": "AnatoMotion team",
+    "license": "\u2014",
+    "url": "\u2014",
+    "changes": "exported at 160 px"
+  }
+]

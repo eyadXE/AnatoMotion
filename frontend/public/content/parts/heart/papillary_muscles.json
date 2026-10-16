@@ -1,0 +1,32 @@
+{
+  "id": "papillary_muscles",
+  "meshNames": [
+    "VH_M_papillary_muscle_of_heart_anterior",
+    "VH_M_papillary_muscle_of_heart_anterolateral",
+    "VH_M_papillary_muscle_of_heart_medial",
+    "VH_M_papillary_muscle_of_heart_posterior",
+    "VH_M_papillary_muscle_of_heart_posteromedial"
+  ],
+  "name": "Papillary muscles",
+  "latin": "Musculi papillares",
+  "system": "cardiovascular",
+  "overview": "Cone-shaped muscles projecting from the ventricular walls. Through the chordae tendineae they keep the atrioventricular valve cusps from turning inside out.",
+  "structure": [
+    "Left ventricle: anterolateral and posteromedial",
+    "Right ventricle: anterior, posterior and septal (medial)"
+  ],
+  "function": [
+    "Contract just before the ventricle ejects, tensing the chordae"
+  ],
+  "clinical": [
+    "Papillary muscle rupture after myocardial infarction causes acute mitral regurgitation",
+    "The posteromedial muscle has a single blood supply, so it ruptures more often"
+  ],
+  "related": [
+    "mitral_valve",
+    "tricuspid_valve",
+    "left_ventricle"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

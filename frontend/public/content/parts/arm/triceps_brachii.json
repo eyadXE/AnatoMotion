@@ -1,0 +1,27 @@
+{
+  "id": "triceps_brachii",
+  "meshNames": [
+    "arm_triceps_brachii"
+  ],
+  "name": "Triceps brachii",
+  "latin": "Musculus triceps brachii",
+  "system": "musculoskeletal",
+  "overview": "The three-headed muscle on the back of the arm, inserting on the olecranon of the ulna.",
+  "structure": [
+    "Long head (infraglenoid tubercle), lateral and medial heads (humerus)",
+    "Innervation: radial nerve (C6–C8)"
+  ],
+  "function": [
+    "Main extensor of the elbow; long head helps extend the shoulder"
+  ],
+  "clinical": [
+    "Triceps reflex tests C7",
+    "Radial nerve injury above the spiral groove weakens elbow extension"
+  ],
+  "related": [
+    "biceps_brachii",
+    "humerus"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

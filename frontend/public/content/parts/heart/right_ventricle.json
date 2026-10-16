@@ -1,0 +1,32 @@
+{
+  "id": "right_ventricle",
+  "meshNames": [
+    "VH_M_heart_right_ventricle"
+  ],
+  "name": "Right ventricle",
+  "latin": "Ventriculus dexter",
+  "system": "cardiovascular",
+  "overview": "Receives deoxygenated blood from the right atrium through the tricuspid valve and pumps it through the pulmonary valve into the pulmonary trunk.",
+  "structure": [
+    "Forms most of the anterior (sternocostal) surface",
+    "Thinner wall than the left ventricle; crescent-shaped in cross-section",
+    "Inflow and outflow parts separated by the supraventricular crest; outflow is the conus arteriosus"
+  ],
+  "function": [
+    "Drives the low-pressure pulmonary circulation (≈25 mmHg systolic)",
+    "Moderator band carries part of the right bundle branch"
+  ],
+  "clinical": [
+    "Right ventricular failure in pulmonary hypertension (cor pulmonale)",
+    "Right ventricular infarction with inferior MI"
+  ],
+  "related": [
+    "tricuspid_valve",
+    "pulmonary_valve",
+    "interventricular_septum",
+    "right_atrium"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

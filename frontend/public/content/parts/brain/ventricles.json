@@ -1,0 +1,46 @@
+{
+  "id": "ventricles",
+  "meshNames": [
+    "Allen_anterior_horn_of_lateral_ventricle_L",
+    "Allen_body_of_lateral_ventricle_L",
+    "Allen_posterior_horn_of_lateral_ventricle_L",
+    "Allen_inferior_horn_of_lateral_ventricle_L",
+    "Allen_third_ventricle_L",
+    "Allen_cerebral_aqueduct_L",
+    "Allen_fourth_ventricle_L",
+    "Allen_central_canal_of_medulla_oblongata_L",
+    "Allen_atrium_of_lateral_ventricle_L",
+    "Allen_anterior_horn_of_lateral_ventricle_R",
+    "Allen_body_of_lateral_ventricle_R",
+    "Allen_posterior_horn_of_lateral_ventricle_R",
+    "Allen_inferior_horn_of_lateral_ventricle_R",
+    "Allen_third_ventricle_R",
+    "Allen_cerebral_aqueduct_R",
+    "Allen_fourth_ventricle_R",
+    "Allen_central_canal_of_medulla_oblongata_R",
+    "Allen_atrium_of_lateral_ventricle_R"
+  ],
+  "name": "Ventricular system",
+  "latin": "Systema ventriculare",
+  "system": "nervous",
+  "overview": "Connected cavities filled with cerebrospinal fluid (CSF): two lateral ventricles, the third and fourth ventricles, the cerebral aqueduct and the central canal.",
+  "structure": [
+    "Lateral ventricles: anterior, posterior and inferior horns, body and atrium",
+    "Third ventricle in the diencephalon; cerebral aqueduct in the midbrain",
+    "Fourth ventricle between the pons/medulla and the cerebellum"
+  ],
+  "function": [
+    "CSF made by the choroid plexus cushions the brain and removes waste"
+  ],
+  "clinical": [
+    "Hydrocephalus, e.g. aqueductal stenosis",
+    "Ventricular enlargement with brain atrophy"
+  ],
+  "related": [
+    "diencephalon",
+    "brainstem",
+    "hippocampus_amygdala"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

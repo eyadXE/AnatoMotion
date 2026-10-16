@@ -1,0 +1,41 @@
+.layout { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.stage {
+  position: relative;
+  min-width: 0;
+  background: radial-gradient(ellipse at 50% 45%, #1a2a4a 0%, #0f1a30 45%, var(--bg) 80%);
+}
+.canvas { position: absolute; inset: 0; }
+.hint {
+  position: absolute; top: var(--space-2); left: var(--space-2);
+  padding: 10px 16px; border-radius: var(--radius-sm);
+  background: rgb(18 27 46 / 0.85); color: var(--text-muted); font-size: var(--fs-caption);
+  pointer-events: none;
+}
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); font-size: var(--fs-body); pointer-events: none; }
+.label {
+  position: absolute; left: 0; top: 0;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; border-radius: var(--radius-sm);
+  background: rgb(18 27 46 / 0.92); border: 2px solid var(--accent);
+  font-size: var(--fs-body); font-weight: 600; white-space: nowrap;
+  pointer-events: none; will-change: transform;
+  transform: translate(-9999px, 0);
+}
+.label::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+
+.tools {
+  position: absolute; right: var(--space-3); top: 50%; transform: translateY(-50%);
+  display: grid; gap: 12px; padding: 12px; border-radius: var(--radius-lg);
+  background: rgb(18 27 46 / 0.85); border: var(--bw) solid var(--border);
+}
+.tool { width: clamp(84px, 9.4vh, 112px); min-height: clamp(84px, 9.4vh, 112px); padding: 0; font-size: 32px; }
+.toolLabel { font-size: 13px; font-weight: 500; position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; color: inherit; opacity: 0.8; }
+.meter { display: grid; gap: 6px; justify-items: center; padding-top: 4px; font-size: var(--fs-caption); }
+.meter b { font-size: var(--fs-body); }
+.bars { display: flex; gap: 4px; }
+.bars i { width: 14px; height: 6px; border-radius: 3px; background: var(--border); }
+.bars i.on { background: var(--accent); }
+.flash { animation: flash 0.5s ease-out 2; }
+.flash .bars i.on { background: var(--warning); }
+@keyframes flash { 50% { color: var(--warning); } }
+.range { color: var(--text-muted); font-size: 13px; }

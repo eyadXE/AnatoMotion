@@ -1,0 +1,39 @@
+{
+  "id": "occipital_lobe",
+  "meshNames": [
+    "Allen_occipital_pole_L",
+    "Allen_cuneus_L",
+    "Allen_lingual_gyrus_medial_occipitotemporal_gyrus_L",
+    "Allen_lateral_occipitotemporal_fusiform_gyrus_occipital_part_L",
+    "Allen_inferior_occipital_gyrus_L",
+    "Allen_superior_occipital_gyrus_L",
+    "Allen_occipital_pole_R",
+    "Allen_cuneus_R",
+    "Allen_lingual_gyrus_medial_occipitotemporal_gyrus_R",
+    "Allen_lateral_occipitotemporal_fusiform_gyrus_occipital_part_R",
+    "Allen_inferior_occipital_gyrus_R",
+    "Allen_superior_occipital_gyrus_R"
+  ],
+  "name": "Occipital lobe",
+  "latin": "Lobus occipitalis",
+  "system": "nervous",
+  "overview": "The rearmost lobe, mostly devoted to vision. The primary visual cortex lies along the calcarine sulcus.",
+  "structure": [
+    "Cuneus above and lingual gyrus below the calcarine sulcus",
+    "Occipital pole; lateral occipital gyri"
+  ],
+  "function": [
+    "Visual processing: primary visual cortex and visual association areas"
+  ],
+  "clinical": [
+    "Contralateral homonymous hemianopia, often with macular sparing (posterior cerebral artery stroke)",
+    "Cortical blindness after bilateral damage"
+  ],
+  "related": [
+    "parietal_lobe",
+    "white_matter"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

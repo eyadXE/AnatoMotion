@@ -1,0 +1,25 @@
+{
+  "id": "deltoid",
+  "meshNames": [
+    "arm_deltoid"
+  ],
+  "name": "Deltoid",
+  "latin": "Musculus deltoideus",
+  "system": "musculoskeletal",
+  "overview": "The thick triangular muscle covering the shoulder. It runs from the clavicle, acromion and spine of the scapula to the deltoid tuberosity of the humerus.",
+  "structure": [
+    "Anterior, middle (acromial) and posterior parts"
+  ],
+  "function": [
+    "Abducts the arm (15–90°); anterior part flexes, posterior part extends"
+  ],
+  "clinical": [
+    "Axillary nerve injury (fracture of the surgical neck, shoulder dislocation): weak abduction, numb 'regimental badge' area"
+  ],
+  "related": [
+    "humerus",
+    "biceps_brachii"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

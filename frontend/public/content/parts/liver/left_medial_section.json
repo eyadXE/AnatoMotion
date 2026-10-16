@@ -1,0 +1,28 @@
+{
+  "id": "left_medial_section",
+  "meshNames": [
+    "VH_M_left_superiomedial_segment",
+    "VH_M_left_inferomedial_segment"
+  ],
+  "name": "Left medial section (segment IV)",
+  "latin": "Sectio medialis sinistra",
+  "system": "digestive",
+  "overview": "Couinaud segment IV, between the falciform ligament and the line from the gallbladder to the inferior vena cava (Cantlie line).",
+  "structure": [
+    "Divided into IVa (superior) and IVb (inferior)",
+    "Lies to the left of the middle hepatic vein"
+  ],
+  "function": [
+    "Functionally part of the left liver"
+  ],
+  "clinical": [
+    "Included in a left hepatectomy (segments II–IV)"
+  ],
+  "related": [
+    "left_lateral_section",
+    "quadrate_lobe",
+    "right_anterior_section"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,28 @@
+{
+  "id": "tricuspid_valve",
+  "meshNames": [
+    "VH_M_tricuspid_valve"
+  ],
+  "name": "Tricuspid valve",
+  "latin": "Valva atrioventricularis dextra",
+  "system": "cardiovascular",
+  "overview": "The right atrioventricular valve, with three cusps (anterior, posterior, septal) between the right atrium and right ventricle.",
+  "structure": [
+    "Three cusps anchored by chordae tendineae to three papillary muscles"
+  ],
+  "function": [
+    "Prevents backflow into the right atrium during ventricular systole"
+  ],
+  "clinical": [
+    "Tricuspid regurgitation from right ventricular dilation",
+    "Endocarditis in people who inject drugs",
+    "Best heard at the lower left sternal border"
+  ],
+  "related": [
+    "right_atrium",
+    "right_ventricle",
+    "papillary_muscles"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

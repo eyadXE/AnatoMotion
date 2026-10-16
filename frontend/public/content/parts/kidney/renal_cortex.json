@@ -1,0 +1,30 @@
+{
+  "id": "renal_cortex",
+  "meshNames": [
+    "VH_M_outer_cortex_of_kidney_L"
+  ],
+  "name": "Renal cortex",
+  "latin": "Cortex renalis",
+  "system": "urinary",
+  "overview": "The outer layer of the kidney beneath the capsule. It contains the glomeruli, proximal and distal convoluted tubules, and extends between the pyramids as the renal columns.",
+  "structure": [
+    "Granular appearance from glomeruli and convoluted tubules",
+    "Receives about 90 % of renal blood flow"
+  ],
+  "function": [
+    "Glomerular filtration and most tubular reabsorption",
+    "Juxtaglomerular cells release renin"
+  ],
+  "clinical": [
+    "Glomerulonephritis affects the glomeruli in the cortex",
+    "Cortical thinning on ultrasound in chronic kidney disease"
+  ],
+  "related": [
+    "renal_columns",
+    "renal_pyramids",
+    "renal_capsule"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

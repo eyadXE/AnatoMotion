@@ -1,0 +1,27 @@
+{
+  "name": "Arm muscles",
+  "latin": "Musculi brachii",
+  "overview": "The main muscles of the arm and shoulder. This model is a simplified placeholder until the Z-Anatomy model is exported; shapes and positions are approximate.",
+  "structure": [
+    "Anterior compartment (flexors): biceps brachii, brachialis, coracobrachialis",
+    "Posterior compartment (extensor): triceps brachii",
+    "Deltoid covers the shoulder joint"
+  ],
+  "function": [
+    "Elbow flexion and extension; shoulder abduction"
+  ],
+  "clinical": [
+    "Musculocutaneous nerve injury weakens elbow flexion",
+    "Radial nerve injury in the spiral groove: wrist drop, triceps often spared"
+  ],
+  "system": "musculoskeletal",
+  "parts": [
+    "deltoid",
+    "biceps_brachii",
+    "brachialis",
+    "triceps_brachii",
+    "humerus"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

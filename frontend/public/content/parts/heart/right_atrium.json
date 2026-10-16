@@ -1,0 +1,29 @@
+{
+  "id": "right_atrium",
+  "meshNames": [
+    "VH_M_right_cardiac_atrium"
+  ],
+  "name": "Right atrium",
+  "latin": "Atrium dextrum",
+  "system": "cardiovascular",
+  "overview": "Receives deoxygenated blood from the superior and inferior venae cavae and the coronary sinus, and passes it to the right ventricle.",
+  "structure": [
+    "Forms the right border of the heart",
+    "Smooth sinus venarum and a rough part with pectinate muscles, divided by the crista terminalis",
+    "Fossa ovalis on the septal wall marks the fetal foramen ovale"
+  ],
+  "function": [
+    "Contains the sinoatrial node (pacemaker) and the atrioventricular node"
+  ],
+  "clinical": [
+    "Atrial septal defect (persistent foramen ovale)",
+    "Raised right atrial pressure shows as a raised jugular venous pressure"
+  ],
+  "related": [
+    "tricuspid_valve",
+    "right_ventricle"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

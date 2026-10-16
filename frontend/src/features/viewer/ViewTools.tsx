@@ -1,0 +1,66 @@
+import { useEffect, useState } from 'react';
+import { GestureButton } from '../../ui/GestureButton';
+import s from './Viewer.module.css';
+import { useViewer, ZOOM_MAX, ZOOM_MIN } from './viewerStore';
+
+const STEP = 1.25;
+
+/**
+ * Dwell-able view tools, duplicating the NDH gestures for users without a free
+ * second hand (Flexibility; accessibility). At a zoom limit the button
+ * disables and the meter flashes (Error prevention + Feedback).
+ */
+export function ViewTools({ hasShells }: { hasShells: boolean }) {
+  const zoom = useViewer((v) => v.zoom);
+  const autoRotate = useViewer((v) => v.autoRotate);
+  const inside = useViewer((v) => v.inside);
+  const limitFlash = useViewer((v) => v.limitFlash);
+  const { zoomBy, resetView, set } = useViewer.getState();
+  const [flashing, setFlashing] = useState(false);
+
+  useEffect(() => {
+    if (!limitFlash) return;
+    setFlashing(true);
+    const id = setTimeout(() => setFlashing(false), 1000);
+    return () => clearTimeout(id);
+  }, [limitFlash]);
+
+  const atMax = zoom >= ZOOM_MAX - 1e-6;
+  const atMin = zoom <= ZOOM_MIN + 1e-6;
+  const level = Math.round(((Math.log(zoom) - Math.log(ZOOM_MIN)) / (Math.log(ZOOM_MAX) - Math.log(ZOOM_MIN))) * 5);
+
+  return (
+    <div className={s.tools}>
+      <GestureButton id="viewer:zoom-in" className={s.tool} label="+" ariaLabel="Zoom in" disabled={atMax} onSelect={() => zoomBy(STEP)} />
+      <GestureButton id="viewer:zoom-out" className={s.tool} label="–" ariaLabel="Zoom out" disabled={atMin} onSelect={() => zoomBy(1 / STEP)} />
+      <GestureButton id="viewer:reset" className={s.tool} label="⟲" ariaLabel="Reset view" onSelect={resetView} />
+      <GestureButton
+        id="viewer:auto-rotate"
+        className={s.tool}
+        label="⇆"
+        ariaLabel="Auto-rotate"
+        selected={autoRotate}
+        onSelect={() => set({ autoRotate: !autoRotate })}
+      />
+      {hasShells && (
+        <GestureButton
+          id="viewer:inside"
+          className={s.tool}
+          label={<>◎<span className={s.toolLabel}>Inside</span></>}
+          ariaLabel="Show inside"
+          selected={inside}
+          onSelect={() => set({ inside: !inside })}
+        />
+      )}
+      <div className={`${s.meter} ${flashing ? s.flash : ''}`} aria-label={`Zoom ${zoom.toFixed(1)} times`}>
+        <b>{zoom.toFixed(1)}×</b>
+        <div className={s.bars}>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <i key={i} className={i <= Math.max(1, level) ? s.on : ''} />
+          ))}
+        </div>
+        <span className={s.range}>0.6× – 4×</span>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,29 @@
+{
+  "id": "interventricular_septum",
+  "meshNames": [
+    "VH_M_interventricular_septum"
+  ],
+  "name": "Interventricular septum",
+  "latin": "Septum interventriculare",
+  "system": "cardiovascular",
+  "overview": "The wall between the left and right ventricles: a thick muscular part and a small, thin membranous part near the aortic valve.",
+  "structure": [
+    "Muscular part forms most of the septum",
+    "Membranous part lies just below the aortic valve cusps",
+    "Carries the bundle of His and its left and right bundle branches"
+  ],
+  "function": [
+    "Contracts with the left ventricle and helps eject blood",
+    "Conducts the depolarisation wave toward the apex"
+  ],
+  "clinical": [
+    "Ventricular septal defect, the most common congenital heart defect",
+    "Septal hypertrophy in hypertrophic cardiomyopathy can obstruct outflow"
+  ],
+  "related": [
+    "left_ventricle",
+    "right_ventricle"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

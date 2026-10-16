@@ -1,0 +1,49 @@
+{
+  "id": "temporal_lobe",
+  "meshNames": [
+    "Allen_superior_temporal_gyrus_L",
+    "Allen_middle_temporal_gyrus_L",
+    "Allen_inferior_temporal_gyrus_L",
+    "Allen_occipitotemporal_fusiform_gyrus_temporal_part_L",
+    "Allen_transverse_temporal_gyrus_Heschls_gyrus_L",
+    "Allen_planum_temporale_L",
+    "Allen_temporal_pole_L",
+    "Allen_planum_polare_L",
+    "Allen_perirhinal_gyrus_rostral_part_of_FuGt_L",
+    "Allen_superior_temporal_gyrus_R",
+    "Allen_middle_temporal_gyrus_R",
+    "Allen_inferior_temporal_gyrus_R",
+    "Allen_occipitotemporal_fusiform_gyrus_temporal_part_R",
+    "Allen_transverse_temporal_gyrus_Heschls_gyrus_R",
+    "Allen_planum_temporale_R",
+    "Allen_temporal_pole_R",
+    "Allen_planum_polare_R",
+    "Allen_perirhinal_gyrus_rostral_part_of_FuGt_R"
+  ],
+  "name": "Temporal lobe",
+  "latin": "Lobus temporalis",
+  "system": "nervous",
+  "overview": "Below the lateral sulcus. It contains the auditory cortex and Wernicke's area, and connects to the hippocampus and amygdala on its medial side.",
+  "structure": [
+    "Superior, middle and inferior temporal gyri",
+    "Transverse temporal (Heschl's) gyrus: primary auditory cortex",
+    "Planum temporale: part of Wernicke's area"
+  ],
+  "function": [
+    "Hearing, language comprehension, recognition of objects and faces",
+    "Memory through medial temporal structures"
+  ],
+  "clinical": [
+    "Wernicke's (receptive) aphasia",
+    "Temporal lobe epilepsy",
+    "Early atrophy in Alzheimer's disease (medial temporal)"
+  ],
+  "related": [
+    "hippocampus_amygdala",
+    "insula",
+    "parietal_lobe"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

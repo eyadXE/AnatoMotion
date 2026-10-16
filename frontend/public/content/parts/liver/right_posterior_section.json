@@ -1,0 +1,27 @@
+{
+  "id": "right_posterior_section",
+  "meshNames": [
+    "VH_M_right_posteroinferior_segment",
+    "VH_M_right_posterosuperior_segment"
+  ],
+  "name": "Right posterior section (segments VI and VII)",
+  "latin": "Sectio posterior dextra",
+  "system": "digestive",
+  "overview": "The posterior part of the right liver, made of segments VI (inferior) and VII (superior), lateral to the right hepatic vein.",
+  "structure": [
+    "Supplied by the right posterior portal branch",
+    "Segment VI lies against the right kidney (renal impression)"
+  ],
+  "function": [
+    "Hepatic metabolism and bile production"
+  ],
+  "clinical": [
+    "Segment VII lies high under the diaphragm, the hardest area to reach in biopsy and surgery"
+  ],
+  "related": [
+    "right_anterior_section",
+    "liver_surface"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

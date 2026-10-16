@@ -10,6 +10,7 @@ from aiohttp import web
 
 from .config import load_config
 from .interpretation.frame_source import FrameSource, IdleFrameSource
+from .logging.session_log import SessionLog
 from .transport.ws_server import VisionServer
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
@@ -35,7 +36,7 @@ def cli() -> None:
         from .pipeline import LivePipeline  # heavy imports (OpenCV, MediaPipe) only when needed
 
         source = LivePipeline(config, root=BACKEND_ROOT)
-    server = VisionServer(config, source)
+    server = VisionServer(config, source, SessionLog(BACKEND_ROOT / config.get("logging", {}).get("dir", "logs")))
     host, port = config["server"]["host"], config["server"]["port"]
     # Access log only with --dev: /health is polled every 2 s.
     access_log = logging.getLogger("aiohttp.access") if args.dev else None

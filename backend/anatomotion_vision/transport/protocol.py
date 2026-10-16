@@ -17,7 +17,7 @@ from ..interpretation.gestures.base import GestureEvent
 PROTOCOL_VERSION = 1
 
 # Frontend -> backend message types the server understands.
-CLIENT_TYPES = frozenset({"settings", "calibrate", "context"})
+CLIENT_TYPES = frozenset({"settings", "calibrate", "context", "log"})
 
 
 class ProtocolError(ValueError):
@@ -58,6 +58,10 @@ def gesture_message(event: GestureEvent) -> dict[str, Any]:
     if event.progress is not None:
         msg["progress"] = event.progress
     return msg
+
+
+def calibration_message(step: str, status: str, detail: str = "", **extra: Any) -> dict[str, Any]:
+    return {"v": PROTOCOL_VERSION, "type": "calibration", "step": step, "status": status, "detail": detail, **extra}
 
 
 def status_message(status: ServiceStatus) -> dict[str, Any]:

@@ -22,3 +22,10 @@ frontend/dist/
 *.pdf
 *.pptx
 Deliverables_on_elearning.save
+
+# Per-machine calibration
+backend/config/calibration.json
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/

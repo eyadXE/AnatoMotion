@@ -1,0 +1,29 @@
+{
+  "name": "Kidney (left)",
+  "latin": "Ren sinister",
+  "overview": "A bean-shaped retroperitoneal organ that filters blood, makes urine, and regulates fluid, electrolytes, acid–base balance and blood pressure. This model is the left kidney.",
+  "structure": [
+    "Outer cortex and inner medulla made of renal pyramids",
+    "Hilum on the medial border: renal artery, vein and pelvis",
+    "About 1 million nephrons per kidney"
+  ],
+  "function": [
+    "Filters about 180 L of plasma per day; produces 1–2 L of urine",
+    "Endocrine: renin, erythropoietin, active vitamin D (calcitriol)"
+  ],
+  "clinical": [
+    "Acute kidney injury and chronic kidney disease",
+    "Kidney stones cause colicky loin-to-groin pain"
+  ],
+  "system": "urinary",
+  "parts": [
+    "renal_capsule",
+    "renal_cortex",
+    "renal_columns",
+    "renal_pyramids",
+    "renal_papillae",
+    "renal_hilum"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

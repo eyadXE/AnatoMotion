@@ -119,6 +119,7 @@ class PointerMapper:
         self._last_pen_tip: tuple[float, float] | None = None
         self._last_pen_conf = 0.0
         self._streak = 0
+        self.last_raw: tuple[float, float] | None = None  # camera coords of the current source, for calibration
 
     def set_smoothing(self, level: str) -> None:
         if level in self.presets:
@@ -178,7 +179,9 @@ class PointerMapper:
             self.filter.reset()  # never smooth across a jump between pen and finger
             self.src = src
         if src is None or what is None:
+            self.last_raw = None
             return None
+        self.last_raw = what  # type: ignore[assignment]
         sx, sy = self.to_screen(*what)  # type: ignore[misc]
         fx, fy = self.filter(sx, sy, t)
         return Pointer(x=round(fx, 4), y=round(fy, 4), src=src, conf=round(conf, 3))

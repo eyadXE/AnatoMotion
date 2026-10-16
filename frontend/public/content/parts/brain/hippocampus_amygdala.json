@@ -1,0 +1,62 @@
+{
+  "id": "hippocampus_amygdala",
+  "meshNames": [
+    "Allen_septal_nuclei_L",
+    "Allen_amygdaloid_complex_L",
+    "Allen_anterior_amygdaloid_area_L",
+    "Allen_central_nuclear_group_L",
+    "Allen_lateral_nucleus_L",
+    "Allen_basolateral_nucleus_basal_nucleus_L",
+    "Allen_basomedial_nucleus_accessory_basal_nucleus_L",
+    "Allen_anterior_cortical_nucleus_L",
+    "Allen_posterior_cortical_nucleus_L",
+    "Allen_medial_nucleus_L",
+    "Allen_amygdalohippocampal_area_L",
+    "Allen_fornix_L",
+    "Allen_mammillothalamic_tract_L",
+    "Allen_head_of_hippocampus_L",
+    "Allen_body_of_hippocampus_L",
+    "Allen_tail_of_hippocampus_L",
+    "Allen_septal_nuclei_R",
+    "Allen_amygdaloid_complex_R",
+    "Allen_anterior_amygdaloid_area_R",
+    "Allen_central_nuclear_group_R",
+    "Allen_lateral_nucleus_R",
+    "Allen_basolateral_nucleus_basal_nucleus_R",
+    "Allen_basomedial_nucleus_accessory_basal_nucleus_R",
+    "Allen_anterior_cortical_nucleus_R",
+    "Allen_posterior_cortical_nucleus_R",
+    "Allen_medial_nucleus_R",
+    "Allen_amygdalohippocampal_area_R",
+    "Allen_fornix_R",
+    "Allen_mammillothalamic_tract_R",
+    "Allen_head_of_hippocampus_R",
+    "Allen_body_of_hippocampus_R",
+    "Allen_tail_of_hippocampus_R"
+  ],
+  "name": "Hippocampus and amygdala",
+  "latin": "Hippocampus et corpus amygdaloideum",
+  "system": "nervous",
+  "overview": "Deep medial temporal structures of the limbic system. The hippocampus is key for forming new memories; the amygdala for emotion, especially fear.",
+  "structure": [
+    "Hippocampus: head, body and tail in the floor of the inferior horn of the lateral ventricle",
+    "Fornix: main output tract of the hippocampus to the mammillary bodies",
+    "Amygdala: nuclear groups in front of the hippocampus"
+  ],
+  "function": [
+    "Declarative memory and spatial navigation (hippocampus)",
+    "Emotional learning and fear responses (amygdala)"
+  ],
+  "clinical": [
+    "Hippocampal atrophy in Alzheimer's disease",
+    "Hippocampal sclerosis in temporal lobe epilepsy",
+    "Bilateral amygdala damage: Klüver–Bucy syndrome"
+  ],
+  "related": [
+    "temporal_lobe",
+    "limbic_cortex",
+    "diencephalon"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

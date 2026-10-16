@@ -1,0 +1,39 @@
+{
+  "id": "limbic_cortex",
+  "meshNames": [
+    "Allen_cingulate_gyrus_rostral_anterior_part_L",
+    "Allen_cingulate_gyrus_caudal_posterior_part_L",
+    "Allen_ingulo_parahippocampal_isthmus_L",
+    "Allen_anterior_parahippocampal_gyrus_L",
+    "Allen_posterior_parahippocampal_gyrus_L",
+    "Allen_gyrus_ambiens_L",
+    "Allen_cingulate_gyrus_rostral_anterior_part_R",
+    "Allen_cingulate_gyrus_caudal_posterior_part_R",
+    "Allen_ingulo_parahippocampal_isthmus_R",
+    "Allen_anterior_parahippocampal_gyrus_R",
+    "Allen_posterior_parahippocampal_gyrus_R",
+    "Allen_gyrus_ambiens_R"
+  ],
+  "name": "Limbic cortex",
+  "latin": "Lobus limbicus",
+  "system": "nervous",
+  "overview": "The ring of cortex on the medial side of each hemisphere: the cingulate gyrus above the corpus callosum and the parahippocampal gyrus below.",
+  "structure": [
+    "Cingulate gyrus, anterior and posterior parts",
+    "Isthmus linking the cingulate to the parahippocampal gyrus"
+  ],
+  "function": [
+    "Emotion, motivation, attention to pain (anterior cingulate)",
+    "Memory encoding (parahippocampal gyrus)"
+  ],
+  "clinical": [
+    "Anterior cingulate lesions can cause akinetic mutism"
+  ],
+  "related": [
+    "hippocampus_amygdala",
+    "white_matter"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

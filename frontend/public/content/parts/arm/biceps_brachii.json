@@ -1,0 +1,28 @@
+{
+  "id": "biceps_brachii",
+  "meshNames": [
+    "arm_biceps_brachii"
+  ],
+  "name": "Biceps brachii",
+  "latin": "Musculus biceps brachii",
+  "system": "musculoskeletal",
+  "overview": "A two-headed muscle on the front of the arm. The long head starts at the supraglenoid tubercle, the short head at the coracoid process; it inserts on the radial tuberosity.",
+  "structure": [
+    "Long and short heads; bicipital aponeurosis to the forearm fascia",
+    "Innervation: musculocutaneous nerve (C5–C6)"
+  ],
+  "function": [
+    "Strongest supinator of the forearm; flexes the elbow and the shoulder"
+  ],
+  "clinical": [
+    "Rupture of the long head tendon: 'Popeye' bulge",
+    "Biceps reflex tests C5–C6"
+  ],
+  "related": [
+    "brachialis",
+    "triceps_brachii",
+    "humerus"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

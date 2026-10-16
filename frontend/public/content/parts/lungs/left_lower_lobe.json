@@ -1,0 +1,30 @@
+{
+  "id": "left_lower_lobe",
+  "meshNames": [
+    "VH_M_left_superior_bronchopulmonary_segment",
+    "VH_M_left_anterior_basal_bronchopulmonary_segment",
+    "VH_M_left_lateral_basal_bronchopulmonary_segment",
+    "VH_M_left_medial_basal_bronchopulmonary_segment",
+    "VH_M_left_posetrior_basal_bronchopulmonary_segment"
+  ],
+  "name": "Left lower lobe",
+  "latin": "Lobus inferior pulmonis sinistri",
+  "system": "respiratory",
+  "overview": "The lower lobe of the left lung, below and behind the oblique fissure.",
+  "structure": [
+    "Segments: superior (S6), anteromedial basal (S7+8), lateral basal (S9), posterior basal (S10)"
+  ],
+  "function": [
+    "Ventilation and gas exchange"
+  ],
+  "clinical": [
+    "Left lower lobe collapse hides behind the heart on a frontal X-ray (sail sign)"
+  ],
+  "related": [
+    "left_upper_lobe",
+    "bronchial_tree"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

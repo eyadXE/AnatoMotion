@@ -1,0 +1,26 @@
+{
+  "id": "caudate_lobe",
+  "meshNames": [
+    "VH_M_caudate_lobe_of_liver"
+  ],
+  "name": "Caudate lobe (segment I)",
+  "latin": "Lobus caudatus",
+  "system": "digestive",
+  "overview": "A small lobe on the posterior visceral surface, between the inferior vena cava and the fissure for the ligamentum venosum.",
+  "structure": [
+    "Couinaud segment I",
+    "Drains directly into the inferior vena cava through small hepatic veins"
+  ],
+  "function": [
+    "Receives blood from both right and left portal branches"
+  ],
+  "clinical": [
+    "Often enlarges in Budd–Chiari syndrome because of its separate venous drainage"
+  ],
+  "related": [
+    "falciform_round_ligament",
+    "porta_hepatis"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,26 @@
+{
+  "id": "renal_columns",
+  "meshNames": [
+    "VH_M_renal_column_L"
+  ],
+  "name": "Renal columns",
+  "latin": "Columnae renales",
+  "system": "urinary",
+  "overview": "Extensions of cortical tissue that dip down between the renal pyramids.",
+  "structure": [
+    "Separate adjacent pyramids",
+    "Carry the interlobar arteries and veins"
+  ],
+  "function": [
+    "Route blood vessels between the cortex and the renal sinus"
+  ],
+  "clinical": [
+    "A prominent column (hypertrophied column of Bertin) can mimic a tumour on imaging"
+  ],
+  "related": [
+    "renal_cortex",
+    "renal_pyramids"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

@@ -1,0 +1,28 @@
+{
+  "id": "humerus",
+  "meshNames": [
+    "arm_humerus"
+  ],
+  "name": "Humerus",
+  "latin": "Humerus",
+  "system": "musculoskeletal",
+  "overview": "The bone of the arm, from the shoulder joint to the elbow.",
+  "structure": [
+    "Head, anatomical and surgical necks, greater and lesser tubercles",
+    "Spiral (radial) groove on the shaft",
+    "Medial and lateral epicondyles at the distal end"
+  ],
+  "function": [
+    "Lever for arm muscles; part of the shoulder and elbow joints"
+  ],
+  "clinical": [
+    "Surgical neck fracture risks the axillary nerve",
+    "Mid-shaft fracture risks the radial nerve; supracondylar fracture risks the brachial artery"
+  ],
+  "related": [
+    "deltoid",
+    "triceps_brachii"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

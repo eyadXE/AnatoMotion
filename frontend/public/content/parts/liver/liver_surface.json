@@ -1,0 +1,35 @@
+{
+  "id": "liver_surface",
+  "meshNames": [
+    "VH_M_liver_capsule",
+    "VH_M_diaphragmatic_surface",
+    "VH_M_suprarenal_impression_of_liver",
+    "VH_M_renal_impression_of_liver",
+    "VH_M_gastric_impression_of_liver",
+    "VH_M_colic_impression_of_liver",
+    "VH_M_esophageal_impression_of_liver",
+    "VH_M_duodenal_impression_of_liver"
+  ],
+  "name": "Liver capsule and surfaces",
+  "latin": "Capsula fibrosa perivascularis",
+  "system": "digestive",
+  "overview": "The outer surface of the liver: the smooth diaphragmatic surface and the visceral surface, which carries impressions of neighbouring organs.",
+  "structure": [
+    "Glisson capsule: thin fibrous layer covering the liver",
+    "Visceral surface impressions: gastric, duodenal, colic, renal, suprarenal, oesophageal"
+  ],
+  "function": [
+    "Protects the parenchyma; the peritoneum over it lets the liver glide on neighbouring organs"
+  ],
+  "clinical": [
+    "Stretching of the capsule (hepatitis, congestion) causes right upper quadrant pain",
+    "Subcapsular haematoma after blunt trauma"
+  ],
+  "related": [
+    "porta_hepatis",
+    "bare_area_ligaments"
+  ],
+  "sources": [],
+  "reviewedBy": null,
+  "shell": true
+}

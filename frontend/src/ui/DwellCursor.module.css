@@ -2,13 +2,20 @@
   position: fixed;
   left: 0;
   top: 0;
-  width: 40px;
-  height: 40px;
-  margin: -20px 0 0 -20px;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
   pointer-events: none;
   z-index: 10000;
   will-change: transform;
+  filter: drop-shadow(0 0 4px rgb(0 0 0 / 0.6));
 }
-
-.ring { fill: none; stroke: var(--cursor); stroke-width: 3; opacity: 0.9; }
+.ring { fill: none; stroke: var(--cursor); stroke-width: 3; }
+.track { fill: none; stroke: rgb(255 255 255 / 0.18); stroke-width: 5; }
+.fill { fill: none; stroke: var(--cursor-active); stroke-width: 5; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 28px 28px; }
 .dot { fill: var(--cursor); }
+.over .ring, .dwelling .ring { stroke: var(--cursor-active); }
+.over .dot, .dwelling .dot { fill: var(--cursor-active); }
+.disabled .ring { stroke: var(--text-disabled); }
+.disabled .dot { fill: var(--text-disabled); }
+.strike { stroke: var(--text-disabled); stroke-width: 3; stroke-linecap: round; }

@@ -1,0 +1,13 @@
+.steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: var(--fs-caption); }
+.steps li { display: flex; align-items: center; gap: 10px; color: var(--text-muted); }
+.dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface-2); }
+.line { width: 56px; height: 2px; background: var(--border); }
+.done { color: var(--text); }
+.done .dot { background: var(--success); border-color: var(--success); }
+.done .line, .now .line { background: var(--success); }
+.now { color: var(--text); font-weight: 600; }
+.now .dot { background: var(--accent); border-color: var(--accent); }
+.dots { display: flex; gap: 8px; }
+.dots i { width: 22px; height: 8px; border-radius: 4px; background: var(--border); }
+.dots i.dDone { background: var(--success); }
+.dots i.dNow { width: 34px; background: var(--accent); }

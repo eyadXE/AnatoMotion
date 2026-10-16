@@ -1,0 +1,196 @@
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { contentUrl, SYSTEM_COLOR_VAR, type OrganContent, type Part } from '../../core/content';
+import { useApp } from '../../core/store';
+import { buildPlaceholder } from './placeholder';
+import { PITCH_LIMIT, RESET_MS, useViewer } from './viewerStore';
+
+/** What the screen needs from the 3D scene, outside the R3F render loop. */
+export interface SceneApi {
+  pick: (clientX: number, clientY: number) => string | null;
+  /** Screen position (client px) of a part's centre, for the floating label. */
+  partScreen: (partId: string) => { x: number; y: number } | null;
+}
+
+const ACCENT = new THREE.Color('#2DD4BF');
+const NEUTRAL = new THREE.Color('#8C96AA');
+const FADE = 0.35; // other parts fade to 35 % when one is selected
+const GHOST = 0.12; // shells in "Show inside" view
+const BASE_FOV = 40;
+
+function cssColor(varName: string): THREE.Color {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  return new THREE.Color(v || '#cccccc');
+}
+
+interface PartMeshes {
+  part: Part;
+  meshes: THREE.Mesh[];
+  materials: THREE.MeshStandardMaterial[];
+  center: THREE.Vector3;
+}
+
+function prepare(root: THREE.Object3D, content: OrganContent): { parts: Map<string, PartMeshes>; pickables: THREE.Mesh[] } {
+  // centre and scale to a unit-radius sphere
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const scale = 2 / Math.max(size.x, size.y, size.z, 1e-6);
+  root.position.sub(center.multiplyScalar(scale));
+  root.scale.setScalar(scale);
+  root.updateMatrixWorld(true);
+
+  const base = cssColor(SYSTEM_COLOR_VAR[content.organ.system]);
+  const parts = new Map<string, PartMeshes>();
+  const pickables: THREE.Mesh[] = [];
+  for (const p of content.parts) parts.set(p.id, { part: p, meshes: [], materials: [], center: new THREE.Vector3() });
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const part = content.byMesh.get(obj.name);
+    if (!part) {
+      // a mesh with no part entry is non-interactive (no misleading hover)
+      obj.material = new THREE.MeshStandardMaterial({ color: NEUTRAL, roughness: 0.8, transparent: true, opacity: 0.5 });
+      return;
+    }
+    const entry = parts.get(part.id)!;
+    // vary hue and lightness per part so neighbours are distinguishable
+    const i = content.parts.indexOf(part);
+    const color = base.clone().offsetHSL(((i * 0.618) % 1) * 0.16 - 0.08, -0.05, ((i % 3) - 1) * 0.08);
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, transparent: true, side: THREE.DoubleSide });
+    obj.material = mat;
+    obj.userData.partId = part.id;
+    entry.meshes.push(obj);
+    entry.materials.push(mat);
+    pickables.push(obj);
+  });
+  for (const entry of parts.values()) {
+    const b = new THREE.Box3();
+    for (const m of entry.meshes) b.expandByObject(m);
+    if (!b.isEmpty()) b.getCenter(entry.center);
+  }
+  return { parts, pickables };
+}
+
+function Model({ content, apiRef }: { content: OrganContent; apiRef: MutableRefObject<SceneApi | null> }) {
+  const { camera, gl } = useThree();
+  const group = useRef<THREE.Group>(null);
+  const state = useRef<{ parts: Map<string, PartMeshes>; pickables: THREE.Mesh[] } | null>(null);
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const holder = group.current!;
+    const mount = (root: THREE.Object3D) => {
+      if (cancelled) return;
+      holder.clear();
+      holder.add(root);
+      state.current = prepare(root, content);
+    };
+    if (content.organ.model) {
+      new GLTFLoader().load(
+        contentUrl(content.organ.model),
+        (gltf) => mount(gltf.scene),
+        undefined,
+        () => mount(buildPlaceholder(content.organ.placeholder, content.parts)),
+      );
+    } else {
+      mount(buildPlaceholder(content.organ.placeholder, content.parts));
+    }
+    return () => {
+      cancelled = true;
+      holder.clear();
+      state.current = null;
+    };
+  }, [content]);
+
+  // picking + label positions, available to the DOM layer
+  useEffect(() => {
+    const ndc = new THREE.Vector2();
+    const inside = () => useViewer.getState().inside;
+    apiRef.current = {
+      pick: (cx, cy) => {
+        const s = state.current;
+        if (!s) return null;
+        const r = gl.domElement.getBoundingClientRect();
+        ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        const targets = inside() ? s.pickables.filter((m) => !s.parts.get(m.userData.partId)?.part.shell) : s.pickables;
+        const hit = raycaster.intersectObjects(targets, false)[0];
+        return (hit?.object.userData.partId as string | undefined) ?? null;
+      },
+      partScreen: (id) => {
+        const p = state.current?.parts.get(id);
+        if (!p) return null;
+        const v = p.center.clone();
+        group.current?.localToWorld(v);
+        v.project(camera);
+        const r = gl.domElement.getBoundingClientRect();
+        return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+      },
+    };
+    return () => {
+      apiRef.current = null;
+    };
+  }, [apiRef, camera, gl, raycaster]);
+
+  // camera rig with damping + material states, every frame
+  const cur = useRef({ yaw: 0, pitch: 0, zoom: 1, init: false });
+  useFrame((_, dt) => {
+    const v = useViewer.getState();
+    const app = useApp.getState();
+    if (v.autoRotate) useViewer.setState({ yaw: v.yaw + dt * 20 });
+
+    let yaw = v.yaw;
+    let pitch = v.pitch;
+    if (v.reset) {
+      // animate back to the default view over 400 ms (ease in-out)
+      const t = Math.min(1, (performance.now() - v.reset.at) / RESET_MS);
+      const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      yaw = v.reset.yaw + (v.defaults.yaw - v.reset.yaw) * e;
+      pitch = v.reset.pitch + (v.defaults.pitch - v.reset.pitch) * e;
+      if (t >= 1) useViewer.setState({ yaw: v.defaults.yaw, pitch: v.defaults.pitch, reset: null });
+    }
+    const c = cur.current;
+    const k = c.init ? 1 - Math.exp(-dt * 10) : 1;
+    c.init = true;
+    c.yaw += (yaw - c.yaw) * k;
+    c.pitch += (Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch)) - c.pitch) * k;
+    c.zoom += (v.zoom - c.zoom) * k;
+    const dist = content.organ.defaultCamera.distance / c.zoom;
+    const yr = THREE.MathUtils.degToRad(c.yaw);
+    const pr = THREE.MathUtils.degToRad(c.pitch);
+    camera.position.set(dist * Math.cos(pr) * Math.sin(yr), dist * Math.sin(pr), dist * Math.cos(pr) * Math.cos(yr));
+    camera.lookAt(0, 0, 0);
+
+    const s = state.current;
+    if (!s) return;
+    const sel = app.selectedPart;
+    const hov = app.hoveredPart;
+    for (const [id, p] of s.parts) {
+      const ghost = v.inside && p.part.shell;
+      const target = ghost ? GHOST : sel && sel !== id ? FADE : 1;
+      const glow = id === sel ? 0.3 : id === hov ? 0.2 : 0;
+      for (const m of p.materials) {
+        m.opacity += (target - m.opacity) * Math.min(1, dt * 12);
+        m.depthWrite = m.opacity > 0.95;
+        m.emissive.copy(ACCENT).multiplyScalar(glow);
+      }
+    }
+  });
+
+  return <group ref={group} />;
+}
+
+export function OrganScene({ content, apiRef }: { content: OrganContent; apiRef: MutableRefObject<SceneApi | null> }) {
+  return (
+    <Canvas camera={{ fov: BASE_FOV, near: 0.05, far: 50, position: [0, 0, 3] }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }}>
+      <hemisphereLight args={['#dfe8ff', '#1b2236', 0.9]} />
+      <directionalLight position={[2.5, 3, 4]} intensity={1.6} />
+      <directionalLight position={[-3, 1, -4]} intensity={1.1} color="#9fdcff" />
+      <directionalLight position={[0, -3, 2]} intensity={0.35} />
+      <Model content={content} apiRef={apiRef} />
+    </Canvas>
+  );
+}

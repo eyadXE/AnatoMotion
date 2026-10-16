@@ -1,14 +1,18 @@
-import type { InputAdapter, InputEvent } from '../types';
+import type { GestureName, InputAdapter, InputEvent } from '../types';
 
 /**
  * DEV ONLY (VITE_DEV_INPUT=1). Simulates the vision service with a mouse:
- * - mouse position  -> pen pointer (P1)
- * - left click      -> NDH pinch-tap (G1)
+ * - mouse position      -> pen pointer (P1)
+ * - left click          -> NDH pinch-tap (G1)
+ * - wheel               -> pinch-hold zoom (G2); Shift+wheel -> scroll
+ * - right-button drag   -> grab-rotate (G3)
+ * - keys: M palm hold (menu), Backspace swipe right (back), T thumbs-up
  * Never referenced by the UI, legend or tutorial.
  */
 export class DevMouseAdapter implements InputAdapter {
   private listeners = new Set<(e: InputEvent) => void>();
   private abort: AbortController | null = null;
+  private drag: { x: number; y: number } | null = null;
 
   connect(): void {
     if (this.abort) return;
@@ -16,14 +20,21 @@ export class DevMouseAdapter implements InputAdapter {
     const { signal } = this.abort;
     window.addEventListener(
       'mousemove',
-      (ev) =>
+      (ev) => {
         this.emit({
           kind: 'pointer',
           x: clamp01(ev.clientX / window.innerWidth),
           y: clamp01(ev.clientY / window.innerHeight),
           src: 'pen',
           conf: 1,
-        }),
+        });
+        if (this.drag) {
+          const dx = (ev.clientX - this.drag.x) / window.innerWidth;
+          const dy = (ev.clientY - this.drag.y) / window.innerHeight;
+          this.drag = { x: ev.clientX, y: ev.clientY };
+          this.emit({ kind: 'continuous', zoomDelta: 0, rotate: { dx, dy }, scroll: 0 });
+        }
+      },
       { signal },
     );
     document.documentElement.addEventListener('mouseleave', () => this.emit({ kind: 'pointerLost' }), {
@@ -32,9 +43,41 @@ export class DevMouseAdapter implements InputAdapter {
     window.addEventListener(
       'mousedown',
       (ev) => {
-        if (ev.button !== 0) return;
-        this.emit({ kind: 'gesture', name: 'pinch_tap', phase: 'start' });
-        this.emit({ kind: 'gesture', name: 'pinch_tap', phase: 'end' });
+        if (ev.button === 0) this.tap('pinch_tap');
+        if (ev.button === 2) {
+          this.drag = { x: ev.clientX, y: ev.clientY };
+          this.emit({ kind: 'gesture', name: 'grab', phase: 'start' });
+        }
+      },
+      { signal },
+    );
+    window.addEventListener(
+      'mouseup',
+      (ev) => {
+        if (ev.button === 2 && this.drag) {
+          this.drag = null;
+          this.emit({ kind: 'gesture', name: 'grab', phase: 'end' });
+        }
+      },
+      { signal },
+    );
+    window.addEventListener('contextmenu', (ev) => ev.preventDefault(), { signal });
+    window.addEventListener(
+      'wheel',
+      (ev) => {
+        ev.preventDefault();
+        const d = -ev.deltaY / 500;
+        this.emit({ kind: 'continuous', zoomDelta: ev.shiftKey ? 0 : d, rotate: { dx: 0, dy: 0 }, scroll: ev.shiftKey ? -d : 0 });
+      },
+      { signal, passive: false },
+    );
+    window.addEventListener(
+      'keydown',
+      (ev) => {
+        if (ev.repeat) return;
+        if (ev.key === 'm' || ev.key === 'M') this.tap('palm_hold');
+        if (ev.key === 'Backspace') this.tap('swipe_right');
+        if (ev.key === 't' || ev.key === 'T') this.tap('thumbs_up');
       },
       { signal },
     );
@@ -48,6 +91,11 @@ export class DevMouseAdapter implements InputAdapter {
   on(cb: (e: InputEvent) => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
+  }
+
+  private tap(name: GestureName): void {
+    this.emit({ kind: 'gesture', name, phase: 'start' });
+    this.emit({ kind: 'gesture', name, phase: 'end' });
   }
 
   private emit(e: InputEvent): void {

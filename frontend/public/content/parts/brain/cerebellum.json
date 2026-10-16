@@ -1,0 +1,41 @@
+{
+  "id": "cerebellum",
+  "meshNames": [
+    "Allen_cerebellar_vermis_L",
+    "Allen_cerebellar_deep_nuclei_L",
+    "Allen_superior_cerebellar_peduncle_brachium_conjunctivum_L",
+    "Allen_paravermis_of_cerebellum_L",
+    "Allen_lateral_hemisphere_of_cerebellum_L",
+    "Allen_middle_cerebellar_peduncle_L",
+    "Allen_inferior_cerebellar_peduncle_L",
+    "Allen_cerebellar_vermis_R",
+    "Allen_cerebellar_deep_nuclei_R",
+    "Allen_superior_cerebellar_peduncle_brachium_conjunctivum_R",
+    "Allen_paravermis_of_cerebellum_R",
+    "Allen_lateral_hemisphere_of_cerebellum_R",
+    "Allen_inferior_cerebellar_peduncle_R",
+    "Allen_middle_cerebellar_peduncle_R"
+  ],
+  "name": "Cerebellum",
+  "latin": "Cerebellum",
+  "system": "nervous",
+  "overview": "Behind the brainstem, under the occipital lobes. It coordinates movement, balance and motor learning.",
+  "structure": [
+    "Vermis in the midline, two lateral hemispheres",
+    "Deep nuclei (dentate, interposed, fastigial)",
+    "Three peduncles connect it to the brainstem"
+  ],
+  "function": [
+    "Coordination, posture and balance, timing of movements, motor learning"
+  ],
+  "clinical": [
+    "Ipsilateral ataxia, intention tremor, dysdiadochokinesia",
+    "Vermis lesions (e.g. alcohol) cause truncal ataxia"
+  ],
+  "related": [
+    "brainstem",
+    "ventricles"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

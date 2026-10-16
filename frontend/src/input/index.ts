@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { DEV_INPUT } from '../app.config';
 import { DevMouseAdapter } from './adapters/DevMouseAdapter';
 import { WsVisionAdapter, type ServiceState } from './adapters/WsVisionAdapter';
+import { activeGestureNames, dispatchGesture, subscribeBindings } from './bindings';
+import { interaction, type CursorState } from './InteractionManager';
 import type { InputAdapter, InputEvent } from './types';
 
 /** The vision service connection (also used for status and frontend → backend messages). */
@@ -10,12 +12,45 @@ export const vision = new WsVisionAdapter();
 const adapters: InputAdapter[] = DEV_INPUT ? [vision, new DevMouseAdapter()] : [vision];
 
 let started = false;
+let screen = 'boot';
 
-/** Connects every adapter once. InteractionManager (M3) will sit on top of this. */
+export function setScreen(name: string): void {
+  screen = name;
+  sendContext();
+}
+
+function sendContext(): void {
+  vision.send({ v: 1, type: 'context', screen, activeBindings: activeGestureNames() });
+}
+
+/**
+ * Connects every adapter once and routes input: pointer -> InteractionManager,
+ * completed gestures -> the active bindings (pinch-tap and thumbs-up fall back
+ * to selecting the hovered target).
+ */
 export function startInput(): void {
   if (started) return;
   started = true;
+  onInput((e) => {
+    if (e.kind === 'pointer') interaction.pointer(e.x * window.innerWidth, e.y * window.innerHeight);
+    else if (e.kind === 'pointerLost') interaction.pointerLost();
+    else if (e.kind === 'gesture' && e.phase === 'end') {
+      if (dispatchGesture(e.name)) {
+        if (e.name === 'pinch_tap') interaction.pinchTap();
+        if (e.name === 'thumbs_up') interaction.thumbsUp();
+      }
+    }
+  });
+  subscribeBindings(sendContext);
+  vision.onService((s) => {
+    if (s.connection === 'open') sendContext();
+  });
   for (const a of adapters) a.connect();
+  const loop = () => {
+    interaction.tick();
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
 }
 
 export function onInput(cb: (e: InputEvent) => void): () => void {
@@ -29,7 +64,7 @@ export interface PointerPx {
   src: 'pen' | 'finger';
 }
 
-/** Latest pointer in viewport pixels, or null when lost. */
+/** Latest raw pointer in viewport pixels, or null when lost. */
 export function usePointer(): PointerPx | null {
   const [pointer, setPointer] = useState<PointerPx | null>(null);
   useEffect(
@@ -46,6 +81,27 @@ export function usePointer(): PointerPx | null {
   return pointer;
 }
 
+/** Pointer source only (re-renders on pen <-> finger switches, not on every move). */
+export function usePointerSource(): 'pen' | 'finger' | null {
+  const [src, setSrc] = useState<'pen' | 'finger' | null>(null);
+  useEffect(
+    () =>
+      onInput((e) => {
+        if (e.kind === 'pointer') setSrc(e.src);
+        else if (e.kind === 'pointerLost') setSrc(null);
+      }),
+    [],
+  );
+  return src;
+}
+
+export function useCursor(): CursorState {
+  return useSyncExternalStore(
+    (cb) => interaction.subscribe(cb),
+    () => interaction.cursorState,
+  );
+}
+
 export function useServiceState(): ServiceState {
   const [state, setState] = useState<ServiceState>({
     connection: 'connecting',
@@ -57,4 +113,5 @@ export function useServiceState(): ServiceState {
   return state;
 }
 
+export { interaction } from './InteractionManager';
 export type { InputEvent, InputAdapter, GestureName } from './types';

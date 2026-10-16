@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 from aiohttp import WSMsgType, web
 
 from ..interpretation.frame_source import FrameSource
+from ..logging.session_log import SessionLog
 from . import protocol
 
 log = logging.getLogger(__name__)
@@ -35,9 +36,10 @@ def _origin_allowed(origin: str | None) -> bool:
 
 
 class VisionServer:
-    def __init__(self, config: dict[str, Any], source: FrameSource) -> None:
+    def __init__(self, config: dict[str, Any], source: FrameSource, session_log: SessionLog | None = None) -> None:
         self.config = config
         self.source = source
+        self.session_log = session_log
         self.frame_hz: float = config["protocol"]["frame_hz"]
         self.preview_fps: float = config.get("preview", {}).get("fps", 10)
         self.clients: set[web.WebSocketResponse] = set()
@@ -168,7 +170,16 @@ class VisionServer:
             self.source.set_bindings(self.active_bindings)
             log.info("context: screen=%s bindings=%s", self.screen, self.active_bindings)
         elif kind == "calibrate":
-            log.info("calibrate: %s (handled from M6)", msg)
+            reply = self.source.calibrate(msg)
+            log.info("calibrate %s -> %s", msg.get("action"), reply)
+            if reply is not None:
+                payload = json.dumps(protocol.calibration_message(**reply))
+                for ws in list(self.clients):
+                    asyncio.ensure_future(self._safe_send(ws, [payload]))
+        elif kind == "log":
+            events = msg.get("events")
+            if self.session_log is not None and isinstance(events, list):
+                self.session_log.append(str(msg.get("sessionId", "unknown")), events)
 
     async def _broadcast(self) -> None:
         assert self._wake is not None

@@ -1,0 +1,54 @@
+{
+  "id": "basal_ganglia",
+  "meshNames": [
+    "Allen_head_of_caudate_L",
+    "Allen_body_of_caudate_L",
+    "Allen_tail_of_caudate_L",
+    "Allen_putamen_L",
+    "Allen_nucleus_accumbens_L",
+    "Allen_external_segment_of_globus_pallidus_L",
+    "Allen_internal_segment_of_globus_pallidus_L",
+    "Allen_claustrum_L",
+    "Allen_basal_forebrain_L",
+    "Allen_bed_nucleus_of_stria_terminalis_L",
+    "Allen_posteroventral_putamen_L",
+    "Allen_head_of_caudate_R",
+    "Allen_body_of_caudate_R",
+    "Allen_tail_of_caudate_R",
+    "Allen_putamen_R",
+    "Allen_nucleus_accumbens_R",
+    "Allen_external_segment_of_globus_pallidus_R",
+    "Allen_internal_segment_of_globus_pallidus_R",
+    "Allen_claustrum_R",
+    "Allen_basal_forebrain_R",
+    "Allen_bed_nucleus_of_stria_terminalis_R",
+    "Allen_posteroventral_putamen_R",
+    "Allen_subthalamic_nucleus_R",
+    "Allen_subthalamic_nucleus_L"
+  ],
+  "name": "Basal ganglia",
+  "latin": "Nuclei basales",
+  "system": "nervous",
+  "overview": "Deep grey-matter nuclei of the cerebrum that select and scale movements and take part in learning and motivation.",
+  "structure": [
+    "Striatum: caudate nucleus and putamen",
+    "Globus pallidus (external and internal segments)",
+    "Subthalamic nucleus; nucleus accumbens (ventral striatum)"
+  ],
+  "function": [
+    "Direct and indirect pathways regulate movement initiation",
+    "Reward and habit learning (ventral striatum)"
+  ],
+  "clinical": [
+    "Parkinson's disease (loss of nigral dopamine input to the striatum)",
+    "Huntington's disease: caudate atrophy",
+    "Hemiballismus after a subthalamic lesion"
+  ],
+  "related": [
+    "diencephalon",
+    "brainstem",
+    "white_matter"
+  ],
+  "sources": [],
+  "reviewedBy": null
+}

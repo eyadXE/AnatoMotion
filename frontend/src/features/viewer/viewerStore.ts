@@ -1,0 +1,57 @@
+/** S4 view state: orbit camera targets, clamps (SPEC §3.3), tool toggles. */
+import { create } from 'zustand';
+
+export const ZOOM_MIN = 0.6;
+export const ZOOM_MAX = 4.0;
+export const PITCH_LIMIT = 80; // degrees: the model can't be flipped upside-down
+export const RESET_MS = 400;
+
+interface ViewerState {
+  yaw: number; // degrees
+  pitch: number;
+  zoom: number;
+  autoRotate: boolean;
+  inside: boolean;
+  panelOpen: boolean;
+  limitFlash: number; // timestamp of the last time a zoom clamp was hit
+  reset: { at: number; yaw: number; pitch: number } | null;
+  defaults: { yaw: number; pitch: number };
+
+  init: (yaw: number, pitch: number) => void;
+  rotateBy: (dYaw: number, dPitch: number) => void;
+  zoomBy: (factor: number) => void;
+  resetView: () => void;
+  set: (patch: Partial<Pick<ViewerState, 'autoRotate' | 'inside' | 'panelOpen' | 'yaw' | 'pitch' | 'reset'>>) => void;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+export const useViewer = create<ViewerState>((set, get) => ({
+  yaw: 0,
+  pitch: 0,
+  zoom: 1,
+  autoRotate: false,
+  inside: false,
+  panelOpen: true,
+  limitFlash: 0,
+  reset: null,
+  defaults: { yaw: 0, pitch: 0 },
+
+  init: (yaw, pitch) =>
+    set({ yaw, pitch, zoom: 1, autoRotate: false, inside: false, reset: null, defaults: { yaw, pitch } }),
+  rotateBy: (dYaw, dPitch) => {
+    const s = get();
+    set({ yaw: s.yaw + dYaw, pitch: clamp(s.pitch + dPitch, -PITCH_LIMIT, PITCH_LIMIT), reset: null });
+  },
+  zoomBy: (factor) => {
+    const s = get();
+    const raw = s.zoom * factor;
+    const zoom = clamp(raw, ZOOM_MIN, ZOOM_MAX);
+    set({ zoom, limitFlash: raw !== zoom ? performance.now() : s.limitFlash });
+  },
+  resetView: () => {
+    const s = get();
+    set({ zoom: 1, autoRotate: false, reset: { at: performance.now(), yaw: s.yaw, pitch: s.pitch } });
+  },
+  set: (patch) => set(patch),
+}));
