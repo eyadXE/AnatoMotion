@@ -1,0 +1,13 @@
+/** Single place to rename the app and point it at the vision service. */
+export const APP_NAME = 'AnatoMotion';
+
+export const VISION_HOST = '127.0.0.1:8765';
+export const WS_URL = `ws://${VISION_HOST}/ws`;
+export const HEALTH_URL = `http://${VISION_HOST}/health`;
+export const PREVIEW_URL = `http://${VISION_HOST}/preview`;
+
+/** Dev-only input fallbacks (mouse simulator). Never shown in the UI or tutorial. */
+export const DEV_INPUT = import.meta.env.VITE_DEV_INPUT === '1';
+
+/** Reconnect backoff for the vision WebSocket, in ms. */
+export const WS_BACKOFF = { initialMs: 500, maxMs: 8000 } as const;

@@ -1,0 +1,18 @@
+/* Design tokens (SPEC §9.1). Mirrors the Figma "Design System" variables. */
+:root {
+  /* dark, low-glare base — 3D organs read better on dark; evening study */
+  --bg:#0B1220; --surface:#121B2E; --surface-2:#1A2540; --border:#2A3757;
+  --text:#E8EEF9; --text-muted:#9AA8C4; --text-disabled:#5B6785;
+  --accent:#2DD4BF; --accent-strong:#14B8A6; --accent-ink:#04201C;   /* teal = primary/selection */
+  --cursor:#FFFFFF; --cursor-active:#2DD4BF;
+  --success:#22C55E; --warning:#F59E0B; --danger:#F43F5E;
+  /* body-system tag colors (always paired with a text label) */
+  --sys-cardio:#F87171; --sys-nervous:#A78BFA; --sys-resp:#60A5FA;
+  --sys-digest:#FBBF24; --sys-urinary:#34D399; --sys-musculo:#FB923C;
+  --radius-sm:10px; --radius-md:16px; --radius-lg:24px;
+  --space-1:8px; --space-2:16px; --space-3:24px; --space-4:32px; --space-6:48px;
+  --font: "Inter Variable", "Inter", system-ui, sans-serif;
+  --fs-display:48px; --fs-h1:36px; --fs-h2:28px; --fs-body-lg:22px; --fs-body:20px; --fs-caption:16px;
+  --target-min:120px;   /* minimum interactive dimension (pointing with a pen in the air) */
+  --dwell-ms:800;
+}

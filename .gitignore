@@ -1,0 +1,24 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/logs/*.jsonl
+
+# Models (git-lfs or downloaded, SPEC §5)
+backend/models/*.task
+backend/models/*.pt
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Course material (kept locally, not part of the app)
+*.pdf
+*.pptx
+Deliverables_on_elearning.save

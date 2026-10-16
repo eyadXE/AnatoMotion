@@ -1,0 +1,70 @@
+"""L3 message builders and parsing for protocol v1 (SPEC §6.2).
+
+Every message carries `"v": 1`. Builders turn L2 state into plain dicts;
+the server serializes them.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict
+from typing import Any
+
+from ..interpretation.frame_source import FrameState, ServiceStatus
+
+PROTOCOL_VERSION = 1
+
+# Frontend -> backend message types the server understands.
+CLIENT_TYPES = frozenset({"settings", "calibrate", "context"})
+
+
+class ProtocolError(ValueError):
+    """A client message that is not valid protocol v1."""
+
+
+def now() -> float:
+    return round(time.monotonic(), 3)
+
+
+def frame_message(state: FrameState) -> dict[str, Any]:
+    return {
+        "v": PROTOCOL_VERSION,
+        "type": "frame",
+        "ts": now(),
+        "pointer": asdict(state.pointer) if state.pointer else None,
+        "ndh": asdict(state.ndh),
+        "tracking": {
+            "pen": state.pen,
+            "hand": state.hand,
+            "fps": state.fps,
+            "latencyMs": state.latency_ms,
+        },
+        "zoomDelta": state.zoom_delta,
+        "rotateDelta": {"dx": state.rotate_delta[0], "dy": state.rotate_delta[1]},
+        "scrollDelta": state.scroll_delta,
+    }
+
+
+def status_message(status: ServiceStatus) -> dict[str, Any]:
+    return {
+        "v": PROTOCOL_VERSION,
+        "type": "status",
+        "camera": status.camera,
+        "models": {"hands": status.hands, "pen": status.pen},
+        "lighting": status.lighting,
+    }
+
+
+def parse_client_message(raw: str) -> dict[str, Any]:
+    try:
+        msg = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ProtocolError(f"invalid JSON: {exc.msg}") from exc
+    if not isinstance(msg, dict):
+        raise ProtocolError("message must be a JSON object")
+    if msg.get("v") != PROTOCOL_VERSION:
+        raise ProtocolError(f"unsupported protocol version: {msg.get('v')!r}")
+    if msg.get("type") not in CLIENT_TYPES:
+        raise ProtocolError(f"unknown message type: {msg.get('type')!r}")
+    return msg

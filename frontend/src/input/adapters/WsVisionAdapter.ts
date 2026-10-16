@@ -1,0 +1,129 @@
+import { WS_BACKOFF, WS_URL } from '../../app.config';
+import { parseServerMsg, type ClientMsg, type FrameMsg, type StatusMsg } from '../protocol';
+import type { InputAdapter, InputEvent } from '../types';
+
+export type Connection = 'connecting' | 'open' | 'reconnecting';
+
+/** Service health for the shell (tracking chips, S0, reconnect banner). Not input. */
+export interface ServiceState {
+  connection: Connection;
+  status: StatusMsg | null;
+  tracking: FrameMsg['tracking'] | null;
+}
+
+type Listener<T> = (value: T) => void;
+
+/**
+ * Turns protocol v1 messages from the vision service into InputEvents.
+ * Reconnects with exponential backoff; the backend may start after the UI.
+ */
+export class WsVisionAdapter implements InputAdapter {
+  private ws: WebSocket | null = null;
+  private inputListeners = new Set<Listener<InputEvent>>();
+  private serviceListeners = new Set<Listener<ServiceState>>();
+  private state: ServiceState = { connection: 'connecting', status: null, tracking: null };
+  private backoffMs: number = WS_BACKOFF.initialMs;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private hadPointer = false;
+  private stopped = true;
+
+  constructor(
+    private readonly url: string = WS_URL,
+    private readonly makeSocket: (url: string) => WebSocket = (u) => new WebSocket(u),
+  ) {}
+
+  connect(): void {
+    this.stopped = false;
+    this.open();
+  }
+
+  disconnect(): void {
+    this.stopped = true;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.ws?.close();
+    this.ws = null;
+  }
+
+  on(cb: Listener<InputEvent>): () => void {
+    this.inputListeners.add(cb);
+    return () => this.inputListeners.delete(cb);
+  }
+
+  onService(cb: Listener<ServiceState>): () => void {
+    this.serviceListeners.add(cb);
+    cb(this.state);
+    return () => this.serviceListeners.delete(cb);
+  }
+
+  send(msg: ClientMsg): boolean {
+    if (this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(JSON.stringify(msg));
+    return true;
+  }
+
+  private open(): void {
+    const ws = this.makeSocket(this.url);
+    this.ws = ws;
+    ws.onopen = () => {
+      this.backoffMs = WS_BACKOFF.initialMs;
+      this.setState({ connection: 'open' });
+    };
+    ws.onmessage = (ev: MessageEvent) => {
+      if (typeof ev.data === 'string') this.handle(ev.data);
+    };
+    ws.onclose = () => {
+      if (this.ws !== ws) return;
+      this.ws = null;
+      if (this.hadPointer) this.emit({ kind: 'pointerLost' });
+      this.hadPointer = false;
+      if (this.stopped) return;
+      this.setState({ connection: 'reconnecting', tracking: null });
+      this.retryTimer = setTimeout(() => this.open(), this.backoffMs);
+      this.backoffMs = Math.min(this.backoffMs * 2, WS_BACKOFF.maxMs);
+    };
+  }
+
+  private handle(raw: string): void {
+    const msg = parseServerMsg(raw);
+    if (!msg) return;
+    switch (msg.type) {
+      case 'status':
+        this.setState({ status: msg });
+        break;
+      case 'frame':
+        this.handleFrame(msg);
+        break;
+      case 'gesture':
+        this.emit({ kind: 'gesture', name: msg.name, phase: msg.phase, progress: msg.progress });
+        break;
+      case 'calibration':
+        // Routed to the calibration feature in M6.
+        break;
+    }
+  }
+
+  private handleFrame(msg: FrameMsg): void {
+    this.setState({ tracking: msg.tracking });
+    if (msg.pointer) {
+      this.hadPointer = true;
+      this.emit({ kind: 'pointer', ...msg.pointer });
+    } else if (this.hadPointer) {
+      this.hadPointer = false;
+      this.emit({ kind: 'pointerLost' });
+    }
+    const { zoomDelta, rotateDelta, scrollDelta } = msg;
+    if (zoomDelta || rotateDelta.dx || rotateDelta.dy || scrollDelta) {
+      this.emit({ kind: 'continuous', zoomDelta, rotate: rotateDelta, scroll: scrollDelta });
+    }
+  }
+
+  private emit(e: InputEvent): void {
+    for (const cb of this.inputListeners) cb(e);
+  }
+
+  private setState(patch: Partial<ServiceState>): void {
+    this.state = { ...this.state, ...patch };
+    for (const cb of this.serviceListeners) cb(this.state);
+  }
+}

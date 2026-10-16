@@ -1,0 +1,14 @@
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  pointer-events: none;
+  z-index: 10000;
+  will-change: transform;
+}
+
+.ring { fill: none; stroke: var(--cursor); stroke-width: 3; opacity: 0.9; }
+.dot { fill: var(--cursor); }

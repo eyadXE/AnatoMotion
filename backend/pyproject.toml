@@ -1,0 +1,34 @@
+[project]
+name = "anatomotion-vision"
+version = "0.1.0"
+description = "AnatoMotion vision service: camera frames -> semantic input events over WebSocket"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "aiohttp>=3.10",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# Added in later milestones (see SPEC.md §12):
+#   M1: mediapipe>=0.10.30, opencv-python, numpy
+#   M7: torch==2.14.0 / torchvision==0.29.0 (cu126 index), ultralytics
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-aiohttp>=1.0",
+]
+
+[project.scripts]
+anatomotion-vision = "anatomotion_vision.main:cli"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["anatomotion_vision"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

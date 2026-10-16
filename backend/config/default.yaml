@@ -1,0 +1,12 @@
+# AnatoMotion vision service configuration.
+# All tunable thresholds live here (SPEC §11 "config over constants").
+
+server:
+  host: 127.0.0.1
+  port: 8765
+
+protocol:
+  version: 1
+  frame_hz: 30          # rate of `type:"frame"` state messages
+
+# M1+: camera, hands, pen, gestures, pointer sections are added per milestone.
