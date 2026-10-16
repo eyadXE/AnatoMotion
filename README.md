@@ -24,8 +24,9 @@ Requirements: [`uv`](https://docs.astral.sh/uv/) and Node.js ≥ 20.19 (LTS).
 scripts/setup_ubuntu.sh
 ```
 
-This creates `backend/.venv` with Python 3.11, installs the frontend packages and checks CUDA
-(the GPU check only matters from M7, when the YOLO pen detector arrives).
+This creates `backend/.venv` with Python 3.11, downloads the MediaPipe hand model to
+`backend/models/hand_landmarker.task`, installs the frontend packages and checks CUDA (the GPU
+check only matters from M7, when the YOLO pen detector arrives).
 
 ## Run
 
@@ -38,7 +39,10 @@ Open http://127.0.0.1:5173. Ctrl+C stops both. If either side exits, the other i
 
 - WebSocket: `ws://127.0.0.1:8765/ws` (protocol v1, SPEC §6.2)
 - Health: http://127.0.0.1:8765/health
-- Camera preview: http://127.0.0.1:8765/preview (returns 503 until M1)
+- Camera preview (MJPEG): http://127.0.0.1:8765/preview
+
+Backend options: `uv run anatomotion-vision --no-camera` runs without camera or models;
+`--config my.yaml` merges overrides over `backend/config/default.yaml` (all thresholds live there).
 
 **Dev mouse simulator** (only with `--dev`): mouse position = pen pointer, left click = pinch-tap.
 It never appears in the UI or the tutorial.
@@ -49,6 +53,32 @@ It never appears in the UI or the tutorial.
 cd backend  && uv run pytest
 cd frontend && npm test && npm run typecheck
 ```
+
+## Testing gestures
+
+Gestures use the **non-dominant hand** (left by default). The check screen logs each one.
+
+| Gesture | How |
+|---|---|
+| Pinch-tap (G1) | Touch thumb and index tip together briefly (< 0.35 s), keep the hand still |
+| Pinch-hold (G2) | Hold the pinch; move the hand toward/away from the camera (zoom) or up/down (scroll) |
+| Grab (G3) | Make a fist and hold it; move it to rotate |
+| Palm hold (G4) | Open hand, palm to the camera, hold still for 1 s |
+| Swipe right (G5) | Open hand, sweep it quickly to the right (> 1/4 of the frame) |
+| Thumbs-up (G6) | Fist with the thumb pointing up, hold 0.4 s |
+
+To turn a real attempt into a regression test, stop the vision service (it owns the camera)
+and record landmarks only, no images:
+
+```bash
+cd backend
+uv run python tools/record_session.py tests/fixtures/recorded/palm_hold_1.jsonl \
+    --seconds 4 --expect palm_hold:end --note "open palm held still"
+uv run python tools/replay_session.py tests/fixtures/recorded/palm_hold_1.jsonl --all-phases
+```
+
+Every file in `tests/fixtures/recorded/` with `--expect` runs in `pytest`. Regenerate the
+synthetic fixtures with `uv run python tests/fixtures/make_synthetic.py`.
 
 ## Training the pen model
 

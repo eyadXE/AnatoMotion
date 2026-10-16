@@ -12,6 +12,15 @@ need npm  "It ships with Node.js."
 echo "==> Backend: Python 3.11 venv + dependencies"
 (cd "$ROOT/backend" && uv sync --python 3.11)
 
+echo "==> Hand model (MediaPipe HandLandmarker)"
+MODEL="$ROOT/backend/models/hand_landmarker.task"
+if [[ -f "$MODEL" ]]; then
+  echo "already present: $MODEL"
+else
+  curl -fL --progress-bar -o "$MODEL" \
+    https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+fi
+
 echo "==> Frontend: npm dependencies"
 (cd "$ROOT/frontend" && npm ci)
 

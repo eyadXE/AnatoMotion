@@ -12,6 +12,7 @@ from dataclasses import asdict
 from typing import Any
 
 from ..interpretation.frame_source import FrameState, ServiceStatus
+from ..interpretation.gestures.base import GestureEvent
 
 PROTOCOL_VERSION = 1
 
@@ -44,6 +45,19 @@ def frame_message(state: FrameState) -> dict[str, Any]:
         "rotateDelta": {"dx": state.rotate_delta[0], "dy": state.rotate_delta[1]},
         "scrollDelta": state.scroll_delta,
     }
+
+
+def gesture_message(event: GestureEvent) -> dict[str, Any]:
+    msg: dict[str, Any] = {
+        "v": PROTOCOL_VERSION,
+        "type": "gesture",
+        "ts": round(event.ts, 3),
+        "name": event.name,
+        "phase": event.phase,
+    }
+    if event.progress is not None:
+        msg["progress"] = event.progress
+    return msg
 
 
 def status_message(status: ServiceStatus) -> dict[str, Any]:

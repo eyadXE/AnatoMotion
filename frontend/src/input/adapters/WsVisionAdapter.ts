@@ -9,6 +9,7 @@ export interface ServiceState {
   connection: Connection;
   status: StatusMsg | null;
   tracking: FrameMsg['tracking'] | null;
+  ndh: FrameMsg['ndh'] | null;
 }
 
 type Listener<T> = (value: T) => void;
@@ -21,7 +22,7 @@ export class WsVisionAdapter implements InputAdapter {
   private ws: WebSocket | null = null;
   private inputListeners = new Set<Listener<InputEvent>>();
   private serviceListeners = new Set<Listener<ServiceState>>();
-  private state: ServiceState = { connection: 'connecting', status: null, tracking: null };
+  private state: ServiceState = { connection: 'connecting', status: null, tracking: null, ndh: null };
   private backoffMs: number = WS_BACKOFF.initialMs;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private hadPointer = false;
@@ -78,7 +79,7 @@ export class WsVisionAdapter implements InputAdapter {
       if (this.hadPointer) this.emit({ kind: 'pointerLost' });
       this.hadPointer = false;
       if (this.stopped) return;
-      this.setState({ connection: 'reconnecting', tracking: null });
+      this.setState({ connection: 'reconnecting', tracking: null, ndh: null });
       this.retryTimer = setTimeout(() => this.open(), this.backoffMs);
       this.backoffMs = Math.min(this.backoffMs * 2, WS_BACKOFF.maxMs);
     };
@@ -104,7 +105,7 @@ export class WsVisionAdapter implements InputAdapter {
   }
 
   private handleFrame(msg: FrameMsg): void {
-    this.setState({ tracking: msg.tracking });
+    if (!sameTracking(this.state, msg)) this.setState({ tracking: msg.tracking, ndh: msg.ndh });
     if (msg.pointer) {
       this.hadPointer = true;
       this.emit({ kind: 'pointer', ...msg.pointer });
@@ -126,4 +127,19 @@ export class WsVisionAdapter implements InputAdapter {
     this.state = { ...this.state, ...patch };
     for (const cb of this.serviceListeners) cb(this.state);
   }
+}
+
+/** Avoids re-rendering the shell 30x/s when nothing visible changed (fps/latency are rounded). */
+function sameTracking(s: ServiceState, m: FrameMsg): boolean {
+  const a = s.tracking;
+  const b = m.tracking;
+  return (
+    a !== null &&
+    a.pen === b.pen &&
+    a.hand === b.hand &&
+    Math.round(a.fps) === Math.round(b.fps) &&
+    Math.round(a.latencyMs / 5) === Math.round(b.latencyMs / 5) &&
+    s.ndh?.present === m.ndh.present &&
+    s.ndh?.pose === m.ndh.pose
+  );
 }

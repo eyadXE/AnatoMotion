@@ -1,5 +1,7 @@
 # AnatoMotion vision service configuration.
 # All tunable thresholds live here (SPEC §11 "config over constants").
+# Distances in `gestures` are in hand scales (wrist -> middle-finger MCP)
+# unless noted; motion is in fractions of the camera frame.
 
 server:
   host: 127.0.0.1
@@ -7,6 +9,73 @@ server:
 
 protocol:
   version: 1
-  frame_hz: 30          # rate of `type:"frame"` state messages
+  frame_hz: 30          # minimum `frame` rate when no new camera state arrives
 
-# M1+: camera, hands, pen, gestures, pointer sections are added per milestone.
+camera:
+  index: 0
+  width: 1280
+  height: 720
+  fps: 30
+  mirror: true          # selfie view: moving right moves right (SPEC §7.3)
+  exposure: null        # null = camera auto exposure; a number = manual (lower = faster fps in dim light)
+  fixed_framerate: true # keep 30 fps under auto exposure (V4L2 exposure_auto_priority=0); image is darker in dim light
+  retry_s: 2.0          # reopen interval after unplug / missing camera
+
+hands:
+  model: models/hand_landmarker.task
+  input_size: [640, 360]
+  num_hands: 2
+  min_detection_conf: 0.5
+  min_presence_conf: 0.5
+  min_tracking_conf: 0.5
+  low_conf: 0.7         # below this the HAND chip shows "low"
+  dominant: right       # overridden by the frontend `settings` message
+  handedness_window: 10 # frames of label votes per hand (prevents DH/NDH swaps)
+
+gestures:
+  features:
+    curl: 0.55          # finger tip-to-MCP below this = curled (fist / thumbs-up)
+    extend_ratio: 1.15  # tip-to-wrist > PIP-to-wrist * this = extended
+    thumb_extend: 0.5
+    thumb_up_cos: 0.8
+  pinch:                # G1 pinch-tap + G2 pinch-hold
+    pinch_on: 0.25
+    pinch_off: 0.40
+    tap_min_s: 0.06
+    tap_max_s: 0.35
+    tap_max_move: 0.03  # < 3 % hand movement during a tap
+    zoom_gain: 4.0
+    zoom_deadband: 0.004
+    scroll_gain: 3.0
+    scroll_deadband: 0.002
+  grab:                 # G3
+    form_s: 0.15
+    release_frames: 2
+    rotate_gain: 1.0
+    deadband: 0.0015
+  palm_hold:            # G4
+    hold_s: 1.0
+    still_tol: 0.04
+    progress_hz: 15
+    release_frames: 2
+  swipe:                # G5
+    window_s: 0.4
+    min_travel: 0.25    # 25 % of frame width
+    min_velocity: 0.8   # frame widths / s
+    velocity_s: 0.1
+    min_extended: 3
+    refractory_s: 0.6
+  thumbs_up:            # G6
+    hold_s: 0.4
+    still_tol: 0.06
+    progress_hz: 15
+    release_frames: 2
+
+preview:
+  size: [320, 180]
+  fps: 10
+  quality: 70
+
+lighting:
+  dark_below: 55        # mean luminance (0-255) that triggers "It's a bit dark"
+  ok_above: 70

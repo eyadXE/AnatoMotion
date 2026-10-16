@@ -51,6 +51,7 @@ export function useServiceState(): ServiceState {
     connection: 'connecting',
     status: null,
     tracking: null,
+    ndh: null,
   });
   useEffect(() => vision.onService(setState), []);
   return state;

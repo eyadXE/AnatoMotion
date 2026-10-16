@@ -9,14 +9,17 @@ from pathlib import Path
 from aiohttp import web
 
 from .config import load_config
-from .interpretation.frame_source import IdleFrameSource
+from .interpretation.frame_source import FrameSource, IdleFrameSource
 from .transport.ws_server import VisionServer
+
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 
 def cli() -> None:
     parser = argparse.ArgumentParser(prog="anatomotion-vision")
     parser.add_argument("--config", type=Path, help="YAML file merged over config/default.yaml")
-    parser.add_argument("--dev", action="store_true", help="verbose logging")
+    parser.add_argument("--dev", action="store_true", help="verbose logging + access log")
+    parser.add_argument("--no-camera", action="store_true", help="run without camera/models (idle source)")
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -25,8 +28,14 @@ def cli() -> None:
     )
     config = load_config(args.config)
 
-    # M1/M2 swap IdleFrameSource for the capture -> perception -> interpretation pipeline.
-    server = VisionServer(config, IdleFrameSource())
+    source: FrameSource
+    if args.no_camera:
+        source = IdleFrameSource()
+    else:
+        from .pipeline import LivePipeline  # heavy imports (OpenCV, MediaPipe) only when needed
+
+        source = LivePipeline(config, root=BACKEND_ROOT)
+    server = VisionServer(config, source)
     host, port = config["server"]["host"], config["server"]["port"]
     # Access log only with --dev: /health is polled every 2 s.
     access_log = logging.getLogger("aiohttp.access") if args.dev else None

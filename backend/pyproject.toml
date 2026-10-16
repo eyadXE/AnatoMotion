@@ -5,12 +5,14 @@ description = "AnatoMotion vision service: camera frames -> semantic input event
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "aiohttp>=3.10",
+    "mediapipe>=0.10.30",
+    "numpy>=2.4.6",
+    "opencv-python>=5.0.0.93",
     "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
 # Added in later milestones (see SPEC.md §12):
-#   M1: mediapipe>=0.10.30, opencv-python, numpy
 #   M7: torch==2.14.0 / torchvision==0.29.0 (cu126 index), ultralytics
 
 [dependency-groups]

@@ -1,0 +1,179 @@
+"""Live pipeline: camera (L0) -> hands (L1) -> interpreter (L2), as a FrameSource.
+
+One worker thread always processes the newest camera frame (stale frames
+are dropped by the camera's single-slot buffer) and publishes state for the
+transport. The camera has its own capture thread.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import cv2
+
+from .capture.camera import Camera
+from .interpretation.frame_source import FrameState, ServiceStatus
+from .interpretation.gestures.base import Continuous, GestureEvent
+from .interpretation.interpreter import Interpreter, Step
+from .perception.hands import HandTracker
+from .preview import render_preview
+
+log = logging.getLogger(__name__)
+
+
+class LivePipeline:
+    def __init__(self, config: dict[str, Any], root: Path) -> None:
+        self.config = config
+        self.camera = Camera(config.get("camera", {}))
+        hcfg = config.get("hands", {})
+        model_path = root / hcfg.get("model", "models/hand_landmarker.task")
+        self.tracker: HandTracker | None = None
+        try:
+            self.tracker = HandTracker(model_path, hcfg)
+        except (FileNotFoundError, RuntimeError) as exc:
+            log.error("hand model unavailable: %s", exc)
+        aspect = config["camera"]["width"] / config["camera"]["height"]
+        self.interpreter = Interpreter(config, aspect=aspect)
+
+        pcfg = config.get("preview", {})
+        self.preview_size = tuple(pcfg.get("size", (320, 180)))
+        self.preview_quality: int = pcfg.get("quality", 70)
+        self.preview_period = 1.0 / pcfg.get("fps", 10)
+        lcfg = config.get("lighting", {})
+        self.dark_below: float = lcfg.get("dark_below", 55)
+        self.ok_above: float = lcfg.get("ok_above", 70)
+
+        self._lock = threading.Lock()
+        self._state = FrameState()
+        self._pending = Continuous()
+        self._events: list[GestureEvent] = []
+        self._preview: bytes | None = None
+        self._lighting = "ok"
+        self._fps = 0.0
+        self._listener: Callable[[], None] | None = None
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="pipeline", daemon=True)
+
+    # ---- FrameSource ------------------------------------------------------
+
+    def start(self) -> None:
+        self.camera.start()
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=2.0)
+        self.camera.stop()
+        if self.tracker:
+            self.tracker.close()
+
+    def take_frame(self) -> FrameState:
+        with self._lock:
+            p = self._pending
+            self._pending = Continuous()
+            s = self._state
+        return FrameState(
+            pointer=s.pointer,
+            ndh=s.ndh,
+            pen=s.pen,
+            hand=s.hand,
+            fps=s.fps,
+            latency_ms=s.latency_ms,
+            zoom_delta=round(p.zoom, 4),
+            rotate_delta=(round(p.rotate_dx, 4), round(p.rotate_dy, 4)),
+            scroll_delta=round(p.scroll, 4),
+        )
+
+    def drain_events(self) -> list[GestureEvent]:
+        with self._lock:
+            events, self._events = self._events, []
+        return events
+
+    def status(self) -> ServiceStatus:
+        return ServiceStatus(
+            camera="ok" if self.camera.connected else "missing",
+            hands="ok" if self.tracker else "missing",
+            pen="missing",  # M2
+            lighting=self._lighting,  # type: ignore[arg-type]
+        )
+
+    def preview_jpeg(self) -> bytes | None:
+        return self._preview
+
+    def apply_settings(self, settings: dict[str, Any]) -> None:
+        hand = settings.get("dominantHand")
+        if hand in ("left", "right"):
+            with self._lock:
+                self.interpreter.set_dominant(hand)
+
+    def set_bindings(self, bindings: list[str] | None) -> None:
+        with self._lock:
+            self.interpreter.set_bindings(bindings)
+
+    def set_listener(self, cb: Callable[[], None]) -> None:
+        self._listener = cb
+
+    # ---- worker -----------------------------------------------------------
+
+    def _run(self) -> None:
+        seq = 0
+        last_t = time.monotonic()
+        next_preview = 0.0
+        while not self._stop.is_set():
+            frame = self.camera.wait_newer(seq, timeout=0.5)
+            if frame is None:
+                if not self.camera.connected:
+                    self._publish_lost(time.monotonic())
+                continue
+            seq = frame.seq
+            hands = self.tracker.detect(frame.image, frame.t_capture) if self.tracker else []
+            with self._lock:
+                step = self.interpreter.step(hands, frame.t_capture)
+            now = time.monotonic()
+            dt = now - last_t
+            last_t = now
+            if dt > 0:
+                self._fps = 1 / dt if self._fps == 0 else 0.9 * self._fps + 0.1 / dt
+            self._update_lighting(frame.image)
+            if now >= next_preview:
+                next_preview = now + self.preview_period
+                self._preview = render_preview(
+                    frame.image, step, self.preview_size, self.preview_quality  # type: ignore[arg-type]
+                )
+            self._publish(step, latency_ms=int((now - frame.t_capture) * 1000))
+
+    def _publish(self, step: Step, latency_ms: int) -> None:
+        with self._lock:
+            self._state = FrameState(
+                ndh=step.ndh,
+                hand=step.hand,
+                fps=round(self._fps, 1),
+                latency_ms=latency_ms,
+            )
+            self._pending.add(step.continuous)
+            self._events.extend(step.events)
+        if self._listener:
+            self._listener()
+
+    def _publish_lost(self, t: float) -> None:
+        """Camera gone: cancel any gesture in progress and report nothing tracked."""
+        with self._lock:
+            step = self.interpreter.step([], t)
+            self._events.extend(step.events)
+            self._state = FrameState()
+            self._preview = None
+        if self._listener:
+            self._listener()
+
+    def _update_lighting(self, bgr: Any) -> None:
+        small = cv2.resize(bgr, (64, 36), interpolation=cv2.INTER_AREA)
+        lum = float(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).mean())
+        if self._lighting == "ok" and lum < self.dark_below:
+            self._lighting = "dark"
+        elif self._lighting == "dark" and lum > self.ok_above:
+            self._lighting = "ok"

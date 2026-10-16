@@ -1,0 +1,94 @@
+"""Runs the NDH gesture machines, applies bindings and mutual exclusion.
+
+- Only gestures in the active bindings are evaluated and emitted (SPEC §6.2),
+  which saves CPU and prevents false positives. `None` = all (no context yet).
+- Pinch, grab, palm-hold and thumbs-up are exclusive: while one is active the
+  others can't start. Swipe is instantaneous and independent.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import Any, Protocol
+
+from ..features import HandFeatures
+from .base import ALL_GESTURES, GestureName, Output
+from .grab import GrabConfig, GrabMachine
+from .hold import HoldConfig, HoldMachine, palm_hold_pose, thumbs_up_pose
+from .pinch import PinchConfig, PinchMachine
+from .swipe import SwipeConfig, SwipeMachine
+
+
+class Machine(Protocol):
+    @property
+    def active(self) -> bool: ...
+
+    def reset(self) -> None: ...
+
+    def update(self, f: HandFeatures | None, t: float, allow_start: bool = True) -> Output: ...
+
+
+class GestureEngine:
+    def __init__(self, cfg: dict[str, Any]) -> None:
+        self.pinch = PinchMachine(PinchConfig.from_config(cfg.get("pinch", {})))
+        self.grab = GrabMachine(GrabConfig.from_config(cfg.get("grab", {})))
+        self.palm_hold = HoldMachine(
+            "palm_hold", palm_hold_pose, HoldConfig.from_config(cfg.get("palm_hold", {}))
+        )
+        self.thumbs_up = HoldMachine(
+            "thumbs_up",
+            thumbs_up_pose,
+            HoldConfig.from_config({"hold_s": 0.4, "still_tol": 0.06, **cfg.get("thumbs_up", {})}),
+        )
+        self.swipe = SwipeMachine(SwipeConfig.from_config(cfg.get("swipe", {})))
+        # machine -> gestures it can emit
+        self._machines: list[tuple[Machine, frozenset[GestureName]]] = [
+            (self.pinch, frozenset({"pinch_tap", "pinch_hold"})),
+            (self.grab, frozenset({"grab"})),
+            (self.palm_hold, frozenset({"palm_hold"})),
+            (self.thumbs_up, frozenset({"thumbs_up"})),
+            (self.swipe, frozenset({"swipe_right"})),
+        ]
+        self._exclusive: list[Machine] = [self.pinch, self.grab, self.palm_hold, self.thumbs_up]
+        self.bindings: frozenset[GestureName] = frozenset(ALL_GESTURES)
+
+    def set_bindings(self, bindings: Iterable[str] | None) -> None:
+        new = frozenset(ALL_GESTURES) if bindings is None else frozenset(
+            b for b in bindings if b in ALL_GESTURES
+        )
+        for machine, names in self._machines:
+            if not (names & new):
+                machine.reset()
+        self.bindings = new  # type: ignore[assignment]
+
+    def update(self, f: HandFeatures | None, t: float) -> Output:
+        out = Output()
+        for machine, names in self._machines:
+            if not (names & self.bindings):
+                continue
+            blocked = any(m.active for m in self._exclusive if m is not machine)
+            allow = (machine.active or not blocked) if machine in self._exclusive else True
+            res = machine.update(f, t, allow_start=allow)
+            out.events.extend(e for e in res.events if e.name in self.bindings)
+            if "pinch_hold" in names and "pinch_hold" in self.bindings:
+                out.continuous.zoom += res.continuous.zoom
+                out.continuous.scroll += res.continuous.scroll
+            if "grab" in names:
+                out.continuous.rotate_dx += res.continuous.rotate_dx
+                out.continuous.rotate_dy += res.continuous.rotate_dy
+        return out
+
+
+def classify_pose(f: HandFeatures | None, pinch_on: float) -> str:
+    """Coarse pose label for the `ndh.pose` field of frame messages."""
+    if f is None:
+        return "other"
+    if f.thumbs_up:
+        return "thumbs_up"
+    if f.fist:
+        return "fist"
+    if f.pinching(pinch_on):
+        return "pinch"
+    if f.open_palm:
+        return "open"
+    return "other"

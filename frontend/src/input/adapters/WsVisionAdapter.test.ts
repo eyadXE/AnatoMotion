@@ -84,6 +84,22 @@ describe('WsVisionAdapter', () => {
     expect(events).toEqual([{ kind: 'continuous', zoomDelta: 0.1, rotate: { dx: 0, dy: 0 }, scroll: 0 }]);
   });
 
+  it('forwards gesture messages with their phase and progress', () => {
+    sock().open();
+    sock().receive({ v: 1, type: 'gesture', ts: 1, name: 'palm_hold', phase: 'progress', progress: 0.4 });
+    sock().receive({ v: 1, type: 'gesture', ts: 2, name: 'pinch_tap', phase: 'end' });
+    expect(events).toEqual([
+      { kind: 'gesture', name: 'palm_hold', phase: 'progress', progress: 0.4 },
+      { kind: 'gesture', name: 'pinch_tap', phase: 'end', progress: undefined },
+    ]);
+  });
+
+  it('exposes the NDH pose on the service channel', () => {
+    sock().open();
+    sock().receive(frame(null, { ndh: { present: true, pose: 'fist', conf: 0.9 } }));
+    expect(states.at(-1)?.ndh).toEqual({ present: true, pose: 'fist', conf: 0.9 });
+  });
+
   it('ignores messages that are not protocol v1', () => {
     sock().open();
     sock().receive({ ...frame({ x: 1, y: 1, src: 'pen', conf: 1 }), v: 2 });

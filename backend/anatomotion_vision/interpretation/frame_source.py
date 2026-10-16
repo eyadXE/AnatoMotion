@@ -1,15 +1,19 @@
 """L2 output consumed by the transport layer.
 
-The transport only ever sees `FrameSource.snapshot()` (the latest semantic
-state) and `FrameSource.status()`, and turns them into protocol messages.
-M0 ships `IdleFrameSource`: no camera or models yet, so nothing is tracked.
-M1/M2 replace it with the real pipeline.
+The transport only talks to a `FrameSource`: it takes the latest semantic
+state, drains gesture events, and fetches the preview JPEG, then turns them
+into protocol messages. `IdleFrameSource` (no camera) is used by tests and
+when the camera pipeline is disabled.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
+
+if TYPE_CHECKING:
+    from .gestures.base import GestureEvent
 
 TrackState = Literal["ok", "low", "lost"]
 
@@ -51,16 +55,55 @@ class ServiceStatus:
 
 
 class FrameSource(Protocol):
-    def snapshot(self) -> FrameState: ...
+    def start(self) -> None: ...
+
+    def stop(self) -> None: ...
+
+    def take_frame(self) -> FrameState:
+        """Latest state; continuous deltas are summed since the previous call."""
+        ...
+
+    def drain_events(self) -> list[GestureEvent]: ...
 
     def status(self) -> ServiceStatus: ...
 
+    def preview_jpeg(self) -> bytes | None: ...
+
+    def apply_settings(self, settings: dict[str, Any]) -> None: ...
+
+    def set_bindings(self, bindings: list[str] | None) -> None: ...
+
+    def set_listener(self, cb: Callable[[], None]) -> None:
+        """`cb` is called from the worker thread whenever new state is ready."""
+        ...
+
 
 class IdleFrameSource:
-    """Reports 'nothing tracked' until the perception pipeline exists."""
+    """Reports 'nothing tracked'. No camera, no models."""
 
-    def snapshot(self) -> FrameState:
+    def start(self) -> None:
+        pass
+
+    def stop(self) -> None:
+        pass
+
+    def take_frame(self) -> FrameState:
         return FrameState()
+
+    def drain_events(self) -> list[GestureEvent]:
+        return []
 
     def status(self) -> ServiceStatus:
         return ServiceStatus()
+
+    def preview_jpeg(self) -> bytes | None:
+        return None
+
+    def apply_settings(self, settings: dict[str, Any]) -> None:
+        pass
+
+    def set_bindings(self, bindings: list[str] | None) -> None:
+        pass
+
+    def set_listener(self, cb: Callable[[], None]) -> None:
+        pass

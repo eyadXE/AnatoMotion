@@ -1,0 +1,48 @@
+"""Shared types for the gesture state machines (SPEC §4, G1–G6)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+GestureName = Literal["pinch_tap", "pinch_hold", "grab", "palm_hold", "swipe_right", "thumbs_up"]
+Phase = Literal["start", "progress", "end", "cancel"]
+
+ALL_GESTURES: tuple[GestureName, ...] = (
+    "pinch_tap",
+    "pinch_hold",
+    "grab",
+    "palm_hold",
+    "swipe_right",
+    "thumbs_up",
+)
+
+
+@dataclass(frozen=True)
+class GestureEvent:
+    name: GestureName
+    phase: Phase
+    ts: float
+    progress: float | None = None
+
+
+@dataclass
+class Continuous:
+    """Per-frame continuous outputs, summed into the next `frame` message."""
+
+    zoom: float = 0.0  # + = zoom in (hand toward camera)
+    rotate_dx: float = 0.0  # + = hand moved right (yaw)
+    rotate_dy: float = 0.0  # + = hand moved down (pitch)
+    scroll: float = 0.0  # + = scroll forward/down (hand moved up, like dragging content)
+
+    def add(self, other: Continuous) -> None:
+        self.zoom += other.zoom
+        self.rotate_dx += other.rotate_dx
+        self.rotate_dy += other.rotate_dy
+        self.scroll += other.scroll
+
+
+@dataclass
+class Output:
+    events: list[GestureEvent] = field(default_factory=list)
+    continuous: Continuous = field(default_factory=Continuous)
