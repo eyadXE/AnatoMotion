@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AnatoMotion — HCI Project Phase I</title>
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 100 900; }
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm;
+    @bottom-center { content: "AnatoMotion · HCI Project Phase I · page " counter(page); font: 8.5pt "Inter", sans-serif; color: #6b7280; }
+  }
+  @page :first { @bottom-center { content: none; } }
+  :root { --ink: #111827; --muted: #4b5563; --line: #d1d5db; --soft: #f3f4f6; --accent: #0f9488; --accent-soft: #e6f6f4; --warn: #fef3c7; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font: 10.2pt/1.5 "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 4mm; line-height: 1.2; }
+  h2 { font-size: 15pt; margin: 0 0 3mm; padding-bottom: 1.5mm; border-bottom: 2px solid var(--accent); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 2mm; color: var(--accent); break-after: avoid; }
+  h4 { font-size: 10.2pt; margin: 3mm 0 1mm; break-after: avoid; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 2.4mm; padding-left: 5.5mm; }
+  li { margin-bottom: 0.8mm; }
+  .section { margin-top: 8mm; }
+  .pb { break-before: page; margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3.5mm; font-size: 9pt; break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 1.6mm 2mm; vertical-align: top; text-align: left; }
+  th { background: var(--soft); font-weight: 600; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  figure { margin: 2mm 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 2mm; display: block; }
+  figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 1.2mm; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .screen { break-inside: avoid; margin-bottom: 4mm; }
+  .screen img { width: 100%; border: 1px solid var(--line); border-radius: 2mm; }
+  .screen h4 { margin-top: 1.5mm; }
+  .screen p { font-size: 9pt; }
+  .note { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 2.4mm 3mm; margin: 2mm 0 3.5mm; font-size: 9.2pt; break-inside: avoid; }
+  .fill { background: var(--warn); }
+  .tag { display: inline-block; padding: 0 1.6mm; border-radius: 1mm; background: var(--soft); font-size: 8.5pt; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .small { font-size: 8.8pt; }
+  .q { break-inside: avoid; border: 1px solid var(--line); border-radius: 2mm; padding: 2.2mm 3mm; margin-bottom: 2.4mm; }
+  .q b.qn { color: var(--accent); }
+  .opts { margin: 1mm 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 1mm 4mm; font-size: 9pt; }
+  .opts li::before { content: "○ "; color: var(--muted); }
+  .opts.multi li::before { content: "☐ "; }
+  .why { font-size: 8.6pt; color: var(--muted); margin-top: 1mm; }
+  /* cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .band { background: #0b1220; color: #e8eef9; border-radius: 4mm; padding: 14mm 12mm; }
+  .cover .band h1 { font-size: 34pt; color: #fff; margin: 0; letter-spacing: -0.5pt; }
+  .cover .band .dot { display: inline-block; width: 16pt; height: 16pt; border-radius: 50%; background: #2dd4bf; margin-right: 6pt; vertical-align: 2pt; }
+  .cover .band p { font-size: 13pt; color: #9aa8c4; margin: 4mm 0 0; }
+  .cover .meta { font-size: 11pt; }
+  .toc { columns: 2; font-size: 9.6pt; margin-top: 4mm; }
+  .toc div { break-inside: avoid; margin-bottom: 1mm; }
+  svg text { font-family: "Inter", sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<div class="cover">
+  <div>
+    <div class="band">
+      <div style="font-size:9.5pt;letter-spacing:1.2pt;color:#2dd4bf;font-weight:700">HUMAN–COMPUTER INTERACTION · FALL 2026 · PROJECT PHASE I</div>
+      <h1 style="margin-top:6mm"><span class="dot"></span>AnatoMotion</h1>
+      <p>A touch-free 3D anatomy study tool for medical students: the pen in the dominant hand is the pointer (object detection &amp; tracking), the other hand makes the gestures (hand-gesture recognition).</p>
+    </div>
+    <h3 style="margin-top:9mm">Team</h3>
+    <table class="meta">
+      <thead><tr><th style="width:8%">#</th><th>Name</th><th style="width:28%">Student ID</th><th style="width:24%">Role</th></tr></thead>
+      <tr><td>1</td><td class="fill">[Team member name]</td><td class="fill">[ID]</td><td>Team leader</td></tr>
+      <tr><td>2</td><td class="fill">[Team member name]</td><td class="fill">[ID]</td><td class="fill">[Role]</td></tr>
+      <tr><td>3</td><td class="fill">[Team member name]</td><td class="fill">[ID]</td><td class="fill">[Role]</td></tr>
+      <tr><td>4</td><td class="fill">[Team member name]</td><td class="fill">[ID]</td><td class="fill">[Role]</td></tr>
+    </table>
+    <p class="small muted">Submitted by the team leader on Moodle as a single PDF. Design file: Figma “AnatoMotion — Phase I UI”.</p>
+  </div>
+  <div>
+    <h3>Contents</h3>
+    <div class="toc">
+      <div>1. Project overview</div>
+      <div>2. Application design: interaction techniques</div>
+      <div>3. Application design: flow and main screens</div>
+      <div>4. HCI design principles (Lab 2)</div>
+      <div>5. PACT analysis</div>
+      <div>6. User scenario</div>
+      <div>7. Survey</div>
+      <div>8. Survey rationale and critique</div>
+      <div>9. Next phases</div>
+      <div>References</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 1 OVERVIEW ============================== -->
+<div class="section pb">
+<h2>1. Project overview</h2>
+<h3>Problem</h3>
+<p>Anatomy is a spatial subject: students must understand how structures sit in three dimensions (which chamber lies in front, which valve sits between which chambers), but most study material is flat, in atlases, slides and lecture notes. 3D anatomy apps exist, but they are driven by mouse and touch, which turns studying into “operating software”: small buttons, nested menus and hidden controls compete with the anatomy for the student’s attention.</p>
+<h3>Idea</h3>
+<p><b>AnatoMotion</b> lets a student explore 3D organs and muscles <b>without keyboard, mouse or touch</b>. Interaction is split between the two hands, the way a lecturer points at an anatomy chart while gesturing with the other hand:</p>
+<ul>
+  <li><b>Object detection &amp; tracking (dominant hand).</b> The student holds an ordinary pen with a brightly coloured tip. The webcam detects and tracks it, and the pen tip becomes the on-screen pointer. Holding it still on something (“dwell”) selects it.</li>
+  <li><b>Hand gestures (non-dominant hand).</b> A small set of gestures, recognised with MediaPipe hand landmarks, performs coarse actions: pinch-tap to select instantly, fist-and-move to rotate the model, pinch-and-push/pull to zoom, an open palm to open the menu, a swipe to go back, and a thumbs-up to confirm.</li>
+</ul>
+<p>Version 1 covers: a start menu, calibration, an organ library (heart, brain, lungs, liver, kidney, arm muscles), a 3D organ viewer where pointing at a sub-structure names it and selecting it opens structured information (overview, structure, function, clinical relevance), plus settings, a tutorial, a pause menu and credits.</p>
+<h3>The two interaction techniques compared in this project</h3>
+<table>
+  <thead><tr><th style="width:22%">Technique</th><th>Pointing</th><th>Commands</th><th style="width:22%">Role in the project</th></tr></thead>
+  <tr><td><b>A. Hand only</b></td><td>Index fingertip of the dominant hand (MediaPipe landmark 8)</td><td>Non-dominant hand gestures</td><td>Baseline</td></tr>
+  <tr><td><b>B. Pen + Hand</b></td><td>Detected and tracked pen tip</td><td>Non-dominant hand gestures</td><td>Proposed design (default)</td></tr>
+</table>
+<p>Both techniques are available from Settings → Interaction mode, and every session is logged (selections by method, task times, tracking losses), so Phases III–IV can compare them on <b>usability, user satisfaction and engagement</b>, as the project brief requires.</p>
+<div class="note"><b>Why a pen?</b> A fingertip is a fat, unstable pointer: the landmark jitters and the finger has to stay extended while the arm is raised. A pen tip is small, rigid and high-contrast, so it can be located to the pixel. It also frees the gesture vocabulary: the pointing hand never needs to make gestures, which removes a whole class of accidental commands.</div>
+
+<h3>System at a glance</h3>
+<svg viewBox="0 0 760 150" width="100%" role="img" aria-label="System architecture">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#0f9488"/></marker></defs>
+  <g font-size="11">
+    <rect x="5" y="45" width="95" height="60" rx="8" fill="#f3f4f6" stroke="#9ca3af"/>
+    <text x="52" y="72" text-anchor="middle" font-weight="600">Webcam</text><text x="52" y="88" text-anchor="middle" fill="#4b5563">720p, 30 fps</text>
+    <rect x="130" y="10" width="330" height="130" rx="10" fill="#e6f6f4" stroke="#0f9488"/>
+    <text x="295" y="28" text-anchor="middle" font-weight="700" fill="#0f9488">Vision service (Python)</text>
+    <rect x="145" y="40" width="95" height="88" rx="6" fill="#fff" stroke="#9ca3af"/><text x="192" y="62" text-anchor="middle" font-weight="600">Perception</text><text x="192" y="80" text-anchor="middle" fill="#4b5563">MediaPipe hands</text><text x="192" y="95" text-anchor="middle" fill="#4b5563">pen tip detector</text><text x="192" y="110" text-anchor="middle" fill="#4b5563">(colour → YOLO)</text>
+    <rect x="255" y="40" width="95" height="88" rx="6" fill="#fff" stroke="#9ca3af"/><text x="302" y="62" text-anchor="middle" font-weight="600">Interpretation</text><text x="302" y="80" text-anchor="middle" fill="#4b5563">gesture state</text><text x="302" y="95" text-anchor="middle" fill="#4b5563">machines, pointer</text><text x="302" y="110" text-anchor="middle" fill="#4b5563">smoothing + box</text>
+    <rect x="365" y="40" width="80" height="88" rx="6" fill="#fff" stroke="#9ca3af"/><text x="405" y="70" text-anchor="middle" font-weight="600">WebSocket</text><text x="405" y="88" text-anchor="middle" fill="#4b5563">semantic</text><text x="405" y="103" text-anchor="middle" fill="#4b5563">events</text>
+    <rect x="490" y="10" width="265" height="130" rx="10" fill="#f3f4f6" stroke="#6b7280"/>
+    <text x="622" y="28" text-anchor="middle" font-weight="700">Study app (React + three.js)</text>
+    <rect x="505" y="40" width="110" height="88" rx="6" fill="#fff" stroke="#9ca3af"/><text x="560" y="62" text-anchor="middle" font-weight="600">Interaction</text><text x="560" y="80" text-anchor="middle" fill="#4b5563">hit-testing, dwell,</text><text x="560" y="95" text-anchor="middle" fill="#4b5563">cooldown, legend</text>
+    <rect x="630" y="40" width="110" height="88" rx="6" fill="#fff" stroke="#9ca3af"/><text x="685" y="62" text-anchor="middle" font-weight="600">Screens</text><text x="685" y="80" text-anchor="middle" fill="#4b5563">library, 3D viewer,</text><text x="685" y="95" text-anchor="middle" fill="#4b5563">info panel, …</text>
+    <line x1="100" y1="75" x2="143" y2="75" stroke="#0f9488" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="240" y1="84" x2="253" y2="84" stroke="#0f9488" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="350" y1="84" x2="363" y2="84" stroke="#0f9488" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="445" y1="84" x2="503" y2="84" stroke="#0f9488" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="615" y1="84" x2="628" y2="84" stroke="#0f9488" stroke-width="2" marker-end="url(#ar)"/>
+  </g>
+</svg>
+<p class="small muted">Everything runs offline on a mid-range laptop. The camera image never leaves the computer; screens only receive semantic events such as “pointer at (x, y)” or “pinch-tap”, never raw video.</p>
+</div>
+
+<!-- ============================== 2 INTERACTION ============================== -->
+<div class="section">
+<h2>2. Application design: interaction techniques</h2>
+<p>The design follows <b>Guiard’s kinematic chain</b> (Lecture 4): in skilled two-handed work, the non-dominant hand sets the frame and makes coarse movements while the dominant hand does fine, frequent work inside it. In AnatoMotion the dominant hand only points; the non-dominant hand rotates, zooms, opens the menu and goes back.</p>
+<h3>Interaction vocabulary</h3>
+<table>
+  <thead><tr><th style="width:6%">ID</th><th style="width:15%">Input</th><th style="width:8%">Hand</th><th>How it is recognised</th><th style="width:20%">Action</th></tr></thead>
+  <tr><td>P1</td><td>Pen pointer</td><td>DH</td><td>Coloured pen tip detected in the camera image, smoothed (One-Euro filter) and mapped from an “interaction box” in the camera view to the whole screen</td><td>Moves the cursor; hovered items light up</td></tr>
+  <tr><td>P2</td><td>Dwell</td><td>DH</td><td>Cursor stays on the same target for 0.8 s (adjustable: 0.6 / 0.8 / 1.2 s) with less than 18 px drift; a ring around the cursor fills</td><td>Select</td></tr>
+  <tr><td>G1</td><td>Pinch tap</td><td>NDH</td><td>Thumb and index tips touch for 60–350 ms and release, with the hand still</td><td>Select now (expert shortcut)</td></tr>
+  <tr><td>G2</td><td>Pinch hold + push/pull</td><td>NDH</td><td>Pinch held longer than 350 ms; change in apparent hand size = toward/away from the camera</td><td>Zoom the model; scroll when pointing at the info panel</td></tr>
+  <tr><td>G3</td><td>Grab + move</td><td>NDH</td><td>All four fingers curled for 150 ms, then wrist movement</td><td>Rotate the model</td></tr>
+  <tr><td>G4</td><td>Open palm hold</td><td>NDH</td><td>Five fingers extended, palm to the camera, still for 1 s (progress ring shown)</td><td>Open the pause menu</td></tr>
+  <tr><td>G5</td><td>Swipe right</td><td>NDH</td><td>Open hand travels more than a quarter of the frame to the right within 0.4 s</td><td>Back / close overlay</td></tr>
+  <tr><td>G6</td><td>Thumbs-up</td><td>NDH</td><td>Thumb pointing up, fingers curled, for 0.4 s</td><td>Confirm (dialogs, calibration)</td></tr>
+  <tr><td>F1</td><td>Finger pointer</td><td>DH</td><td>Index fingertip used instead of the pen</td><td>In “Hand only” mode, or automatically after 3 s without a pen</td></tr>
+</table>
+<h3>Rules that prevent accidental commands</h3>
+<ul>
+  <li><b>Pinch tap vs pinch hold</b> share one pose and are separated by duration only (≤ 350 ms is a tap); exactly one of them fires.</li>
+  <li><b>No “Midas touch”:</b> after any selection there is a 400 ms cooldown, and the cursor must leave a target before it can be dwell-selected again.</li>
+  <li><b>Context-limited gestures:</b> each screen declares the gestures it accepts; the camera service only evaluates those, and the legend bar at the bottom of the screen is generated from the same list.</li>
+  <li><b>Tracking loss is safe:</b> if the pen leaves the camera view, dwell resets and nothing is selected; a non-blocking banner explains what happened.</li>
+  <li><b>Progress before completion:</b> dwell, palm hold and thumbs-up show live progress, so users can abort a gesture they did not mean.</li>
+</ul>
+<h3>Pointer design (Fitts’s law)</h3>
+<ul>
+  <li><b>Large targets:</b> at least 120 px in every direction; main menu buttons are 600 × 104 px.</li>
+  <li><b>Infinite edges:</b> the cursor is clamped to the screen, so the Back button, flush in the top-left corner, cannot be overshot.</li>
+  <li><b>Target magnetism:</b> within 24 px of a target the cursor eases 30 % toward its centre, raising the effective target width.</li>
+  <li><b>Short arm travel:</b> only the central 60 % of the camera view (or the area the user calibrated) maps to the whole screen, so small, relaxed movements reach every corner.</li>
+</ul>
+</div>
+
+<!-- ============================== 3 FLOW + SCREENS ============================== -->
+<div class="section">
+<h2>3. Application design: flow and main screens</h2>
+<h3>Application flow</h3>
+<svg viewBox="0 0 760 330" width="100%" role="img" aria-label="Application flow">
+  <defs>
+    <marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#374151"/></marker>
+    <marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#0f9488"/></marker>
+  </defs>
+  <g font-size="11" text-anchor="middle">
+    <g fill="#fff" stroke="#374151">
+      <rect x="10" y="20" width="110" height="44" rx="8"/><rect x="160" y="20" width="120" height="44" rx="8"/>
+      <rect x="320" y="20" width="120" height="44" rx="8"/><rect x="320" y="140" width="120" height="50" rx="8" fill="#e6f6f4" stroke="#0f9488" stroke-width="2"/>
+      <rect x="500" y="140" width="110" height="50" rx="8"/><rect x="640" y="140" width="110" height="50" rx="8"/>
+      <rect x="160" y="250" width="110" height="44" rx="8"/><rect x="300" y="250" width="110" height="44" rx="8"/>
+      <rect x="440" y="250" width="110" height="44" rx="8"/><rect x="580" y="250" width="80" height="44" rx="22" fill="#fde2e7" stroke="#e11d48"/>
+      <rect x="590" y="20" width="160" height="70" rx="8" fill="#fef3c7" stroke="#b45309" stroke-dasharray="4 3"/>
+    </g>
+    <text x="65" y="40" font-weight="600">S0 Boot</text><text x="65" y="55" fill="#4b5563">camera check</text>
+    <text x="220" y="40" font-weight="600">S1 Calibration</text><text x="220" y="55" fill="#4b5563">pen · hand · corners</text>
+    <text x="380" y="40" font-weight="600">S6 Tutorial</text><text x="380" y="55" fill="#4b5563">6 lessons</text>
+    <text x="380" y="161" font-weight="700" fill="#0f9488">S2 Start menu</text><text x="380" y="177" fill="#4b5563">home</text>
+    <text x="555" y="161" font-weight="600">S3 Library</text><text x="555" y="177" fill="#4b5563">6 organs</text>
+    <text x="695" y="158" font-weight="600">S4 Viewer</text><text x="695" y="174" fill="#4b5563">+ S5 Info panel</text>
+    <text x="215" y="270" font-weight="600">S6 Tutorial</text><text x="215" y="285" fill="#4b5563">(any time)</text>
+    <text x="355" y="270" font-weight="600">S7 Settings</text><text x="355" y="285" fill="#4b5563">+ Recalibrate → S1</text>
+    <text x="495" y="270" font-weight="600">S8 About</text><text x="495" y="285" fill="#4b5563">credits</text>
+    <text x="620" y="276" font-weight="600" fill="#e11d48">Exit</text>
+    <text x="670" y="40" font-weight="700" fill="#b45309">Pause overlay</text><text x="670" y="56" fill="#78350f">open palm 1 s, any screen</text><text x="670" y="71" fill="#78350f">Resume · Library · Menu · Settings</text>
+    <g stroke="#374151" stroke-width="1.6" fill="none">
+      <line x1="120" y1="42" x2="158" y2="42" marker-end="url(#a2)"/>
+      <line x1="280" y1="42" x2="318" y2="42" marker-end="url(#a2)"/>
+      <line x1="380" y1="64" x2="380" y2="138" marker-end="url(#a2)"/>
+      <path d="M65,64 C65,165 200,165 318,165" stroke-dasharray="5 4" marker-end="url(#a2)"/>
+      <line x1="440" y1="158" x2="498" y2="158" marker-end="url(#a2)"/>
+      <line x1="610" y1="158" x2="638" y2="158" marker-end="url(#a2)"/>
+      <path d="M638,180 C620,205 590,205 600,192" marker-end="url(#a2)" stroke="#0f9488"/>
+      <path d="M440,182 C540,215 640,215 690,192" stroke-dasharray="5 4" marker-end="url(#a2)"/>
+      <line x1="350" y1="190" x2="230" y2="248" marker-end="url(#a2)"/>
+      <line x1="370" y1="190" x2="355" y2="248" marker-end="url(#a2)"/>
+      <line x1="395" y1="190" x2="480" y2="248" marker-end="url(#a2)"/>
+      <line x1="430" y1="190" x2="600" y2="248" marker-end="url(#a2)" stroke="#e11d48"/>
+    </g>
+    <text x="65" y="120" font-size="9.5" fill="#4b5563">later runs</text>
+    <text x="300" y="30" font-size="9.5" fill="#4b5563">first run</text>
+    <text x="610" y="217" font-size="9.5" fill="#0f9488">Back / swipe</text>
+    <text x="560" y="228" font-size="9.5" fill="#4b5563">Continue: last organ</text>
+    <text x="545" y="300" font-size="9.5" fill="#e11d48">confirm dialog</text>
+  </g>
+</svg>
+<p class="small">First run: Boot → Calibration → Tutorial (skippable) → Start menu. Later runs go straight from Boot to the Start menu, reusing the saved calibration. Back is available on every screen (corner button or swipe right); the pause menu is one gesture away from anywhere.</p>
+
+<h3>Global layout (every screen)</h3>
+<ul>
+  <li><b>Top bar:</b> Back button flush in the top-left corner (or the wordmark on the start menu), breadcrumb, PEN and HAND tracking chips (green = tracked, amber = unsteady, grey = lost, always with a text label), and a small camera preview with the detected hand skeleton and pen tip.</li>
+  <li><b>Content</b> in the middle.</li>
+  <li><b>Gesture legend</b> at the bottom: only the gestures that work on this screen, generated from the screen’s bindings.</li>
+  <li><b>Cursor:</b> a 40 px ring with a centre dot; teal when over a target; the ring fills clockwise while dwelling; grey with a strike over a disabled target.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2 style="border:none;margin-bottom:2mm">Main screens</h2>
+<div class="grid2">
+  <div class="screen"><img src="img/s2.png" alt="Start menu"><h4>S2 · Start menu</h4><p>Four large stacked buttons (Start studying, Continue: last organ, Tutorial, Settings); secondary actions (About, Exit) in the corners, where edge clamping makes them easy, deliberate targets. Exit opens a confirm dialog.</p></div>
+  <div class="screen"><img src="img/s1.png" alt="Calibration"><h4>S1 · Calibration (step 2 of 3)</h4><p>A three-step wizard: show your pen → raise your other hand (the system states which hand it thinks holds the pen; thumbs-up confirms, “Switch hands” corrects it) → reach two corner targets, which defines the interaction box. A lighting check runs throughout; “Skip, use defaults” is always available.</p></div>
+  <div class="screen"><img src="img/s3.png" alt="Library"><h4>S3 · Organ library</h4><p>Six cards (3 × 2), each with an illustration, name and body-system tag (colour dot + text). Pointing at a card enlarges it and adds a teal border and glow; holding still or pinch-tapping opens it.</p></div>
+  <div class="screen"><img src="img/s4.png" alt="Viewer"><h4>S4 + S5 · Organ viewer and info panel</h4><p>The core screen. Pointing at a sub-structure outlines it and shows a floating label; selecting it keeps it highlighted, fades the rest to 35 % and fills the info panel (Overview · Structure · Function · Clinical, related structures). On-screen tools duplicate zoom, reset and auto-rotate; zoom is limited to 0.6–4×.</p></div>
+  <div class="screen"><img src="img/s6.png" alt="Tutorial"><h4>S6 · Tutorial (lesson 3 of 6)</h4><p>One short interactive lesson per input: point, dwell, pinch-tap, grab-rotate a cube, pinch-zoom a cube, palm-hold then swipe. A lesson only advances when the gesture is actually performed (or skipped by dwelling on Skip).</p></div>
+  <div class="screen"><img src="img/s7.png" alt="Settings"><h4>S7 · Settings</h4><p>Only fixed choices (segmented buttons), never free-text fields: pen hand, interaction mode (the study condition), dwell time, smoothing, pen detector, camera preview, sound, text size, high contrast; Recalibrate and Reset to defaults (with confirmation). Changes apply instantly and are confirmed with a “Saved” message.</p></div>
+  <div class="screen"><img src="img/pause.png" alt="Pause overlay"><h4>Pause overlay</h4><p>An open palm held for 1 s, on any screen, dims the background and offers Resume · Organ library · Main menu · Settings. Swipe right resumes.</p></div>
+  <div class="screen"><img src="img/confirm.png" alt="Confirm dialog"><h4>Confirm dialog</h4><p>Used for Exit and Reset. Cancel is on the left and is the safe default; the destructive button is red-outlined and needs 1.5× the normal dwell time. Thumbs-up while pointing at a button confirms it.</p></div>
+</div>
+<p class="small muted">Also designed: S0 Boot (step list Camera ✓ · Hand model ✓ · Pen detector ✓, with a plain-language fix if the camera is missing, retried automatically) and S8 About &amp; credits (purpose, team, 3D model attributions).</p>
+</div>
+
+<!-- ============================== 4 PRINCIPLES ============================== -->
+<div class="section pb">
+<h2>4. HCI design principles (Lab 2)</h2>
+<p>Lab 2 defines seven usability rules. The table states where each rule is applied in AnatoMotion and why it matters for an interface driven by air gestures and a tracked pen. Figure 4.1 shows them on the organ viewer.</p>
+<table>
+  <thead><tr><th style="width:15%">Rule (Lab 2)</th><th style="width:44%">Where it is applied</th><th>Why</th></tr></thead>
+  <tr><td><b>Navigation</b><br><span class="muted small">know where you are, where you can go, how to get there</span></td>
+      <td>Back pinned to the same top-left corner on every screen; breadcrumb (e.g. Library › Cardiovascular › Heart); swipe right means Back everywhere; the pause menu (Library / Main menu / Settings) is reachable from any screen with one gesture.</td>
+      <td>In a camera-driven UI there is no Esc key or browser back button, so the user must never feel stuck. A fixed corner position also makes Back the easiest target on screen (Fitts’s law: an “infinite” edge target).</td></tr>
+  <tr><td><b>Familiarity</b><br><span class="muted small">use what users already know</span></td>
+      <td>The pen works like the pointing stick lecturers use on anatomy charts; pinch-to-zoom like a phone; grab-and-turn like handling a plastic anatomical model; standard icons (◀, +, –, ⟲, ⚙); everyday words (“Back”, “Hold still to select”); anatomical names with Latin/TA terms that students already learn.</td>
+      <td>Gesture interfaces are new to most students. Mapping each command onto an action they already perform makes new interactions predictable and easier to remember.</td></tr>
+  <tr><td><b>Consistency</b><br><span class="muted small">same look, same behaviour</span></td>
+      <td>One select method everywhere (hold still, or pinch-tap as a shortcut); one button system (teal filled = primary, outlined = secondary, red outlined = destructive); the legend bar is generated from each screen’s bindings; body-system colours are fixed (cardiovascular is always red, nervous always purple, etc.).</td>
+      <td>Users learn an action once and can rely on it on every screen. A generated legend can never show a gesture that does not work, or hide one that does.</td></tr>
+  <tr><td><b>Error prevention</b><br><span class="muted small">make mistakes hard to make</span></td>
+      <td>Dwell needs 0.8 s of stillness, followed by a 400 ms cooldown and “leave before reselect”; Exit and Reset need confirmation and a longer dwell; zoom is limited to 0.6–4× and vertical rotation to ±80° (buttons disable at the limits); gestures not valid on the current screen are ignored; Settings has no free-text input; nothing is selected while tracking is lost.</td>
+      <td>Air gestures have no physical “click”, so accidental activation is the main error source. Blocking errors up front is better than asking users to undo actions they did not intend.</td></tr>
+  <tr><td><b>Feedback</b><br><span class="muted small">show what happened</span></td>
+      <td>The cursor ring fills while dwelling; palm hold and thumbs-up show progress rings; PEN/HAND tracking chips; a live camera preview with the detected skeleton and pen tip; hover highlight and name label in 3D; “Selected: Left ventricle” and “Saved” messages; a banner when the pen leaves the camera view; optional sound cues.</td>
+      <td>Without a physical device the system must show, immediately, what it “saw”. Feedback on several channels (visual; optionally audio) follows the multimodal principle from Lecture 2.</td></tr>
+  <tr><td><b>Visual clarity</b><br><span class="muted small">important information easy to see</span></td>
+      <td>Dark, low-glare theme suited to evening study and to 3D models; one primary action per screen; body text ≥ 20 px for reading at 50–80 cm; the selected part is highlighted while the rest fades; at most six cards and four menu items per view; generous spacing between targets.</td>
+      <td>Reduces extrinsic cognitive load (Sweller, Lecture 2) so attention goes to the anatomy itself (germane load) rather than to operating the interface.</td></tr>
+  <tr><td><b>Flexibility &amp; efficiency</b><br><span class="muted small">different ways for different users</span></td>
+      <td>Dwell for beginners, pinch-tap for experienced users; on-screen zoom/rotate/reset buttons duplicate the gestures; “Continue: last organ” shortcut; adjustable dwell time, pointer smoothing and pen hand (left-handed users); Hand-only mode for users without a pen; large text and high-contrast modes.</td>
+      <td>Beginners get simple, slower controls; experts go faster; users with one free hand, or without a pen, can still use every function.</td></tr>
+</table>
+<figure><img src="img/annotated.png" alt="Annotated organ viewer"><figcaption>Figure 4.1 — The seven Lab 2 rules marked on the organ viewer design (Figma).</figcaption></figure>
+<h3>Supporting theory from the lectures</h3>
+<table>
+  <thead><tr><th style="width:24%">Principle</th><th>Application in AnatoMotion</th></tr></thead>
+  <tr><td>Norman’s design principles (Lec 5)</td><td><b>Discoverability:</b> the legend lists every possible action. <b>Signifiers:</b> hover glow and the teal cursor show what can be selected. <b>Affordances:</b> raised cards and buttons look selectable. <b>Mapping:</b> push toward the camera = bigger, grab-move = turn the same way. <b>Constraints:</b> zoom/rotation limits, fixed-choice settings, context-limited gestures. <b>Feedback:</b> see the table above. <b>Conceptual model:</b> “the pen is your pointer, your other hand is your tool hand”, taught in the tutorial.</td></tr>
+  <tr><td>Fitts’s law (Lec 4)</td><td>Large targets (≥ 120 px), Back flush in the screen corner, target magnetism, a reduced interaction box to shorten arm travel.</td></tr>
+  <tr><td>Hick’s law (Lec 4)</td><td>At most 4 main menu items, 6 library cards, 4 info tabs, a 3-step calibration. The brain’s 283 atlas structures are grouped into 14 teachable regions.</td></tr>
+  <tr><td>Steering law (Lec 4)</td><td>No cascading or hover menus; tabs are large adjacent targets; scrolling uses big “hold here to scroll” zones, not thin scrollbars.</td></tr>
+  <tr><td>Guiard’s kinematic chain (Lec 4)</td><td>Non-dominant hand sets the frame (rotate, zoom, menu); dominant hand does fine pointing with the pen.</td></tr>
+  <tr><td>Cognitive load &amp; multiple resources (Lec 2)</td><td>A small vocabulary (2 pen inputs + 6 gestures), always visible, so nothing must be memorised; feedback over vision and optional sound; tracking state shown in peripheral chips rather than in the centre of attention.</td></tr>
+</table>
+</div>
+
+<!-- ============================== 5 PACT ============================== -->
+<div class="section pb">
+<h2>5. PACT analysis</h2>
+<p>The analysis follows the PACT framework from Lecture 3 (People, Activities, Contexts, Technologies), scoping the variety within each element and noting the design consequence of each finding.</p>
+
+<h3>People: who are the users?</h3>
+<table>
+  <thead><tr><th style="width:21%">Aspect</th><th>Analysis</th><th style="width:30%">Design consequence</th></tr></thead>
+  <tr><td>Primary users</td><td>1st–3rd-year medical students, about 18–25 years old, studying anatomy as a core subject. Secondary users: anatomy teaching assistants who might use the tool in revision sessions.</td><td>Content organised by organ and body system, with Latin/TA names, as in the curriculum.</td></tr>
+  <tr><td>Physical differences</td><td>Mixed handedness (about 10 % left-handed); different arm lengths and seating positions; some users wear glasses; possible temporary injuries (one usable hand); fatigue when holding an arm up (“gorilla arm”).</td><td>Pen hand setting; Hand-only mode and on-screen tool buttons; small interaction box; large text and high-contrast modes; body text ≥ 20 px.</td></tr>
+  <tr><td>Psychological factors</td><td>Spatial ability varies widely, which is exactly what makes 3D anatomy hard; working memory is already loaded by the anatomy content; anxiety about “doing the gesture wrong” in front of others.</td><td>Free rotation and zoom to support mental rotation; gestures always shown on screen (recognition over recall); clear, non-judgemental feedback.</td></tr>
+  <tr><td>Knowledge &amp; experience</td><td>Strong domain knowledge, growing during the year; confident with phones and laptops but most have never used a gesture or camera-based interface; some know 3D anatomy apps or atlases.</td><td>A mandatory but skippable tutorial; familiar metaphors (pointer stick, pinch zoom); medical terminology used precisely.</td></tr>
+  <tr><td>Frequency of use</td><td>Intermittent but regular: before practical labs, before exams, often several short sessions a week. Users go from novice to habitual within a few weeks.</td><td>Beginner path (dwell) and expert shortcut (pinch-tap); adjustable dwell time; calibration remembered between sessions.</td></tr>
+</table>
+<h4>Persona</h4>
+<div class="note"><b>Nour, 20, second-year medical student.</b> Right-handed, studies in her bedroom in the evening and in the university library between lectures. Uses a 15.6" laptop with a built-in webcam. Good with apps, never used a gesture interface. Understands the heart well on paper but struggles to picture where the valves sit relative to each other. Wants: “look it up quickly before the lab” and “see it from every side”. Worries: looking silly waving at her laptop in the library; the camera recording her.</div>
+
+<h3>Activities: what are they trying to achieve?</h3>
+<table>
+  <thead><tr><th style="width:21%">Aspect</th><th>Analysis</th><th style="width:30%">Design consequence</th></tr></thead>
+  <tr><td>Main activities</td><td>(1) Find an organ; (2) inspect it from different angles and distances; (3) identify a sub-structure by name; (4) read its structure, function and clinical relevance; (5) move between related structures (e.g. left ventricle → mitral valve).</td><td>Library → viewer → info panel flow; hover names; “Related structures” buttons.</td></tr>
+  <tr><td>Temporal aspects</td><td>Short bursts of 15–60 minutes, often interrupted (messages, a coffee, a friend); not time-critical, but quick access matters when revising just before a lab.</td><td>“Continue: last organ” on the start menu; pause menu; the app tolerates the user leaving the camera view.</td></tr>
+  <tr><td>Cooperation</td><td>Mostly individual; sometimes two students study together at one laptop, one controlling and one watching.</td><td>Only one controlling user is tracked (two hands); a clear visual state that onlookers can follow.</td></tr>
+  <tr><td>Complexity</td><td>The task (understanding 3D anatomy) is intrinsically complex; the interaction must be simple and well defined.</td><td>Small, fixed vocabulary; one primary action per screen.</td></tr>
+  <tr><td>Safety &amp; errors</td><td>No physical risk; mistakes are low-cost (selecting the wrong part, zooming too far) but frustrating, and repeated accidental triggers would quickly make users give up.</td><td>Error prevention (dwell, cooldown, confirm dialogs, limits); every action is reversible (Back, Reset view).</td></tr>
+</table>
+
+<h3>Contexts: where does it happen?</h3>
+<table>
+  <thead><tr><th style="width:21%">Aspect</th><th>Analysis</th><th style="width:30%">Design consequence</th></tr></thead>
+  <tr><td>Physical</td><td>Bedroom desk, university library, study room. Lighting varies from bright daylight with backlight from a window to a single warm lamp at night; desks are often cluttered (books, highlighters, mugs) behind and around the hands; the user sits 50–80 cm from a 15.6" screen.</td><td>Lighting check during calibration (“It’s a bit dark: turn on a light facing you”); the pen is only accepted near a hand, so a green highlighter on the desk cannot steal the pointer; dark UI for evening use.</td></tr>
+  <tr><td>Social</td><td>Libraries are quiet and shared: users may feel self-conscious making large gestures, and voice commands are not acceptable. Classmates may look over the user’s shoulder.</td><td>Small gestures within a reduced interaction box; no voice input in v1; sound cues off by default.</td></tr>
+  <tr><td>Organisational</td><td>University anatomy curriculum and lab schedule; content must match what is taught and be checked by someone with medical knowledge; models must be properly licensed and credited.</td><td>Content reviewed by a medical-student collaborator; CC BY anatomical models with attribution on the About screen.</td></tr>
+  <tr><td>Privacy</td><td>A camera pointed at the user in their bedroom raises privacy concerns.</td><td>Everything is processed locally and offline; no video is stored or sent; the camera preview shows exactly what is seen and can be turned off.</td></tr>
+</table>
+
+<h3>Technologies: how is it done?</h3>
+<table>
+  <thead><tr><th style="width:21%">Aspect</th><th>Analysis</th><th style="width:30%">Design consequence</th></tr></thead>
+  <tr><td>Input</td><td>A built-in or USB 720p webcam: hand-landmark tracking (MediaPipe) and pen-tip detection and tracking (colour tip now, YOLO object detector later). No keyboard, mouse or touch as primary input.</td><td>Dwell + gesture selection; calibration; finger fallback when no pen is visible.</td></tr>
+  <tr><td>Output</td><td>Laptop screen (1366×768 to 1920×1080), real-time 3D rendering; optional sound.</td><td>Fluid layout for both resolutions; visual feedback first, sound optional.</td></tr>
+  <tr><td>Hardware limits</td><td>Mid-range laptop (e.g. GTX 1050 Ti, 16 GB RAM): camera-to-response latency must stay under about 80 ms to feel direct; 3D models must be simplified (≤ 150 k triangles).</td><td>Hand tracking on the CPU, pen detector on the GPU; models simplified from the Human Reference Atlas.</td></tr>
+  <tr><td>Communication / data</td><td>Runs fully offline on one machine; the camera service talks to the app through a local connection.</td><td>No internet needed in the library; nothing leaves the laptop.</td></tr>
+  <tr><td>Content</td><td>Organs organised by body system; each structure has a name, Latin/TA name, overview, structure, function, clinical notes and related structures.</td><td>Breadcrumb Library › System › Organ; tabbed info panel; data-driven library.</td></tr>
+</table>
+</div>
+
+<!-- ============================== 6 SCENARIO ============================== -->
+<div class="section">
+<h2>6. User scenario</h2>
+<p>Following Lecture 3, a <b>conceptual scenario</b> describes the activity without interface details; the <b>concrete scenario</b> then shows how it plays out with this design.</p>
+<h3>Conceptual scenario</h3>
+<p>Nour has an anatomy practical on the heart tomorrow morning. In the evening she wants to check how the heart valves are arranged and revise the clinical relevance of the mitral valve. She opens the study tool, finds the heart, turns it around to see it from behind, looks inside it, identifies the mitral valve, reads about it, compares it with the neighbouring aortic valve and then stops for the night.</p>
+<h3>Concrete scenario</h3>
+<ol>
+  <li><b>Start (20:40, bedroom, desk lamp on).</b> Nour opens AnatoMotion. Because she used it last week, the camera check passes in a few seconds and she lands on the start menu, which shows “Continue: Liver” from her last session. Her lamp is a bit dim; the HAND chip shows “Unsteady” in amber, so she turns the lamp toward herself and the chip turns green.</li>
+  <li><b>Open the heart.</b> She picks up her pen with the neon-green cap in her right hand. The white cursor ring follows the cap. She points at <i>Start studying</i>; the button glows and the ring around the cursor fills; after 0.8 s the library opens. She points at the Heart card and, instead of waiting, quickly pinches thumb and index finger of her left hand: the card opens instantly.</li>
+  <li><b>Explore.</b> The heart appears in the middle of the screen. She closes her left hand into a fist and moves it to the left: the heart turns and she sees the posterior surface. She pinches and pushes her left hand toward the screen: the heart grows to 2.0×. The legend at the bottom reminds her: “Grab + move = Rotate · Pinch hold + push/pull = Zoom”.</li>
+  <li><b>Identify.</b> She moves the pen over the heart. Each chamber lights up in teal with a floating name: “Right ventricle”, “Left atrium”. To see the valves she selects the <i>Show inside</i> tool; the chambers turn see-through. Pointing between the left atrium and ventricle shows “Mitral valve”. She holds still; a message confirms “Selected: Mitral valve”, the valve stays highlighted and everything else fades.</li>
+  <li><b>Read.</b> The info panel on the right shows <i>Mitral valve — Valva atrioventricularis sinistra</i>. She points at the <i>Clinical</i> tab and reads about mitral regurgitation and stenosis. The text is longer than the panel, so she rests the pen on “Hold here to scroll” at the bottom and the text scrolls slowly.</li>
+  <li><b>Compare.</b> Under “Related structures” she selects <i>Aortic valve</i>; the view highlights it and the panel switches. Her phone buzzes and she puts the pen down to reply: a banner says “Pen not visible: move it back into the camera view”, but nothing gets selected by accident. When she picks the pen up again, the cursor returns where she left off.</li>
+  <li><b>Finish.</b> She raises her open left hand and holds it still for a second; a progress ring fills and the pause menu opens. She chooses <i>Main menu</i>, points at <i>Exit</i> and confirms with a thumbs-up on the red Exit button. Tomorrow, “Continue: Heart” will be waiting on the start menu.</li>
+</ol>
+<div class="note"><b>What the scenario tests in the design:</b> fast re-entry (Continue, saved calibration), two ways to select (dwell and pinch-tap), bimanual rotate and zoom, hover naming, seeing inner structures, reading with scroll zones, safe behaviour when tracking is lost, the pause menu reachable from anywhere, and confirmation of destructive actions.</div>
+</div>
+
+<!-- ============================== 7 SURVEY ============================== -->
+<div class="section pb">
+<h2>7. Survey</h2>
+<h3>Target users and purpose</h3>
+<p><b>Target respondents:</b> 1st–3rd-year medical students who study anatomy (the primary users identified in the PACT analysis), across several year groups and both genders, including left-handed students.</p>
+<p><b>Purpose:</b> (1) understand how students currently study 3D anatomy and where they struggle; (2) learn the context in which a tool like this would be used (where, how long, on what device); (3) measure attitudes toward camera- and gesture-based input <i>before</i> they have used it, including privacy and fatigue concerns; (4) prioritise content and features for v1, and set default values (dwell time, tutorial length). The results feed the PACT analysis and design defaults; Phase III will measure actual usability with the working prototype.</p>
+<p class="small muted">Format: online form (Google Forms), anonymous, about 5 minutes, English with an Arabic translation of each question. A short consent statement opens the form: “Participation is voluntary and anonymous. No names or student IDs are collected. Results are used only for an HCI course project.”</p>
+
+<h4>Section A — About you</h4>
+<div class="q"><b class="qn">Q1.</b> Which year of medical school are you in?
+  <ul class="opts"><li>1st year</li><li>2nd year</li><li>3rd year</li><li>4th year or later</li><li>Not a medical student</li></ul>
+  <div class="why">Screening + segmentation; “Not a medical student” ends the survey.</div></div>
+<div class="q"><b class="qn">Q2.</b> Which hand do you usually write with?
+  <ul class="opts"><li>Right</li><li>Left</li><li>Both equally</li></ul></div>
+
+<h4>Section B — How you study anatomy now</h4>
+<div class="q"><b class="qn">Q3.</b> Which of these do you use to study anatomy? <i>(select all that apply)</i>
+  <ul class="opts multi"><li>Printed atlas or textbook</li><li>Lecture slides / notes</li><li>Videos (e.g. YouTube)</li><li>3D anatomy app or website</li><li>Plastic models</li><li>Dissection / prosection lab</li><li>Other: ____</li></ul></div>
+<div class="q"><b class="qn">Q4.</b> In a typical week, how often do you study anatomy on a laptop or computer?
+  <ul class="opts"><li>Never</li><li>Less than once a week</li><li>1–2 days a week</li><li>3–5 days a week</li><li>Almost every day</li></ul></div>
+<div class="q"><b class="qn">Q5.</b> How long is a typical anatomy study session for you?
+  <ul class="opts"><li>Under 15 minutes</li><li>15–30 minutes</li><li>30–60 minutes</li><li>1–2 hours</li><li>More than 2 hours</li></ul></div>
+<div class="q"><b class="qn">Q6.</b> Where do you usually study anatomy? <i>(select all that apply)</i>
+  <ul class="opts multi"><li>At home (own room)</li><li>At home (shared space)</li><li>University library</li><li>Study room / café</li><li>Anatomy lab</li><li>Other: ____</li></ul></div>
+<div class="q"><b class="qn">Q7.</b> How easy or difficult is it for you to picture the 3D position of a structure (for example, where the mitral valve sits) from 2D pictures?
+  <ul class="opts"><li>Very easy</li><li>Easy</li><li>Neither easy nor difficult</li><li>Difficult</li><li>Very difficult</li></ul></div>
+
+<h4>Section C — Touch-free interaction</h4>
+<p class="small muted">Shown before Section C: a 20-second silent video of a student rotating a 3D heart with a fist and selecting a part with a pen tip.</p>
+<div class="q"><b class="qn">Q8.</b> Before this survey, had you used any interface you control with hand movements in the air (e.g. VR hand tracking, Kinect, smart-TV gestures)?
+  <ul class="opts"><li>Never</li><li>Once or twice</li><li>A few times</li><li>Regularly</li><li>Not sure</li></ul></div>
+<div class="q"><b class="qn">Q9.</b> How comfortable would you be with your laptop webcam tracking your hands while you study, if no video is recorded or sent anywhere?
+  <ul class="opts"><li>Very uncomfortable</li><li>Uncomfortable</li><li>Neutral</li><li>Comfortable</li><li>Very comfortable</li></ul></div>
+<div class="q"><b class="qn">Q10.</b> How comfortable would you be using hand gestures to control a study tool in a public place such as the library?
+  <ul class="opts"><li>Very uncomfortable</li><li>Uncomfortable</li><li>Neutral</li><li>Comfortable</li><li>Very comfortable</li></ul></div>
+<div class="q"><b class="qn">Q11.</b> To select something on screen without a mouse, which would you prefer?
+  <ul class="opts"><li>Hold the pointer still on it for a moment</li><li>Make a quick pinch with the other hand</li><li>Either, depending on the situation</li><li>No preference</li></ul></div>
+<div class="q"><b class="qn">Q12.</b> How much time would you be willing to spend on a tutorial before using the tool for the first time?
+  <ul class="opts"><li>None, I would skip it</li><li>Up to 2 minutes</li><li>2–5 minutes</li><li>5–10 minutes</li><li>More than 10 minutes</li></ul></div>
+
+<h4>Section D — Content priorities</h4>
+<div class="q"><b class="qn">Q13.</b> Choose the <b>three</b> features that would help your anatomy study the most:
+  <ul class="opts multi"><li>Rotate an organ freely</li><li>Zoom in on details</li><li>Name appears when pointing at a structure</li><li>See inner structures</li><li>Function and clinical notes</li><li>Related structures linked together</li><li>Quizzes</li><li>An AI assistant to ask questions</li></ul></div>
+<div class="q"><b class="qn">Q14.</b> Which organ or region would you most like to study in 3D first?
+  <ul class="opts"><li>Heart</li><li>Brain</li><li>Lungs</li><li>Liver</li><li>Kidney</li><li>Upper-limb muscles</li><li>Other: ____</li></ul></div>
+<div class="q"><b class="qn">Q15.</b> <i>(optional)</i> What would make you stop using a tool like this? ____________________</div>
+</div>
+
+<!-- ============================== 8 RATIONALE + CRITIQUE ============================== -->
+<div class="section">
+<h2>8. Survey rationale and critique</h2>
+<h3>Why these questions are appropriate</h3>
+<table>
+  <thead><tr><th style="width:11%">Questions</th><th style="width:30%">What they measure</th><th>How the answer is used in the design</th></tr></thead>
+  <tr><td>Q1–Q2</td><td>Year group and handedness (PACT: People)</td><td>Segments the results; the share of left-handed students justifies the Pen hand setting and its place in calibration.</td></tr>
+  <tr><td>Q3–Q4</td><td>Current resources and how often a computer is used (People: experience; Activities: frequency)</td><td>Shows whether students already use 3D tools (familiar metaphors to borrow) and how often a laptop-based tool would realistically be used.</td></tr>
+  <tr><td>Q5–Q6</td><td>Session length and location (Activities: temporal; Contexts: physical and social)</td><td>Short, interrupted sessions justify “Continue: last organ” and the pause menu; library use justifies small gestures and no voice.</td></tr>
+  <tr><td>Q7</td><td>The core problem: difficulty of 3D spatial understanding</td><td>Confirms (or challenges) the need for the product at all.</td></tr>
+  <tr><td>Q8</td><td>Prior experience with gesture interfaces</td><td>Sets the expected novice level, and therefore the tutorial depth and the default dwell time.</td></tr>
+  <tr><td>Q9–Q10</td><td>Privacy and social acceptability (Contexts: social)</td><td>Tests the two biggest adoption risks; supports the camera-off preview option, local-only processing and small gestures.</td></tr>
+  <tr><td>Q11–Q12</td><td>Interaction preferences and patience for learning</td><td>Chooses the default select method and caps the tutorial length (6 lessons of under a minute each, with Skip).</td></tr>
+  <tr><td>Q13–Q14</td><td>Feature and content priorities (Technologies: content)</td><td>Orders the content work for v1 and later phases (e.g. whether quizzes or the AI assistant come first).</td></tr>
+  <tr><td>Q15</td><td>Unanticipated problems (open question)</td><td>Catches issues the closed questions do not cover.</td></tr>
+</table>
+<h4>Question-writing choices</h4>
+<ul>
+  <li><b>Specific:</b> each question asks about one thing, with concrete examples (“where the mitral valve sits”, “VR hand tracking, Kinect”).</li>
+  <li><b>Unbiased:</b> wording is neutral (“How easy or difficult…”, “How comfortable…”), and the product is not named or praised in any question.</li>
+  <li><b>Balanced answer choices:</b> 5-point scales are symmetric with a neutral midpoint; frequency and duration choices do not overlap and together cover every case; “Not sure”, “No preference” or “Other” exist where a respondent might not fit.</li>
+  <li><b>Easy to answer:</b> 14 closed questions plus one optional open question, about 5 minutes.</li>
+</ul>
+
+<h3>Critique: drafts we rejected</h3>
+<p>Our first draft contained several classic problems. The table shows the faulty version, the problem and the revised question used above.</p>
+<table>
+  <thead><tr><th style="width:32%">Draft question</th><th style="width:26%">Problem</th><th>Revision</th></tr></thead>
+  <tr><td>“Don’t you agree that 3D models make anatomy easier to learn?”</td><td><b>Leading</b>: presupposes the answer and invites agreement.</td><td>Q7 asks how easy or difficult 2D-to-3D is, without suggesting a solution.</td></tr>
+  <tr><td>“How often do you use 3D apps and gesture controls?”</td><td><b>Double-barrelled</b>: two different behaviours in one question.</td><td>Split into Q3 (3D apps) and Q8 (gesture interfaces).</td></tr>
+  <tr><td>“How useful would AnatoMotion be? (Useful / Very useful / Extremely useful)”</td><td><b>Unbalanced scale</b>: no negative or neutral option; names our own product.</td><td>Replaced by symmetric comfort scales (Q9–Q10) and a forced top-3 choice (Q13).</td></tr>
+  <tr><td>“Rate the importance of each feature from 1 to 5” (8 features)</td><td><b>Ceiling effect / acquiescence</b>: people rate everything “important”, so the ranking tells us nothing.</td><td>Q13 asks for exactly three features, which forces trade-offs.</td></tr>
+  <tr><td>“Would you accept dwell-based selection with a 0.8 s threshold?”</td><td><b>Jargon</b>: “dwell” and “threshold” are unfamiliar terms.</td><td>Q11 describes the action in plain words.</td></tr>
+  <tr><td>“How many hours did you study anatomy last month?”</td><td><b>Recall burden</b>: nobody can estimate this accurately.</td><td>Q4 and Q5 ask about a typical week and session, in ranges.</td></tr>
+</table>
+
+<h3>Remaining limitations of the final survey</h3>
+<table>
+  <thead><tr><th style="width:24%">Issue</th><th>Why it matters</th><th style="width:32%">Mitigation</th></tr></thead>
+  <tr><td>Hypothetical bias</td><td>Q9–Q12 ask about a system respondents have never used; stated attitudes toward new interaction styles often differ from actual behaviour.</td><td>Show a short demo video before Section C; treat these answers as indicative only; measure real use in Phase III with the prototype.</td></tr>
+  <tr><td>Sampling and self-selection bias</td><td>Shared through our own networks (classmates, year groups), so respondents are likely to be friends and more tech-interested students.</td><td>Distribute through the student channels of several year groups; report the sample size and composition; avoid generalising from small groups.</td></tr>
+  <tr><td>Social desirability / courtesy bias</td><td>Classmates may answer positively to support a student project.</td><td>Anonymous form; the product is not named; neutral wording; negative and neutral options always available.</td></tr>
+  <tr><td>Small sample</td><td>A course project will likely collect 30–60 responses: enough for descriptive statistics, not for strong inferences.</td><td>Report percentages with counts; no significance claims from the survey alone.</td></tr>
+  <tr><td>Self-report accuracy</td><td>Frequency and duration answers (Q4–Q5) are estimates.</td><td>Ranges instead of exact numbers; compare with the session logs collected in Phase III.</td></tr>
+  <tr><td>Language</td><td>Medical students study in English, but nuance in comfort and privacy questions may be lost for some respondents.</td><td>Arabic translation under each question; pilot the form with 3–5 students and fix unclear wording.</td></tr>
+  <tr><td>Privacy sensitivity</td><td>Asking about camera tracking may itself raise anxiety, and the open question could collect identifying details.</td><td>Explain local processing in Q9; collect no names or IDs; remind respondents not to include personal details in Q15.</td></tr>
+  <tr><td>Order effects</td><td>Seeing the demo video and the feature list could colour the comfort answers.</td><td>Current-practice questions (Section B) come before the demo; the feature choice (Q13) comes after the attitude questions.</td></tr>
+</table>
+</div>
+
+<!-- ============================== 9 NEXT ============================== -->
+<div class="section">
+<h2>9. Next phases</h2>
+<ul>
+  <li><b>Phase II:</b> train the YOLO pen detector on our own photos of the chosen pen (300–600 labelled frames); add the AI assistant as an “Ask AI” tab in the info panel (the slot already exists in the design).</li>
+  <li><b>Phase III:</b> usability test with medical students. Each participant performs the same tasks (find the heart, identify the mitral valve, read its clinical notes, compare it with the aortic valve) in both techniques, <b>Hand only</b> and <b>Pen + Hand</b>, in counterbalanced order. Measures: task time, errors and cancels, selections by method and tracking loss (from the automatic session logs), plus SUS (usability) and engagement/satisfaction questionnaires.</li>
+  <li><b>Phase IV:</b> analysis and comparison of the two techniques, and design revisions based on the results.</li>
+</ul>
+<p>The current working prototype already implements the screens in this document, so Phase III can start with real users as soon as the survey results are in.</p>
+<figure><img src="img/app-organs.png" alt="Prototype screenshots"><figcaption>Figure 9.1 — The working prototype at 1366×768, with all six organs in the viewer (3D models: Human Reference Atlas, CC BY 4.0; the arm is a placeholder model).</figcaption></figure>
+
+<h2 style="margin-top:6mm">References</h2>
+<ul class="small">
+  <li>Course lectures: Lec 2 “The Multi-Modal Transition”; Lec 3 “User Research Framework, PACT analysis”; Lec 4 “Physical Laws in HCI”; Lec 5 “Norman’s 7 Fundamental Principles of Design”; Lab 2 “Usability Rules”. HCI, Fall 2026.</li>
+  <li>Benyon, D. (2019). <i>Designing User Experience</i> (4th ed.). Pearson — PACT framework.</li>
+  <li>Goodman, E., Kuniavsky, M., &amp; Moed, A. (2024). <i>Observing the User Experience</i> (3rd ed.). Morgan Kaufmann.</li>
+  <li>Norman, D. (2013). <i>The Design of Everyday Things</i> (revised ed.). Basic Books.</li>
+  <li>Fitts, P. M. (1954). The information capacity of the human motor system in controlling the amplitude of movement. <i>Journal of Experimental Psychology</i>, 47(6).</li>
+  <li>Guiard, Y. (1987). Asymmetric division of labor in human skilled bimanual action: the kinematic chain as a model. <i>Journal of Motor Behavior</i>, 19(4).</li>
+  <li>Sweller, J. (1988). Cognitive load during problem solving. <i>Cognitive Science</i>, 12(2).</li>
+  <li>Casiez, G., Roussel, N., &amp; Vogel, D. (2012). 1€ filter: a simple speed-based low-pass filter for noisy input in interactive systems. <i>CHI ’12</i>.</li>
+  <li>Lugaresi, C. et al. (2019). MediaPipe: a framework for building perception pipelines. arXiv:1906.08172.</li>
+  <li>Börner, K. et al. (2021). Anatomical structures, cell types and biomarkers of the Human Reference Atlas. <i>Nature Cell Biology</i>, 23 — 3D reference organs, CC BY 4.0.</li>
+</ul>
+</div>
+</body>
+</html>
