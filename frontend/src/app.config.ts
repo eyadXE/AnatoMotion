@@ -12,12 +12,14 @@ export const DEV_INPUT = import.meta.env.VITE_DEV_INPUT === '1';
 /** Reconnect backoff for the vision WebSocket, in ms. */
 export const WS_BACKOFF = { initialMs: 500, maxMs: 8000 } as const;
 
-/** About screen (S8). Fill in the real team before submission (SPEC §14 open question 1). */
+/** About screen (S8). */
 export const TEAM: { name: string; id: string; role?: string }[] = [
-  { name: 'Team member 1', id: 'ID 0000', role: 'Team leader' },
-  { name: 'Team member 2', id: 'ID 0000' },
-  { name: 'Team member 3', id: 'ID 0000' },
-  { name: 'Team member 4', id: 'ID 0000' },
+  { name: 'Eyad Magdy Kamal', id: '245479', role: 'Team leader' },
+  { name: 'Mohamed Salah', id: '247151' },
+  { name: 'Fahd Ehab', id: '245121' },
+  { name: 'Zeyad Saeed', id: '248399' },
+  { name: 'Amr Khaled', id: '248201' },
+  { name: 'Badr Mohamed', id: '249223' },
 ];
 
 export const COURSE = 'Human-Computer Interaction, Fall 2026';
