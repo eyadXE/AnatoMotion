@@ -21,7 +21,12 @@ frontend/dist/
 # Course material (kept locally, not part of the app)
 *.pdf
 *.pptx
+*.docx
+Phase_2/
 Deliverables_on_elearning.save
+
+# Accounts, profiles and captured avatars (personal data, per-machine)
+backend/data/
 
 # Per-machine calibration
 backend/config/calibration.json
