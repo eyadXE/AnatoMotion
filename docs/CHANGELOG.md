@@ -97,3 +97,29 @@ camera service…" and reconnects on its own when the backend comes back.
   `DwellCursor` (idle state).
 - `scripts/dev.sh` (starts and stops both sides) and `scripts/setup_ubuntu.sh`.
 - Tests: backend 9 (pytest), frontend 8 (Vitest), all green.
+
+## Phase IV item 1: accounts, roles, assignments and quizzes (2026-12-17)
+
+**Demo:** `scripts/dev.sh --dev`, open http://127.0.0.1:5173. Sign in as `hani` / `teach123` → the
+teacher console opens. *Students* → add, rename, remove a student. *Assignments* → organ Heart →
+tick *mitral valve* + *aortic valve* → the quiz preview writes itself → *Assign to class*.
+*Class progress* → scores, time taken, who handed in. Sign out, sign in as `nour` / `study123` →
+the assignment is the first thing on her start menu, "due tomorrow", and the camera has now opened.
+Press any key → "The keyboard is off here."
+
+- **Two stages:** desk (sign in / sign up / console — keyboard, camera closed) and study (pen and
+  gestures, camera open). `POST /api/session/{start,stop}` opens and releases the device;
+  `Camera` and `LivePipeline` are now restartable.
+- **Backend `accounts/`:** users with scrypt-hashed passwords and lockout, per-user profiles,
+  assignments with pointing-answerable quizzes and submissions, in-memory bearer tokens, and demo
+  seeding (1 teacher + 5 students + a ready assignment).
+- **`/api/*`:** auth, user CRUD, profiles, assignments, submissions, class view — role-gated
+  server-side, local origins only, CORS and preflight handled.
+- **Frontend:** `core/{api,auth,session,profileSync,quiz,teaching}.ts`; sign-in, sign-up and the
+  three-tab teacher console; identity chip in the top bar; Home now depends on role and due date.
+- **Docs:** `docs/CODE_GUIDE.md` (how to read the codebase) and
+  `docs/requirements/01-crud-accounts.md` (what the item does, how it works, the algorithms, how to
+  test and demo it).
+- Tests: backend 130, frontend 52 unit + 7 Playwright e2e, all green. The e2e suite walks the whole
+  teacher → student loop and checks that a student is refused the console with a 403 even when the
+  API is called directly.

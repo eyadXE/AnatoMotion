@@ -155,3 +155,57 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 52. **Settings and app state persist in `localStorage`** (settings, calibrated, tutorial done,
     last organ). Interaction logs never use it.
 53. **Library filter chips** are implemented but hidden while there are ≤ 6 organs (§3.3).
+
+## Phase IV — item 1: accounts, roles and CRUD (2026-12-17)
+
+54. **Two input stages, instead of an on-screen keyboard.** SPEC §1.3 forbids keyboard, mouse and
+    touch as the primary input, but accounts need typed names and passwords. The rule: **the
+    keyboard belongs to the desk stage** (sign in, sign up, teacher console) **and the camera to the
+    study stage** (everything a student does with the anatomy). The camera does not open until a
+    study session starts, and is released on sign-out, so the §4 gesture vocabulary stays exactly as
+    Phase I was graded. An earlier draft built a dwell-operated on-screen keyboard and PIN pad; it
+    was dropped as needless complexity once the stage rule made it unnecessary.
+55. **Roles are `student` and `teacher`; there is no admin.** A teacher manages *students* only and
+    can never edit or remove another teacher. That one restriction removes the "who deletes the last
+    admin?" edge case entirely. `UserStore._may_manage` is the single predicate every rule derives
+    from.
+56. **A teacher access code (`accounts.teacher_code`) gates the teacher role at sign-up.** Without
+    it, any student could grant themselves the class roster, and with no admin role nobody could
+    take it back.
+57. **Passwords are scrypt-hashed with a per-user 16-byte salt** (`hashlib`, no new dependency),
+    verified with `hmac.compare_digest`. scrypt is memory-hard (16 MiB per guess at
+    `n=2**14, r=8`), so a copied `users.json` is not a password list. Because that deliberately
+    takes 60–100 ms, **every store call runs in `asyncio.to_thread`** — on the event loop it would
+    stall the 30 Hz frame broadcast.
+58. **An unknown username and a wrong password return the identical error**, so the sign-in form
+    cannot be used to enumerate accounts. Five failures lock an account for 60 s, counted on the
+    user record so a restart does not reset it.
+59. **JSON files, not a database** (the brief allows it). Writes are atomic (`tmp` file + `fsync` +
+    `os.replace`) under a per-path lock registry, so a crash mid-write leaves the previous file
+    intact rather than a truncated one.
+60. **`UserStore.public()` is the only shape allowed to reach a browser**, and a test asserts its
+    exact key set — so a field added later cannot leak a hash by accident. Students also receive a
+    *trimmed* assignment: never the list of other students, never anyone else's submission.
+61. **Profiles are per user and server-side** (`data/profiles/<id>.json`): settings, calibration box,
+    progress and notebook. Calibration in particular is inherently personal — the interaction box
+    depends on arm reach — so the old single `config/calibration.json` was a bug for shared laptops.
+    `localStorage` remains a cache; the profile is authoritative on sign-in.
+62. **`Camera` and `LivePipeline` build their threads in `start()`, not `__init__`.** A Python
+    `Thread` cannot be restarted, and the camera is now opened and released once per study session.
+    `stop()` keeps the MediaPipe hand model alive (landmarkers cannot be reopened); the new
+    `close()` disposes of it at process exit.
+63. **The service starts with the camera deferred** (`VisionServer(defer_source=True)`) and waits for
+    `POST /api/session/start`. Running the backend alone therefore reports `camera: missing` until a
+    session begins — intended, not a fault.
+64. **Quizzes are generated, not authored.** `buildQuiz` turns each ticked part into a "point at it"
+    question plus a description-matching question, shuffled with a *mulberry32* PRNG seeded from the
+    organ id and the sorted part ids. Same inputs → identical quiz everywhere, which the Phase IV
+    experiments require. Only two question types exist, both answerable by pointing, so no keyboard
+    is ever needed in the study stage.
+65. **The study stage swallows key presses and shows a toast saying so.** "The keyboard is not an
+    input here" should be demonstrable, not merely true. The dev mouse simulator is also
+    *disconnected* in the desk stage — it listens for key presses globally, so leaving it connected
+    would turn typing a username into gestures.
+66. **Home's four items now depend on who signed in:** a student with work due sees that assignment
+    first (and "Continue: last organ" drops away), a teacher sees the route back to the console.
+    Hick's law still holds at four items for either role.

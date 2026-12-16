@@ -1,9 +1,20 @@
 # AnatoMotion
 
-Desktop study tool for medical students: explore 3D organs with a **pen** (pointer, tracked by the
-camera) and **hand gestures** (MediaPipe), with no keyboard, mouse or touch. The design is in
-[`SPEC.md`](SPEC.md); implementation choices in [`docs/DECISIONS.md`](docs/DECISIONS.md); progress
-in [`docs/CHANGELOG.md`](docs/CHANGELOG.md); gesture reference in [`docs/GESTURES.md`](docs/GESTURES.md).
+Desktop study tool for medical students and their teachers: explore 3D organs with a **pen**
+(pointer, tracked by the camera) and **hand gestures** (MediaPipe), with no keyboard, mouse or
+touch while studying.
+
+**New to the code? Read [`docs/CODE_GUIDE.md`](docs/CODE_GUIDE.md) first** — it explains the whole
+system in a page and gives a reading order through the files.
+
+| | |
+|---|---|
+| [`docs/CODE_GUIDE.md`](docs/CODE_GUIDE.md) | how the code is organised and how to read it |
+| [`docs/requirements/`](docs/requirements/) | one document per Phase IV grading item: what it does, how it works, the algorithm |
+| [`SPEC.md`](SPEC.md) | the full design spec (source of truth for behaviour) |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | every choice that deviates from the spec, and why |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | what shipped in each milestone |
+| [`docs/GESTURES.md`](docs/GESTURES.md) | the gesture vocabulary, one page |
 
 ## Quick start (Ubuntu 22.04 / 24.04)
 
@@ -18,8 +29,45 @@ scripts/dev.sh            # every time: vision service (:8765) + app (:5173)
 Open **http://127.0.0.1:5173** in Chrome or Firefox, full screen (F11), sitting 50–80 cm from the
 screen. Ctrl+C in the terminal stops everything.
 
-**First run:** camera check → calibration (3 steps) → tutorial (6 lessons) → start menu. Later
-runs go straight to the start menu. Settings → Recalibrate repeats calibration.
+**Sign in first.** The app ships with demo accounts:
+
+| Role | Username | Password |
+|---|---|---|
+| Teacher | `hani` | `teach123` |
+| Students | `nour` `omar` `salma` `karim` `laila` | `study123` |
+
+New teacher sign-ups need the access code `TEACH-2026` (`accounts.teacher_code` in
+`backend/config/default.yaml`). Delete `backend/data/` to reset all accounts.
+
+**First run for a user:** camera check → calibration (3 steps) → tutorial (6 lessons) → start menu.
+Later runs go straight to the start menu. Calibration and settings are stored **per account**, so
+two people sharing a laptop each get their own. Settings → Recalibrate repeats calibration.
+
+## Two stages
+
+| Stage | Screens | Input | Camera |
+|---|---|---|---|
+| **Desk** | sign in, sign up, teacher console | keyboard + mouse | **closed** |
+| **Study** | everything a student does with the anatomy | pen + hand gestures only | **open** |
+
+Identifying yourself is setup, not study, so it uses the keyboard; the camera does not open until a
+study session begins, and is released when you sign out. Press a key during a study session and the
+app tells you the keyboard is off. See
+[`docs/requirements/01-crud-accounts.md`](docs/requirements/01-crud-accounts.md).
+
+## Teacher console
+
+A teacher signs in to a console instead of the start menu:
+
+- **Students** — add, rename, reset a password, unlock, remove (full CRUD; a teacher can never edit
+  another teacher).
+- **Assignments** — pick an organ, tick the structures to study, and the quiz writes itself; set a
+  due date and assign it to the class.
+- **Class progress** — who opened what, who handed the quiz in, scores and time taken.
+
+*Start lecture* leaves the console for the study stage, where the organ fills the screen.
+
+A student signing in sees their soonest-due assignment as the first action on the start menu.
 
 ## How to use it
 
