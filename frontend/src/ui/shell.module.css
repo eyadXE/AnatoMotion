@@ -154,3 +154,22 @@
 .dialog h2 { font-size: var(--fs-h2); }
 .dialogNote { color: var(--text-muted); font-size: var(--fs-caption); }
 .dialogRow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-2); }
+
+/* Signed-in identity, top bar (item 1) */
+.userChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  border: var(--bw) solid var(--border);
+  background: var(--surface);
+  white-space: nowrap;
+}
+.userDot {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 13px; font-weight: 800; color: #0B1220;
+}
+.userName { font-size: var(--fs-caption); font-weight: 600; color: var(--text); }
+.userName b { color: var(--accent); font-weight: 700; }

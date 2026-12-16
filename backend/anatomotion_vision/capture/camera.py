@@ -47,18 +47,37 @@ class Camera:
         self._seq = 0
         self._connected = False
         self._stop = threading.Event()
-        self._thread = threading.Thread(target=self._run, name="camera", daemon=True)
+        # Created in start(), cleared in stop(): a Thread cannot be restarted, and
+        # the camera is opened and released each time a study session begins and
+        # ends (the device LED must be off while nobody is studying).
+        self._thread: threading.Thread | None = None
 
     @property
     def connected(self) -> bool:
         return self._connected
 
+    @property
+    def running(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
     def start(self) -> None:
+        """Open the device and begin capturing. Safe to call when already running."""
+        if self.running:
+            return
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="camera", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
+        """Release the device. Safe to call twice; `start()` works again after."""
+        thread, self._thread = self._thread, None
         self._stop.set()
-        self._thread.join(timeout=2.0)
+        if thread is not None:
+            thread.join(timeout=2.0)
+        self._connected = False
+        with self._cond:
+            self._frame = None  # never serve a stale frame after a restart
+            self._cond.notify_all()
 
     def latest(self) -> Frame | None:
         with self._lock:

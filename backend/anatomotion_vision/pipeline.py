@@ -71,20 +71,47 @@ class LivePipeline:
         self._last_error_log = 0.0
         self._listener: Callable[[], None] | None = None
         self._stop = threading.Event()
-        self._thread = threading.Thread(target=self._run, name="pipeline", daemon=True)
+        self._thread: threading.Thread | None = None
 
     # ---- FrameSource ------------------------------------------------------
 
+    @property
+    def running(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
     def start(self) -> None:
+        """Open the camera and start processing. Idempotent.
+
+        Called when a study session begins (`POST /api/session/start`), so the
+        camera is only ever open while somebody is actually studying.
+        """
+        if self.running:
+            return
+        self._stop = threading.Event()
         self.camera.start()
+        self._thread = threading.Thread(target=self._run, name="pipeline", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
+        """Release the camera and stop processing. `start()` works again after.
+
+        The hand model is *not* closed here: MediaPipe landmarkers cannot be
+        reopened, and keeping one idle costs only memory. `close()` disposes of
+        it when the process shuts down.
+        """
+        thread, self._thread = self._thread, None
         self._stop.set()
-        self._thread.join(timeout=2.0)
+        if thread is not None:
+            thread.join(timeout=2.0)
         self.camera.stop()
+        self._publish_lost(time.monotonic())
+
+    def close(self) -> None:
+        """Shut down for good (process exit)."""
+        self.stop()
         if self.tracker:
             self.tracker.close()
+            self.tracker = None
 
     def take_frame(self) -> FrameState:
         with self._lock:

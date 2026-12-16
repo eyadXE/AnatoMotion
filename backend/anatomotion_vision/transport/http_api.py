@@ -29,6 +29,7 @@ from aiohttp import web
 from ..accounts import AccountError, ProfileStore, SessionStore, UserStore
 from ..accounts.assignments import AssignmentStore
 from ..accounts.store import User
+from ..interpretation.frame_source import FrameSource
 from .origins import origin_allowed
 
 log = logging.getLogger(__name__)
@@ -102,11 +103,14 @@ class AccountsApi:
         profiles: ProfileStore,
         assignments: AssignmentStore,
         sessions: SessionStore,
+        source: FrameSource | None = None,
     ) -> None:
         self.users = users
         self.profiles = profiles
         self.assignments = assignments
         self.sessions = sessions
+        # The camera pipeline, so a study session can open and release the device.
+        self.source = source
 
     # ---- wiring -----------------------------------------------------------
 
@@ -128,6 +132,8 @@ class AccountsApi:
         r.add_delete("/api/assignments/{id}", self.delete_assignment)
         r.add_post("/api/assignments/{id}/submit", self.submit_assignment)
         r.add_get("/api/class", self.class_view)
+        r.add_post("/api/session/start", self.session_start)
+        r.add_post("/api/session/stop", self.session_stop)
         # One catch-all so a stray preflight on an unknown /api path still answers.
         r.add_route("OPTIONS", "/api/{tail:.*}", self.preflight)
 
@@ -322,6 +328,29 @@ class AccountsApi:
         body = await self._body(request)
         submission = await asyncio.to_thread(self.assignments.submit, actor, request.match_info["id"], body)
         return self._ok(request, submission=submission)
+
+    # ---- study session (camera on / off) -------------------------------------------------
+
+    @api_route
+    async def session_start(self, request: web.Request) -> web.Response:
+        """Open the camera: the signed-in user is entering the study stage.
+
+        The camera is deliberately closed during sign-in, sign-up and the
+        teacher console (the "desk stage"), so the device LED is only on while
+        somebody is actually studying.
+        """
+        await self._actor(request)
+        if self.source is not None:
+            await asyncio.to_thread(self.source.start)
+        return self._ok(request, camera="starting")
+
+    @api_route
+    async def session_stop(self, request: web.Request) -> web.Response:
+        """Release the camera: back to the desk stage, or signing out."""
+        await self._actor(request)
+        if self.source is not None:
+            await asyncio.to_thread(self.source.stop)
+        return self._ok(request, camera="stopped")
 
     # ---- class view ----------------------------------------------------------------------
 

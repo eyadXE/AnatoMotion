@@ -276,3 +276,53 @@ async def test_invalid_quiz_is_rejected_with_a_reason(client, teacher):
     )
     assert resp.status == 400
     assert "partId" in (await resp.json())["error"]["message"]
+
+
+# ---- study session: the camera opens only while somebody studies -------------------
+
+
+class SpySource(IdleFrameSource):
+    """Records start/stop so the test can see the camera being opened and released."""
+
+    def __init__(self):
+        super().__init__()
+        self.calls: list[str] = []
+
+    def start(self):
+        self.calls.append("start")
+
+    def stop(self):
+        self.calls.append("stop")
+
+
+@pytest.fixture
+async def session_client(aiohttp_client, tmp_path):
+    source = SpySource()
+    api = AccountsApi(
+        UserStore(tmp_path / "users.json", teacher_code="TEACH-2026"),
+        ProfileStore(tmp_path / "profiles"),
+        AssignmentStore(tmp_path / "assignments.json"),
+        SessionStore(ttl_s=3600),
+        source,
+    )
+    server = VisionServer(load_config(), source, None, api, defer_source=True)
+    return await aiohttp_client(server.build_app()), source
+
+
+async def test_camera_stays_closed_until_a_session_starts(session_client):
+    client, source = session_client
+    assert source.calls == []  # nothing opened while the sign-in screen is up
+
+    _, body = await signup(client, "nour", "Nour Adel", "study123")
+    token = body["token"]
+
+    assert (await client.post("/api/session/start", headers=auth(token))).status == 200
+    assert source.calls == ["start"]
+    assert (await client.post("/api/session/stop", headers=auth(token))).status == 200
+    assert source.calls == ["start", "stop"]
+
+
+async def test_a_stranger_cannot_switch_the_camera_on(session_client):
+    client, source = session_client
+    assert (await client.post("/api/session/start", headers=LOCAL)).status == 401
+    assert source.calls == []

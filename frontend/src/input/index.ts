@@ -12,6 +12,7 @@ export const vision = new WsVisionAdapter();
 const adapters: InputAdapter[] = DEV_INPUT ? [vision, new DevMouseAdapter()] : [vision];
 
 let started = false;
+let stopped = false;
 let screen = 'boot';
 
 export function setScreen(name: string): void {
@@ -36,6 +37,7 @@ function sendContext(force = false): void {
 export function startInput(): void {
   if (started) return;
   started = true;
+  stopped = false;
   onInput((e) => {
     if (e.kind === 'pointer') interaction.pointer(e.x * window.innerWidth, e.y * window.innerHeight);
     else if (e.kind === 'pointerLost') interaction.pointerLost();
@@ -50,10 +52,27 @@ export function startInput(): void {
   vision.onOpen(() => sendContext(true)); // new connection: the backend has no context yet
   for (const a of adapters) a.connect();
   const loop = () => {
+    if (stopped) return;
     interaction.tick();
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+}
+
+/**
+ * Disconnect every input adapter: used when the app leaves the study stage for
+ * the desk stage (sign in, sign up, teacher console).
+ *
+ * This is what actually "switches the keyboard back on": the dev mouse
+ * simulator listens for key presses and wheel events globally, so leaving it
+ * connected would make typing a username fire gestures.
+ */
+export function stopInput(): void {
+  if (!started) return;
+  started = false;
+  stopped = true;
+  for (const a of adapters) a.disconnect();
+  interaction.pointerLost();
 }
 
 export function onInput(cb: (e: InputEvent) => void): () => void {

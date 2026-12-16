@@ -15,6 +15,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Desk stage (sign in, sign up, teacher console): a keyboard interface, so the
+   real mouse cursor, text selection and scrolling all come back. The study
+   stage keeps them off, where the pen is the only pointer. */
+:root[data-stage="desk"] body {
+  cursor: auto;
+  user-select: text;
+  overflow: auto;
+}
+:root[data-stage="desk"] input,
+:root[data-stage="desk"] textarea { user-select: text; }
+
 h1, h2, h3, p { margin: 0; }
 
 .overline {

@@ -1,0 +1,4 @@
+# Config for the Playwright end-to-end run: same app, separate account data, so
+# a test that adds or removes a student never touches a real session's files.
+accounts:
+  dir: data/e2e

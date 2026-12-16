@@ -7,4 +7,8 @@
 .corner { position: absolute; bottom: var(--space-3); }
 .about { left: var(--space-3); width: 300px; min-height: 96px; }
 .exit { right: var(--space-3); width: 220px; min-height: 96px; }
+.signout { right: calc(var(--space-3) + 240px); width: 240px; min-height: 96px; }
+/* the assigned-work button carries two lines, so it needs a little more height */
+.assignment { min-height: calc(var(--btn-h) + 16px); }
+.assignment small { display: block; font-size: var(--fs-caption); font-weight: 500; opacity: 0.85; }
 @media (max-height: 820px) { .menu { gap: 12px; } .logo { display: none; } }

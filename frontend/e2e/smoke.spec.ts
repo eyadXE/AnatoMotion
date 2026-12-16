@@ -1,27 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { startSignedIn, tap } from './helpers';
 
-/** Moves the simulated pen onto an element and pinch-taps it (left click = pinch-tap in dev mode). */
-async function tap(page: Page, text: string | RegExp) {
-  const el = page.getByRole('button', { name: text }).first();
-  await expect(el).toBeVisible();
-  const box = (await el.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
-  await page.waitForTimeout(100);
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-}
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem('anatomotion.state', JSON.stringify({ calibrated: true, tutorialDone: true, lastOrgan: null })),
-  );
-});
-
-test('Home → Library → Viewer → select part → Back', async ({ page }) => {
+// Every study-stage test begins signed in as a student who has already
+// calibrated: the camera and the gestures are what these tests are about.
+test('Home → Library → Viewer → select part → Back', async ({ page, request }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 10_000 });
+  await startSignedIn(page, request, 'nour', 'study123');
 
   await tap(page, 'Start studying');
   await expect(page.getByRole('heading', { name: 'Choose an organ' })).toBeVisible();
@@ -56,9 +42,8 @@ test('Home → Library → Viewer → select part → Back', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('Open palm opens the pause menu; Exit asks for confirmation', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 10_000 });
+test('Open palm opens the pause menu; Exit asks for confirmation', async ({ page, request }) => {
+  await startSignedIn(page, request, 'omar', 'study123');
   await page.keyboard.press('m'); // palm hold
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   await tap(page, 'Resume');

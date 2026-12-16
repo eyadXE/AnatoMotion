@@ -35,11 +35,15 @@ class VisionServer:
         source: FrameSource,
         session_log: SessionLog | None = None,
         accounts: AccountsApi | None = None,
+        defer_source: bool = False,
     ) -> None:
         self.config = config
         self.source = source
         self.session_log = session_log
         self.accounts = accounts
+        # True in the real app: the camera waits for POST /api/session/start
+        # instead of opening when the service boots (see http_api.session_start).
+        self.defer_source = defer_source
         self.frame_hz: float = config["protocol"]["frame_hz"]
         self.preview_fps: float = config.get("preview", {}).get("fps", 10)
         self.clients: set[web.WebSocketResponse] = set()
@@ -69,7 +73,10 @@ class VisionServer:
         loop = asyncio.get_running_loop()
         wake = self._wake = asyncio.Event()
         self.source.set_listener(lambda: loop.call_soon_threadsafe(wake.set))
-        self.source.start()
+        if self.defer_source:
+            log.info("camera deferred: waiting for a study session to start")
+        else:
+            self.source.start()
         self._broadcaster = asyncio.create_task(self._broadcast())
 
     async def _on_shutdown(self, _app: web.Application) -> None:
@@ -79,7 +86,9 @@ class VisionServer:
             await ws.close(message=b"server shutdown")
 
     async def _on_cleanup(self, _app: web.Application) -> None:
-        await asyncio.to_thread(self.source.stop)
+        # LivePipeline.close() also disposes of the hand model; plain sources only stop.
+        dispose = getattr(self.source, "close", None) or self.source.stop
+        await asyncio.to_thread(dispose)
 
     # ---- HTTP -------------------------------------------------------------
 

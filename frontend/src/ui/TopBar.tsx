@@ -4,6 +4,7 @@ import { usePointerSource, useServiceState } from '../input';
 import { GestureButton } from './GestureButton';
 import s from './shell.module.css';
 import { TrackingChip } from './TrackingChip';
+import { UserChip } from './UserChip';
 
 export function TopBar({ crumbs, back }: { crumbs: string[]; back: boolean }) {
   const goBack = useApp((st) => st.back);
@@ -31,6 +32,7 @@ export function TopBar({ crumbs, back }: { crumbs: string[]; back: boolean }) {
       </nav>
       <div className={s.status}>
         <div className={s.chips}>
+          <UserChip />
           <TrackingChip
             label="PEN"
             state={penState}

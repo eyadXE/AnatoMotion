@@ -20,7 +20,7 @@ from .transport.ws_server import VisionServer
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 
-def build_accounts(config: dict, root: Path) -> AccountsApi:
+def build_accounts(config: dict, root: Path, source: FrameSource) -> AccountsApi:
     """Wire the JSON-backed account stores and seed the demo data once."""
     cfg = config.get("accounts", {})
     data_dir = root / cfg.get("dir", "data")
@@ -35,7 +35,7 @@ def build_accounts(config: dict, root: Path) -> AccountsApi:
     assignments = AssignmentStore(data_dir / "assignments.json")
     if cfg.get("seed_demo", True):
         seed_demo_data(users, profiles, assignments)
-    return AccountsApi(users, profiles, assignments, SessionStore(cfg.get("token_ttl_s", 12 * 3600)))
+    return AccountsApi(users, profiles, assignments, SessionStore(cfg.get("token_ttl_s", 12 * 3600)), source)
 
 
 def cli() -> None:
@@ -62,7 +62,8 @@ def cli() -> None:
         config,
         source,
         SessionLog(BACKEND_ROOT / config.get("logging", {}).get("dir", "logs")),
-        build_accounts(config, BACKEND_ROOT),
+        build_accounts(config, BACKEND_ROOT, source),
+        defer_source=True,
     )
     host, port = config["server"]["host"], config["server"]["port"]
     # Access log only with --dev: /health is polled every 2 s.

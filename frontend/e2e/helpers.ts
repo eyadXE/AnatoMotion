@@ -1,0 +1,52 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+
+export const API = 'http://127.0.0.1:8765/api';
+export const LOCAL = { Origin: 'http://127.0.0.1:5175' };
+
+/** Moves the simulated pen onto an element and pinch-taps it (left click = pinch-tap in dev mode). */
+export async function tap(page: Page, text: string | RegExp) {
+  const el = page.getByRole('button', { name: text }).first();
+  await expect(el).toBeVisible();
+  const box = (await el.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  await page.waitForTimeout(100);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+export interface Signed {
+  token: string;
+  user: { id: string; name: string; role: string };
+}
+
+/** Sign in through the API (not the UI), for tests that are about the study stage. */
+export async function apiLogin(request: APIRequestContext, username: string, password: string): Promise<Signed> {
+  const res = await request.post(`${API}/auth/login`, { data: { username, password }, headers: LOCAL });
+  expect(res.ok(), `login as ${username} failed: ${await res.text()}`).toBeTruthy();
+  const body = await res.json();
+  return { token: body.token, user: body.user };
+}
+
+/**
+ * Put the app straight into the study stage as `username`, with calibration and
+ * the tutorial already done - the state a returning student is in.
+ */
+export async function startSignedIn(page: Page, request: APIRequestContext, username: string, password: string) {
+  const { token, user } = await apiLogin(request, username, password);
+  await request.put(`${API}/users/${user.id}/profile`, {
+    headers: { ...LOCAL, Authorization: `Bearer ${token}` },
+    data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true, lastOrgan: null } },
+  });
+  await page.addInitScript((t) => localStorage.setItem('anatomotion.token', JSON.stringify(t)), token);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
+  return { token, user };
+}
+
+/** Sign in through the real form, the way a person does. */
+export async function uiLogin(page: Page, username: string, password: string) {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+}
