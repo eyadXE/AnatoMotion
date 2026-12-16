@@ -64,6 +64,15 @@ def calibration_message(step: str, status: str, detail: str = "", **extra: Any) 
     return {"v": PROTOCOL_VERSION, "type": "calibration", "step": step, "status": status, "detail": detail, **extra}
 
 
+def awareness_message(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Context snapshot (Phase IV item 2).
+
+    Named `awareness`, not `context`: `context` is already the *client to
+    server* message carrying the active screen and its gesture bindings.
+    """
+    return {"v": PROTOCOL_VERSION, "type": "awareness", "ts": now(), **snapshot}
+
+
 def status_message(status: ServiceStatus) -> dict[str, Any]:
     return {
         "v": PROTOCOL_VERSION,

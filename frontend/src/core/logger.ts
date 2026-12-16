@@ -18,7 +18,10 @@ export type LogEvent =
   | { event: 'zoom'; zoom: number }
   | { event: 'rotate'; yaw: number; pitch: number }
   | { event: 'part_select'; organ: string; part: string | null }
-  | { event: 'error'; kind: string };
+  | { event: 'error'; kind: string }
+  // Phase IV item 2: evidence that the context service ran, and what it did
+  | { event: 'context_change'; signal: string; from: string; to: string }
+  | { event: 'adaptation'; rule: string; because: string };
 
 let buffer: Record<string, unknown>[] = [];
 

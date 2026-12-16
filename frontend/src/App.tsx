@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from './core/auth';
-import { startProfileSync } from './core/profileSync';
+import { useContext, useEffects } from './core/context';
+import { startProfileSync, withoutSync } from './core/profileSync';
 import { routeComponent } from './core/registry';
 import { DWELL_MS } from './core/settings';
 import { startStudySession, stopStudySession } from './core/session';
 import { currentRoute, isDeskRoute, useApp } from './core/store';
 import './features';
 import { interaction, startInput, stopInput, vision } from './input';
+import { log } from './core/logger';
+import { AdaptiveBanner } from './ui/AdaptiveBanner';
 import { DwellCursor } from './ui/DwellCursor';
 import { Banners, ConfirmDialog, PalmProgress, PauseOverlay, Toast } from './ui/Overlays';
 import './core/logger';
@@ -25,6 +28,8 @@ export function App() {
   const showToast = useApp((s) => s.showToast);
   const authStatus = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
+  const setPaused = useApp((s) => s.setPaused);
+  const effects = useEffects();
   const desk = isDeskRoute(route.name);
 
   // Resume a stored session once, and start mirroring settings into the profile.
@@ -42,13 +47,14 @@ export function App() {
   useEffect(() => {
     if (authStatus === 'signedOut') {
       handledUser.current = null;
+      useContext.getState().setLectureMode(false);
       if (route.name !== 'signin' && route.name !== 'signup') resetTo({ name: 'signin' });
       return;
     }
     if (authStatus === 'signedIn' && user && handledUser.current !== user.id) {
       handledUser.current = user.id;
       const profile = useAuth.getState().profile;
-      if (profile) hydrateFromProfile(profile);
+      if (profile) withoutSync(() => hydrateFromProfile(profile));
       resetTo(user.role === 'teacher' ? { name: 'console' } : { name: 'boot' });
     }
   }, [authStatus, user, route.name, resetTo, hydrateFromProfile]);
@@ -88,9 +94,43 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, [desk, showToast]);
 
+  /**
+   * Context awareness (item 2), in four wires:
+   *   the service's `awareness` message -> the context store
+   *   who signed in -> the "who" signal
+   *   the Adaptive behaviour setting -> whether optional rules apply
+   *   "stepped away" -> the pause overlay
+   */
+  useEffect(() => {
+    const ctx = useContext.getState();
+    let last: Record<string, string> = {};
+    return vision.onService((service) => {
+      const a = service.awareness;
+      if (!a) return;
+      // Log each signal transition: this is the evidence the service ran.
+      for (const signal of ['lighting', 'tracking', 'presence', 'timeOfDay'] as const) {
+        const to = String(a[signal]);
+        if (last[signal] !== undefined && last[signal] !== to) {
+          log({ event: 'context_change', signal, from: last[signal]!, to });
+        }
+        last = { ...last, [signal]: to };
+      }
+      ctx.applyAwareness(a);
+    });
+  }, []);
+
+  useEffect(() => useContext.getState().setRole(user?.role ?? null), [user]);
+  useEffect(() => useContext.getState().setAdaptive(settings.adaptive), [settings.adaptive]);
+
+  // "You stepped away" pauses the session, so nothing is selected by accident
+  // and any quiz timer stops. Picking the pen back up resumes it.
+  useEffect(() => {
+    if (effects.autoPause && !desk) setPaused(true);
+  }, [effects.autoPause, desk, setPaused]);
+
   // settings apply instantly: dwell time, display attributes, and the vision service
   useEffect(() => {
-    interaction.dwellMs = DWELL_MS[settings.dwell];
+    interaction.dwellMs = DWELL_MS[settings.dwell] * effects.dwellScale;
     const root = document.documentElement;
     root.dataset.text = settings.textSize;
     root.dataset.contrast = settings.highContrast ? 'high' : 'normal';
@@ -104,7 +144,7 @@ export function App() {
     };
     vision.send(msg);
     return vision.onOpen(() => vision.send(msg));
-  }, [settings]);
+  }, [settings, effects.dwellScale]);
 
   if (authStatus === 'loading') {
     return <main className="bootSplash" aria-busy="true" />;
@@ -120,6 +160,7 @@ export function App() {
     <>
       <Screen key={`${route.name}:${route.params?.organ ?? ''}`} />
       <Banners trackingScreen={!NO_TRACKING_BANNER.has(route.name)} />
+      <AdaptiveBanner />
       <PalmProgress />
       <PauseOverlay />
       <ConfirmDialog />

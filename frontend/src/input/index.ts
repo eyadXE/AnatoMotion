@@ -130,6 +130,7 @@ export function useServiceState(): ServiceState {
     status: null,
     tracking: null,
     ndh: null,
+    awareness: null,
   });
   useEffect(() => vision.onService(setState), []);
   return state;

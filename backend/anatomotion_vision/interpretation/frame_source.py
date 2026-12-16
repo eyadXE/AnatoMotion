@@ -69,6 +69,10 @@ class FrameSource(Protocol):
 
     def preview_jpeg(self) -> bytes | None: ...
 
+    def awareness(self) -> dict[str, Any] | None:
+        """Context snapshot for the `awareness` message, or None if not sensed."""
+        ...
+
     def apply_settings(self, settings: dict[str, Any]) -> None: ...
 
     def set_bindings(self, bindings: list[str] | None) -> None: ...
@@ -101,6 +105,9 @@ class IdleFrameSource:
         return ServiceStatus()
 
     def preview_jpeg(self) -> bytes | None:
+        return None
+
+    def awareness(self) -> dict[str, Any] | None:
         return None
 
     def apply_settings(self, settings: dict[str, Any]) -> None:

@@ -39,3 +39,25 @@
 .flash .bars i.on { background: var(--warning); }
 @keyframes flash { 50% { color: var(--warning); } }
 .range { color: var(--text-muted); font-size: 13px; }
+
+/* Assigned work, while studying the organ it was set on (items 1 + 2) */
+.assignment {
+  position: absolute;
+  left: var(--space-2);
+  top: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  max-width: calc(100% - var(--space-4));
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: var(--bw) solid var(--accent);
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent));
+  font-size: var(--fs-caption);
+}
+.assignmentTitle { font-weight: 800; }
+.assignmentParts { display: flex; gap: 14px; flex-wrap: wrap; color: var(--text-muted); }
+.partDone { color: var(--success); font-weight: 700; }
+.partTodo { color: var(--text-muted); }
+.quizCta { min-height: 56px; font-size: var(--fs-caption); padding: 0 var(--space-2); }

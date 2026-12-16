@@ -25,6 +25,7 @@ from .perception.hands import HandTracker
 from .perception.pen.base import PenDetector
 from .perception.pen.color_tip import ColorTipConfig, ColorTipDetector
 from .preview import render_preview
+from .services.context import ContextService
 
 log = logging.getLogger(__name__)
 
@@ -60,6 +61,9 @@ class LivePipeline:
         lcfg = config.get("lighting", {})
         self.dark_below: float = lcfg.get("dark_below", 55)
         self.ok_above: float = lcfg.get("ok_above", 70)
+        # L2.5 context awareness (Phase IV item 2): fed from signals this loop
+        # already computes, so it costs nothing per frame.
+        self.context = ContextService(config.get("context", {}))
 
         self._lock = threading.Lock()
         self._state = FrameState()
@@ -88,6 +92,7 @@ class LivePipeline:
         if self.running:
             return
         self._stop = threading.Event()
+        self.context.reset()
         self.camera.start()
         self._thread = threading.Thread(target=self._run, name="pipeline", daemon=True)
         self._thread.start()
@@ -236,7 +241,14 @@ class LivePipeline:
             last_t = now
             if dt > 0:
                 self._fps = 1 / dt if self._fps == 0 else 0.9 * self._fps + 0.1 / dt
-            self._update_lighting(frame.image)
+            luminance = self._update_lighting(frame.image)
+            self.context.observe(
+                luminance=luminance,
+                pen=step.pen,
+                hand=step.hand,
+                pointer_present=step.pointer is not None,
+                now=now,
+            )
             if now >= next_preview:
                 next_preview = now + self.preview_period
                 self._preview = render_preview(
@@ -259,8 +271,13 @@ class LivePipeline:
         if self._listener:
             self._listener()
 
+    def awareness(self) -> dict[str, Any]:
+        """The current context snapshot, for the `awareness` message (§item 2)."""
+        return self.context.snapshot().as_dict()
+
     def _publish_lost(self, t: float) -> None:
         """Camera gone: cancel any gesture in progress and report nothing tracked."""
+        self.context.observe(pen="lost", hand="lost", pointer_present=False, now=t)
         with self._lock:
             step = self.interpreter.step([], t)
             self._events.extend(step.events)
@@ -269,10 +286,12 @@ class LivePipeline:
         if self._listener:
             self._listener()
 
-    def _update_lighting(self, bgr: Any) -> None:
+    def _update_lighting(self, bgr: Any) -> float:
+        """Mean luminance of the frame, with the two-level banner state alongside."""
         small = cv2.resize(bgr, (64, 36), interpolation=cv2.INTER_AREA)
         lum = float(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).mean())
         if self._lighting == "ok" and lum < self.dark_below:
             self._lighting = "dark"
         elif self._lighting == "dark" and lum > self.ok_above:
             self._lighting = "ok"
+        return lum

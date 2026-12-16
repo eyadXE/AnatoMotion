@@ -1,0 +1,236 @@
+/**
+ * Context awareness (Phase IV item 2).
+ *
+ * The vision service senses the *situation* and publishes it as a few words
+ * (`awareness` message). This file holds the other half: the table that decides
+ * what the interface does about it.
+ *
+ * Keeping the rules here, in one readable table, is deliberate — the table
+ * printed in the report and the code that runs are the same thing, so the
+ * report cannot describe behaviour the app does not have.
+ *
+ * ## Context = who + what + when + where
+ *
+ * | | Signal | Where it comes from |
+ * |---|---|---|
+ * | **who** | `role` | the signed-in account (item 1) |
+ * | **what** | `activity` | the screen you are on: browsing, studying, lecture, quiz |
+ * | **when** | `timeOfDay`, `sessionMinutes`, `dueSoon` | the clock and the assignment |
+ * | **where** | `lighting`, `tracking`, `presence` | the camera |
+ *
+ * ## Three invariants
+ *
+ * 1. **Every adaptation announces itself.** Each rule carries a `because`
+ *    sentence that the banner shows. Silent adaptation is bad feedback design
+ *    and makes the system feel haunted.
+ * 2. **Every adaptation is reversible.** Settings → *Adaptive behaviour: Off*
+ *    switches off every rule marked `optional`.
+ * 3. **No adaptation ever changes what a gesture means.** Rules may change
+ *    timing, layout and what is shown. The SPEC §4 vocabulary never moves.
+ */
+import { useMemo } from 'react';
+import { create } from 'zustand';
+import { useShallow } from 'zustand/shallow';
+import type { AwarenessMsg } from '../input/protocol';
+import type { Role } from './auth';
+
+/** What the user is doing, which is the strongest context signal we have. */
+export type Activity = 'browsing' | 'studying' | 'lecture' | 'quiz';
+
+export interface ContextState {
+  role: Role | null;
+  activity: Activity;
+  /** The teacher pressed "Start lecture": the viewer presents instead of studies. */
+  lectureMode: boolean;
+  timeOfDay: AwarenessMsg['timeOfDay'];
+  hour: number;
+  lighting: AwarenessMsg['lighting'];
+  tracking: AwarenessMsg['tracking'];
+  presence: AwarenessMsg['presence'];
+  sessionMinutes: number;
+  /** Assigned work is due within a day and not handed in yet. */
+  dueSoon: boolean;
+  /** Settings → Adaptive behaviour. */
+  adaptive: boolean;
+}
+
+export const DEFAULT_CONTEXT: ContextState = {
+  role: null,
+  activity: 'browsing',
+  lectureMode: false,
+  timeOfDay: 'afternoon',
+  hour: 12,
+  lighting: 'ok',
+  tracking: 'lost',
+  presence: 'away',
+  sessionMinutes: 0,
+  dueSoon: false,
+  adaptive: true,
+};
+
+/** What a rule can change. Merged across every rule that fires. */
+export interface Effects {
+  /** Multiplies the dwell time. > 1 means "selecting deliberately takes longer". */
+  dwellScale: number;
+  /** Part-name labels, scaled up so a lecture room can read them. */
+  labelScale: number;
+  /** Quiz: the hover name must not give the answer away. */
+  hideHoverLabels: boolean;
+  /** Lecture and quiz: the reading panel is not what the screen is for. */
+  hideInfoPanel: boolean;
+  /** False while lecturing: a demo is not the teacher's personal study record. */
+  recordProgress: boolean;
+  /** The user stepped away: pause and freeze any timer. */
+  autoPause: boolean;
+  /** A line of advice shown in the banner, or null. */
+  hint: string | null;
+}
+
+export const NO_EFFECTS: Effects = {
+  dwellScale: 1,
+  labelScale: 1,
+  hideHoverLabels: false,
+  hideInfoPanel: false,
+  recordProgress: true,
+  autoPause: false,
+  hint: null,
+};
+
+export interface Rule {
+  id: string;
+  /** Shown to the user when the rule fires. Always phrased as cause → effect. */
+  because: string;
+  /** Switched off by Settings → Adaptive behaviour: Off. Activity rules are not. */
+  optional: boolean;
+  when: (c: ContextState) => boolean;
+  effect: Partial<Effects>;
+}
+
+/**
+ * The rule table.
+ *
+ * Rows 1-2 are *activity* rules: they define what the screen is for, so they
+ * are not optional. Rows 3-6 are *environment* rules: comfort and safety
+ * behaviour the user can switch off.
+ */
+export const RULES: Rule[] = [
+  {
+    id: 'lecture',
+    because: 'Lecture mode: large labels for the room, and nothing recorded to your own progress.',
+    optional: false,
+    when: (c) => c.activity === 'lecture',
+    effect: { labelScale: 1.6, hideInfoPanel: true, recordProgress: false },
+  },
+  {
+    id: 'quiz',
+    because: 'Quiz: structure names are hidden, so you find them from memory.',
+    optional: false,
+    when: (c) => c.activity === 'quiz',
+    effect: { hideHoverLabels: true, hideInfoPanel: true },
+  },
+  {
+    id: 'dim-room',
+    because: 'The room is dim — turn a light towards you so the camera can see the pen.',
+    optional: true,
+    when: (c) => c.lighting !== 'ok' && c.presence === 'present',
+    effect: { hint: 'Turn a light towards you' },
+  },
+  {
+    id: 'unsteady-tracking',
+    because: 'Tracking is unsteady, so holding still to select takes a little longer.',
+    optional: true,
+    when: (c) => c.tracking === 'unsteady',
+    effect: { dwellScale: 1.4 },
+  },
+  {
+    id: 'stepped-away',
+    because: 'Paused — you stepped away. Pick the pen back up to carry on.',
+    optional: true,
+    when: (c) => c.presence === 'away' && c.sessionMinutes > 0,
+    effect: { autoPause: true },
+  },
+  {
+    id: 'long-session',
+    because: 'You have been at this for a while — a short break helps it stick.',
+    optional: true,
+    when: (c) => c.sessionMinutes >= 25 && c.presence === 'present',
+    effect: { hint: 'Time for a short break?' },
+  },
+];
+
+/** Rules that currently apply, in table order. */
+export function activeRules(c: ContextState): Rule[] {
+  return RULES.filter((r) => (c.adaptive || !r.optional) && r.when(c));
+}
+
+/** Merge the effects of every active rule. Later rules win on conflicts. */
+export function effectsFor(c: ContextState): Effects {
+  let out = { ...NO_EFFECTS };
+  for (const rule of activeRules(c)) out = { ...out, ...rule.effect };
+  return out;
+}
+
+// ---- the store ------------------------------------------------------------------
+
+interface ContextStore extends ContextState {
+  setActivity: (activity: Activity) => void;
+  setLectureMode: (lectureMode: boolean) => void;
+  setRole: (role: Role | null) => void;
+  setDueSoon: (dueSoon: boolean) => void;
+  setAdaptive: (adaptive: boolean) => void;
+  applyAwareness: (msg: AwarenessMsg) => void;
+}
+
+export const useContext = create<ContextStore>((set) => ({
+  ...DEFAULT_CONTEXT,
+  setActivity: (activity) => set({ activity }),
+  setLectureMode: (lectureMode) => set({ lectureMode }),
+  setRole: (role) => set({ role }),
+  setDueSoon: (dueSoon) => set({ dueSoon }),
+  setAdaptive: (adaptive) => set({ adaptive }),
+  applyAwareness: (msg) =>
+    set({
+      timeOfDay: msg.timeOfDay,
+      hour: msg.hour,
+      lighting: msg.lighting,
+      tracking: msg.tracking,
+      presence: msg.presence,
+      sessionMinutes: msg.sessionMinutes,
+    }),
+}));
+
+/** Snapshot of the context as plain data (used by the logger and the tests). */
+export const contextSnapshot = (s: ContextStore): ContextState => ({
+  role: s.role,
+  activity: s.activity,
+  lectureMode: s.lectureMode,
+  timeOfDay: s.timeOfDay,
+  hour: s.hour,
+  lighting: s.lighting,
+  tracking: s.tracking,
+  presence: s.presence,
+  sessionMinutes: s.sessionMinutes,
+  dueSoon: s.dueSoon,
+  adaptive: s.adaptive,
+});
+
+/**
+ * The current context, as plain data.
+ *
+ * `useShallow` compares field by field, so a component only re-renders when a
+ * signal actually changes - not 30 times a second because the snapshot is a
+ * fresh object.
+ */
+export const useContextState = (): ContextState => useContext(useShallow(contextSnapshot));
+
+/** The merged effects for the current context. */
+export function useEffects(): Effects {
+  const context = useContextState();
+  return useMemo(() => effectsFor(context), [context]);
+}
+
+/** The rules that are currently firing, for the banner that announces them. */
+export function useActiveRules(): Rule[] {
+  const context = useContextState();
+  return useMemo(() => activeRules(context), [context]);
+}

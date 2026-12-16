@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadOrgan, SYSTEM_LABEL, type OrganContent } from '../../core/content';
+import { useContext, useEffects } from '../../core/context';
 import { log } from '../../core/logger';
+import { recordPartViewed } from '../../core/profileSync';
+import { listMyAssignments, type StudentAssignment } from '../../core/teaching';
+import { GestureButton } from '../../ui/GestureButton';
 import { currentRoute, useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
 import { interaction, onInput } from '../../input';
@@ -21,6 +25,8 @@ const SCROLL_PX_PER_UNIT = 900;
 export function ViewerScreen() {
   useScreen('viewer');
   const organId = useApp((st) => currentRoute(st).params?.organ ?? 'heart');
+  const assignmentId = useApp((st) => currentRoute(st).params?.assignment);
+  const navigate = useApp((st) => st.navigate);
   const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
   const setPersisted = useApp((st) => st.setPersisted);
@@ -29,9 +35,25 @@ export function ViewerScreen() {
   const hoverPart = useApp((st) => st.hoverPart);
   const showToast = useApp((st) => st.showToast);
   const panelOpen = useViewer((v) => v.panelOpen);
+  const effects = useEffects();
+  const lectureMode = useContext((c) => c.lectureMode);
+
+  /**
+   * The "what" signal of the context (item 2): a teacher who pressed
+   * *Start lecture* is presenting, anyone else is studying. The rule table turns
+   * that into big labels, no reading panel, and nothing written to progress.
+   */
+  useEffect(() => {
+    const ctx = useContext.getState();
+    ctx.setActivity(lectureMode ? 'lecture' : 'studying');
+    return () => ctx.setActivity('browsing');
+  }, [lectureMode]);
   const [content, setContent] = useState<OrganContent | null>(null);
+  const [assignment, setAssignment] = useState<StudentAssignment | null>(null);
+  const [studied, setStudied] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const api = useRef<SceneApi | null>(null);
+  const hideLabels = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement | null>(null);
@@ -45,7 +67,8 @@ export function ViewerScreen() {
         if (cancelled) return;
         setContent(c);
         useViewer.getState().init(c.organ.defaultCamera.yaw, c.organ.defaultCamera.pitch);
-        setPersisted({ lastOrgan: organId });
+        // A lecture is a demonstration, not the teacher's own revision.
+        if (useContext.getState().activity !== 'lecture') setPersisted({ lastOrgan: organId });
       })
       .catch((e: unknown) => {
         setError(String(e));
@@ -56,9 +79,30 @@ export function ViewerScreen() {
     };
   }, [organId, setPersisted]);
 
+  // The assignment this organ was opened for, if any (item 1 + 2: the "when" signal).
+  useEffect(() => {
+    if (!assignmentId) return;
+    let live = true;
+    void listMyAssignments()
+      .then((all) => {
+        const found = all.find((a) => a.id === assignmentId) ?? null;
+        if (!live) return;
+        setAssignment(found);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [assignmentId]);
+
   const choose = (partId: string | null) => {
     selectPart(partId);
     log({ event: 'part_select', organ: organId, part: partId });
+    // Progress belongs to the student, not to a lecture demonstration.
+    if (partId && effects.recordProgress) {
+      recordPartViewed(organId, partId);
+      setStudied((prev) => (prev.includes(partId) ? prev : [...prev, partId]));
+    }
     const p = partId && content?.parts.find((x) => x.id === partId);
     if (p) showToast(`Selected: ${p.name}`);
   };
@@ -104,7 +148,8 @@ export function ViewerScreen() {
       const st = useApp.getState();
       const id = st.hoveredPart ?? st.selectedPart;
       const el = label.current;
-      const pos = id ? api.current?.partScreen(id) : null;
+      // In a quiz the name would give the answer away, so no label is drawn.
+      const pos = id && !hideLabels.current ? api.current?.partScreen(id) : null;
       const rect = stage.current?.getBoundingClientRect();
       if (el && pos && rect && content) {
         const name = content.parts.find((p) => p.id === id)?.name ?? '';
@@ -118,6 +163,9 @@ export function ViewerScreen() {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [content]);
+
+  // read inside the animation loop without restarting it on every context change
+  hideLabels.current = effects.hideHoverLabels;
 
   useBindings([
     B.rotate(),
@@ -141,11 +189,44 @@ export function ViewerScreen() {
             </div>
           )}
           {!content && <div className={s.loading}>{error ? `Couldn't load this organ: ${error}` : 'Loading model…'}</div>}
-          <div className={s.hint}>🖊️ Point at a structure to name it · hold still to learn about it</div>
-          <div ref={label} className={s.label} aria-hidden />
+          {effects.labelScale === 1 && (
+            <div className={s.hint}>🖊️ Point at a structure to name it · hold still to learn about it</div>
+          )}
+          <div
+            ref={label}
+            className={s.label}
+            style={{ fontSize: `calc(var(--fs-body) * ${effects.labelScale})` }}
+            aria-hidden
+          />
           <ViewTools hasShells={hasShells} />
+          {assignment && content && (
+            <div className={s.assignment}>
+              <span className={s.assignmentTitle}>{assignment.title}</span>
+              <span className={s.assignmentParts}>
+                {assignment.parts.map((id) => {
+                  const part = content.parts.find((p) => p.id === id);
+                  const seen = studied.includes(id);
+                  return (
+                    <span key={id} className={seen ? s.partDone : s.partTodo}>
+                      {seen ? '✓' : '○'} {part?.name ?? id}
+                    </span>
+                  );
+                })}
+              </span>
+              {assignment.quiz.length > 0 && !assignment.submission && (
+                <GestureButton
+                  id="viewer:quiz"
+                  label={`Take the quiz (${assignment.quiz.length})`}
+                  icon="★"
+                  variant="primary"
+                  className={s.quizCta}
+                  onSelect={() => navigate({ name: 'quiz', params: { organ: organId, assignment: assignment.id } })}
+                />
+              )}
+            </div>
+          )}
         </div>
-        {content && (
+        {content && !effects.hideInfoPanel && (
           <InfoPanel
             organ={content}
             partId={selected}

@@ -173,3 +173,29 @@
 }
 .userName { font-size: var(--fs-caption); font-weight: 600; color: var(--text); }
 .userName b { color: var(--accent); font-weight: 700; }
+
+/* Context adaptation announcement (item 2): every adaptation says why it happened */
+.adaptive {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--legend-h) + var(--space-3));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(760px, 86vw);
+  padding: 14px 22px;
+  border-radius: 999px;
+  border: var(--bw) solid var(--accent);
+  background: color-mix(in srgb, var(--surface) 92%, var(--accent));
+  color: var(--text);
+  font-size: var(--fs-caption);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.45);
+  animation: adaptiveIn 220ms ease-out;
+}
+.adaptiveIcon { color: var(--accent); font-size: 18px; }
+@keyframes adaptiveIn {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}

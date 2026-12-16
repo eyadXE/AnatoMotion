@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { APP_NAME } from '../../app.config';
 import { useAuth } from '../../core/auth';
+import { useContext } from '../../core/context';
 import { contentUrl, loadOrgans, type Organ } from '../../core/content';
 import { flushProfileSync } from '../../core/profileSync';
 import { useApp } from '../../core/store';
@@ -39,6 +40,7 @@ export function HomeScreen() {
   const lastOrgan = useApp((st) => st.lastOrgan);
   const user = useAuth((st) => st.user);
   const logout = useAuth((st) => st.logout);
+  const lectureMode = useContext((c) => c.lectureMode);
   const [organs, setOrgans] = useState<Organ[]>([]);
   const [assignments, setAssignments] = useState<StudentAssignment[]>([]);
 
@@ -48,6 +50,15 @@ export function HomeScreen() {
       .then(setAssignments)
       .catch(() => setAssignments([]));
   }, []);
+
+  // Tell the context service there is work due, so the rule table and the logs
+  // both see the "when" signal.
+  useEffect(() => {
+    const soon = assignments.some(
+      (a) => !a.submission && a.dueAt !== null && a.dueAt * 1000 - Date.now() < 36 * 3_600_000,
+    );
+    useContext.getState().setDueSoon(soon);
+  }, [assignments]);
 
   const last = organs.find((o) => o.id === lastOrgan);
   const isTeacher = user?.role === 'teacher';
@@ -98,10 +109,17 @@ export function HomeScreen() {
           {isTeacher ? (
             <GestureButton
               id="home:console"
-              label="Teacher console"
+              label={lectureMode ? 'End lecture · back to console' : 'Teacher console'}
               icon="☰"
-              ariaLabel="Teacher console: students, assignments and class progress"
-              onSelect={() => navigate({ name: 'console' })}
+              ariaLabel={
+                lectureMode
+                  ? 'End lecture and return to the teacher console'
+                  : 'Teacher console: students, assignments and class progress'
+              }
+              onSelect={() => {
+                useContext.getState().setLectureMode(false);
+                navigate({ name: 'console' });
+              }}
             />
           ) : (
             !todo &&

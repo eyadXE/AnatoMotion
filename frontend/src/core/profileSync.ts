@@ -18,6 +18,7 @@ const DEBOUNCE_MS = 800;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let pending: Record<string, unknown> = {};
 let started = false;
+let suppressed = false;
 
 function flush(): void {
   timer = null;
@@ -43,6 +44,11 @@ export function startProfileSync(): void {
   started = true;
 
   useApp.subscribe((state, prev) => {
+    // Applying a profile is not a change *to* the profile. Without this guard,
+    // signing in would immediately write the freshly-read values back - and a
+    // half-applied store (e.g. tutorialDone still false) would overwrite the
+    // real progress on the server.
+    if (suppressed) return;
     if (useAuth.getState().status !== 'signedIn') return;
     if (state.settings !== prev.settings) {
       queue({ settings: state.settings });
@@ -55,6 +61,19 @@ export function startProfileSync(): void {
       queue({ progress: { ...progress, lastOrgan: state.lastOrgan, tutorialDone: state.tutorialDone } });
     }
   });
+}
+
+/**
+ * Run `apply` without mirroring the resulting store changes back to the server.
+ * Used when a signed-in user's stored profile is applied to the app store.
+ */
+export function withoutSync(apply: () => void): void {
+  suppressed = true;
+  try {
+    apply();
+  } finally {
+    suppressed = false;
+  }
 }
 
 /** Push a pending write immediately (before signing out). */

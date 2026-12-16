@@ -36,6 +36,25 @@ export interface CalibrationMsg {
   corner?: 'tl' | 'br';
 }
 
+/**
+ * Context snapshot from the vision service (Phase IV item 2).
+ *
+ * Called `awareness`, not `context`: `context` is already the client-to-server
+ * message carrying the active screen and its gesture bindings.
+ */
+export interface AwarenessMsg {
+  v: 1;
+  type: 'awareness';
+  ts: number;
+  timeOfDay: 'morning' | 'afternoon' | 'evening' | 'night';
+  hour: number;
+  lighting: 'ok' | 'dim' | 'dark';
+  tracking: 'steady' | 'unsteady' | 'lost';
+  presence: 'present' | 'away';
+  /** Whole minutes since this study session began. */
+  sessionMinutes: number;
+}
+
 export interface StatusMsg {
   v: 1;
   type: 'status';
@@ -44,14 +63,14 @@ export interface StatusMsg {
   lighting: 'ok' | 'dark';
 }
 
-export type ServerMsg = FrameMsg | GestureMsg | CalibrationMsg | StatusMsg;
+export type ServerMsg = FrameMsg | GestureMsg | CalibrationMsg | StatusMsg | AwarenessMsg;
 
 export type ClientMsg =
   | { v: 1; type: 'settings'; dominantHand?: 'left' | 'right'; mode?: 'pen_hand' | 'hand_only'; smoothing?: 'low' | 'medium' | 'high'; penDetector?: 'auto' | 'color' | 'yolo' }
   | { v: 1; type: 'calibrate'; action: 'start' | 'corner' | 'reset'; corner?: 'tl' | 'br'; screen?: { x: number; y: number } }
   | { v: 1; type: 'context'; screen: string; activeBindings: GestureName[] };
 
-const SERVER_TYPES = new Set(['frame', 'gesture', 'calibration', 'status']);
+const SERVER_TYPES = new Set(['frame', 'gesture', 'calibration', 'status', 'awareness']);
 
 /** Returns the message if it is a v1 server message, otherwise null. */
 export function parseServerMsg(raw: string): ServerMsg | null {

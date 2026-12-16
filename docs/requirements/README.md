@@ -7,7 +7,7 @@ algorithm behind it), **how to test it** and **how to demo it**.
 | # | Item | Marks | Document | Status |
 |---|---|---|---|---|
 | 1 | CRUD content based on the context | 2 | [01-crud-accounts.md](01-crud-accounts.md) | ✅ built |
-| 2 | Applying context-awareness service from scenario | 1 | `02-context-awareness.md` | drafted |
+| 2 | Applying context-awareness service from scenario | 1 | [02-context-awareness.md](02-context-awareness.md) | ✅ built |
 | 3 | Display AR object | 2 | `03-ar-object.md` | drafted |
 | 4 | Object detection & tracking using YOLO | 1 | `04-yolo-pen.md` | drafted |
 | 5 | Action recognition using $1 (objects + skeleton) | 1 | `05-dollar-actions.md` | drafted |

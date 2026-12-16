@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, LOCAL, apiLogin, uiLogin } from './helpers';
+import { API, LOCAL, apiLogin, tap, uiLogin } from './helpers';
 
 /**
  * Captures the figures for the Phase IV report into `docs/screenshots/`.
@@ -47,4 +47,71 @@ test('capture the desk stage and the student home screen', async ({ page, reques
   await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${DIR}/06-student-home.png` });
+});
+
+test('capture the context adaptations: assigned work, quiz and lecture', async ({ page, request }) => {
+  // --- student: assigned work in the viewer, then the quiz
+  const teacher = await apiLogin(request, 'hani', 'teach123');
+  const auth = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
+  const roster = await (await request.get(`${API}/users`, { headers: auth })).json();
+  const omar = roster.users.find((u: { username: string }) => u.username === 'omar');
+
+  const created = await request.post(`${API}/assignments`, {
+    headers: auth,
+    data: {
+      title: 'Heart valves',
+      organ: 'heart',
+      parts: ['mitral_valve', 'aortic_valve'],
+      quiz: [
+        {
+          id: 'q1',
+          type: 'choice',
+          prompt: 'Which valve sits between the left atrium and the left ventricle?',
+          options: ['Mitral valve', 'Aortic valve', 'Tricuspid valve', 'Pulmonary valve'],
+          answer: 0,
+        },
+        { id: 'q2', type: 'point', prompt: 'Point at the aortic valve', partId: 'aortic_valve' },
+      ],
+      assignedTo: [omar.id],
+      dueAt: Date.now() / 1000 + 3600 * 20,
+    },
+  });
+  const assignment = (await created.json()).assignment;
+
+  const omarAuth = await apiLogin(request, 'omar', 'study123');
+  await request.put(`${API}/users/${omar.id}/profile`, {
+    headers: { ...LOCAL, Authorization: `Bearer ${omarAuth.token}` },
+    data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true } },
+  });
+
+  await uiLogin(page, 'omar', 'study123');
+  await tap(page, /Open assigned work/);
+  await expect(page.getByText('Heart valves')).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(2500); // model load
+  await page.screenshot({ path: `${DIR}/07-assigned-work.png` });
+
+  await tap(page, /Take the quiz/);
+  await expect(page.getByText('Question 1 of 2')).toBeVisible({ timeout: 20_000 });
+  await page.screenshot({ path: `${DIR}/08-quiz-choice.png` });
+  await tap(page, 'Mitral valve');
+  await expect(page.getByText('Question 2 of 2')).toBeVisible({ timeout: 5000 });
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${DIR}/09-quiz-point.png` });
+
+  await request.delete(`${API}/assignments/${assignment.id}`, { headers: auth });
+
+  // --- teacher: the lecture layout
+  await page.evaluate(() => localStorage.clear());
+  await request.put(`${API}/users/${teacher.user.id}/profile`, {
+    headers: auth,
+    data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true } },
+  });
+  await uiLogin(page, 'hani', 'teach123');
+  await page.getByRole('button', { name: /Start lecture/ }).click();
+  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
+  await tap(page, 'Start studying');
+  await tap(page, 'Open Heart');
+  await expect(page.getByText(/Lecture mode/)).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: `${DIR}/10-lecture-mode.png` });
 });

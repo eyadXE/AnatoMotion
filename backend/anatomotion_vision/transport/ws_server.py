@@ -54,6 +54,7 @@ class VisionServer:
         self._broadcaster: asyncio.Task[None] | None = None
         self._wake: asyncio.Event | None = None
         self._last_status: dict[str, Any] | None = None
+        self._last_awareness: dict[str, Any] | None = None
 
     # ---- app wiring -------------------------------------------------------
 
@@ -153,6 +154,14 @@ class VisionServer:
         log.info("client connected (%d total)", len(self.clients))
         try:
             await ws.send_json(protocol.status_message(self.source.status()))
+            # A fresh page has no context yet: send the current snapshot once,
+            # then only on change.
+            read = getattr(self.source, "awareness", None)
+            snapshot = read() if callable(read) else None
+            if snapshot:
+                await ws.send_json(protocol.awareness_message(snapshot))
+                # Prime the broadcaster too, or it would immediately repeat it.
+                self._last_awareness = snapshot
             async for msg in ws:
                 if msg.type == WSMsgType.TEXT:
                     self._handle_client_message(msg.data)
@@ -208,10 +217,25 @@ class VisionServer:
                 if self._last_status is not None:
                     payloads.append(json.dumps(status))
                 self._last_status = status
+            awareness = self._awareness_payload()
+            if awareness is not None:
+                payloads.append(awareness)
             payloads.extend(json.dumps(protocol.gesture_message(e)) for e in self.source.drain_events())
             payloads.append(json.dumps(protocol.frame_message(self.source.take_frame())))
             if self.clients:
                 await asyncio.gather(*(self._safe_send(ws, payloads) for ws in list(self.clients)))
+
+    def _awareness_payload(self) -> str | None:
+        """The `awareness` message, but only when the context actually changed."""
+        read = getattr(self.source, "awareness", None)
+        snapshot = read() if callable(read) else None
+        if not snapshot:
+            return None
+        # Session length ticks every minute; compare everything else exactly.
+        if snapshot == self._last_awareness:
+            return None
+        self._last_awareness = snapshot
+        return json.dumps(protocol.awareness_message(snapshot))
 
     async def _safe_send(self, ws: web.WebSocketResponse, payloads: list[str]) -> None:
         if ws.closed:

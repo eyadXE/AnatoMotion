@@ -8,6 +8,7 @@ import { goodbyeModule } from './goodbye';
 import { homeModule } from './home';
 import { infoModule } from './info';
 import { libraryModule } from './library';
+import { quizModule } from './quiz';
 import { settingsModule } from './settings';
 import { signinModule } from './signin';
 import { signupModule } from './signup';
@@ -26,6 +27,7 @@ registerModules([
   libraryModule,
   viewerModule,
   infoModule,
+  quizModule,
   tutorialModule,
   settingsModule,
   aboutModule,

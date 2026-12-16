@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../core/auth';
+import { useContext } from '../../core/context';
 import { useApp } from '../../core/store';
 import { Avatar, DeskScreen } from '../../ui/DeskScreen';
 import s from '../../ui/desk.module.css';
@@ -41,7 +42,15 @@ export function ConsoleScreen() {
           </span>
         </div>
         <div className={s.actions}>
-          <button className={`${s.button} ${s.primary}`} onClick={() => navigate({ name: 'boot' })}>
+          <button
+            className={`${s.button} ${s.primary}`}
+            title="Present to the class: large labels, no reading panel, nothing recorded to your progress"
+            onClick={() => {
+              // The "what" context for item 2: presenting, not studying.
+              useContext.getState().setLectureMode(true);
+              navigate({ name: 'boot' });
+            }}
+          >
             ▶ Start lecture
           </button>
           <button className={`${s.button} ${s.ghost}`} onClick={() => void logout()}>

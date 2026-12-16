@@ -14,6 +14,7 @@ export type RouteName =
   | 'home'
   | 'library'
   | 'viewer'
+  | 'quiz'
   | 'tutorial'
   | 'settings'
   | 'about'

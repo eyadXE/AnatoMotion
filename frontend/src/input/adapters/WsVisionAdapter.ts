@@ -1,5 +1,12 @@
 import { WS_BACKOFF, WS_URL } from '../../app.config';
-import { parseServerMsg, type CalibrationMsg, type ClientMsg, type FrameMsg, type StatusMsg } from '../protocol';
+import {
+  parseServerMsg,
+  type AwarenessMsg,
+  type CalibrationMsg,
+  type ClientMsg,
+  type FrameMsg,
+  type StatusMsg,
+} from '../protocol';
 import type { InputAdapter, InputEvent } from '../types';
 
 export type Connection = 'connecting' | 'open' | 'reconnecting';
@@ -10,6 +17,8 @@ export interface ServiceState {
   status: StatusMsg | null;
   tracking: FrameMsg['tracking'] | null;
   ndh: FrameMsg['ndh'] | null;
+  /** Latest context snapshot (Phase IV item 2), or null before the first one. */
+  awareness: AwarenessMsg | null;
 }
 
 type Listener<T> = (value: T) => void;
@@ -23,7 +32,13 @@ export class WsVisionAdapter implements InputAdapter {
   private inputListeners = new Set<Listener<InputEvent>>();
   private serviceListeners = new Set<Listener<ServiceState>>();
   private calibrationListeners = new Set<Listener<CalibrationMsg>>();
-  private state: ServiceState = { connection: 'connecting', status: null, tracking: null, ndh: null };
+  private state: ServiceState = {
+    connection: 'connecting',
+    status: null,
+    tracking: null,
+    ndh: null,
+    awareness: null,
+  };
   private backoffMs: number = WS_BACKOFF.initialMs;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private hadPointer = false;
@@ -112,6 +127,9 @@ export class WsVisionAdapter implements InputAdapter {
     switch (msg.type) {
       case 'status':
         this.setState({ status: msg });
+        break;
+      case 'awareness':
+        this.setState({ awareness: msg });
         break;
       case 'frame':
         this.handleFrame(msg);

@@ -10,6 +10,9 @@ export interface Settings {
   sound: boolean;
   textSize: 'normal' | 'large';
   highContrast: boolean;
+  /** Phase IV item 2: the environment-driven adaptations (dim room, unsteady
+   *  tracking, stepped away, long session). Activity rules are never optional. */
+  adaptive: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -22,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: false,
   textSize: 'normal',
   highContrast: false,
+  adaptive: true,
 };
 
 export const DWELL_MS: Record<Settings['dwell'], number> = { fast: 600, normal: 800, slow: 1200 };
@@ -61,6 +65,8 @@ export const SETTING_DEFS: SettingDef[] = [
     options: [{ value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }] },
   { key: 'highContrast', label: 'High contrast', hint: 'Stronger borders and text', section: 'display',
     options: [{ value: false, label: 'Off' }, { value: true, label: 'On' }] },
+  { key: 'adaptive', label: 'Adaptive behaviour', hint: 'Let the app react to the room and your tracking', section: 'interaction',
+    options: onOff },
 ] as SettingDef[];
 
 export function optionLabel<K extends keyof Settings>(key: K, value: Settings[K]): string {

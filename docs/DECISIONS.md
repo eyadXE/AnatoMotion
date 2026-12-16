@@ -209,3 +209,31 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 66. **Home's four items now depend on who signed in:** a student with work due sees that assignment
     first (and "Continue: last organ" drops away), a teacher sees the route back to the console.
     Hick's law still holds at four items for either role.
+
+## Phase IV — item 2: context awareness (2026-12-17)
+
+67. **The backend publishes context *signals*; the frontend owns the *rules*.** What to do about
+    "the room is dim" is a question about the interface, so the rule table lives in
+    `core/context.ts`. The table the report prints and the code that runs are then the same thing.
+68. **The server→client message is called `awareness`, not `context`.** `context` is already the
+    client→server message carrying the active screen and its gesture bindings; reusing the name
+    would have made the protocol ambiguous.
+69. **Every signal is debounced, with direction-dependent hold times.** Going *to* "away" takes
+    20 s (putting the pen down to think is not leaving); coming back takes 0.2 s. Lighting also
+    gets Schmitt-trigger hysteresis so a reading on a threshold cannot oscillate. An interface
+    that reacts to flicker is worse than one that never adapts.
+70. **Session length is published in whole minutes.** A continuously changing value would
+    otherwise turn the change-detecting broadcast into a 30 Hz stream.
+71. **Activity rules are not optional; environment rules are.** Settings → *Adaptive behaviour:
+    Off* disables the dim-room hint, the dwell stretch, auto-pause and the break suggestion, but
+    not the lecture and quiz layouts — hiding the answers is what a quiz *is*, not a comfort
+    feature. It also gives item 10 a second experimental factor for free.
+72. **Three invariants, each pinned by a test:** every adaptation announces itself; every optional
+    adaptation can be switched off; no adaptation may touch the §4 gesture vocabulary (the test
+    checks each rule's effect keys against an allow-list).
+73. **Quizzes ship as part of item 2, not item 1.** SPEC §1.2 listed them as a v1 non-goal, but the
+    agreed scenario needs one, and "quiz mode hides the names" is the clearest demonstration of
+    context changing the interface. Only two question types exist, both answerable by pointing.
+74. **Applying a stored profile no longer writes it back.** `withoutSync()` suppresses the
+    profile-sync subscriber while `hydrateFromProfile` runs. Found by a flaky end-to-end test: on
+    sign-in the half-applied store was being mirrored to the server, overwriting real progress.
