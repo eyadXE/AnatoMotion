@@ -104,6 +104,15 @@ smoothing:              # One-Euro parameters per level, in normalized screen un
 calibration:
   path: config/calibration.json   # written by the S1 corner step; delete it to go back to the default box
 
+accounts:                         # Phase IV item 1: users, roles, assignments (JSON files, no database)
+  dir: data                       # backend/data/: users.json, assignments.json, profiles/<id>.json
+  teacher_code: TEACH-2026        # required to claim the "teacher" role at sign-up; null = anyone may
+  token_ttl_s: 43200              # 12 h; sessions are in memory, so a restart signs everyone out
+  max_attempts: 5                 # wrong passwords before the account locks
+  lock_s: 60                      # how long it stays locked
+  min_password: 4
+  seed_demo: true                 # on an empty users.json, create the demo teacher + 5 students
+
 logging:
   dir: logs                       # interaction logs: logs/session-<id>.jsonl (SPEC §10)
 

@@ -1,0 +1,387 @@
+"""Accounts layer: hashing, validation, role rules, lockout, profiles, assignments."""
+
+import json
+import time
+
+import pytest
+
+from anatomotion_vision.accounts import AccountError, ProfileStore, SessionStore, UserStore
+from anatomotion_vision.accounts.assignments import AssignmentStore
+from anatomotion_vision.accounts.seed import seed_demo_data
+from anatomotion_vision.accounts.store import hash_password, verify_password
+
+
+@pytest.fixture
+def users(tmp_path):
+    return UserStore(tmp_path / "users.json", teacher_code="TEACH-2026", max_attempts=3, lock_s=30.0)
+
+
+@pytest.fixture
+def teacher(users):
+    return users.signup("hani", "Hani Mansour", "teach123", role="teacher", teacher_code="TEACH-2026")
+
+
+@pytest.fixture
+def student(users, teacher):
+    return users.create_by_teacher(teacher, "nour", "Nour Adel", "study123")
+
+
+# ---- passwords ---------------------------------------------------------------
+
+
+def test_password_round_trip():
+    digest, salt = hash_password("study123")
+    assert verify_password("study123", digest, salt)
+    assert not verify_password("study124", digest, salt)
+
+
+def test_each_user_gets_a_different_salt(users, teacher, student):
+    assert teacher.passwordSalt != student.passwordSalt
+
+
+def test_password_is_never_stored_in_the_file(users, teacher, student):
+    raw = (users.path).read_text()
+    assert "teach123" not in raw
+    assert "study123" not in raw
+
+
+def test_public_shape_hides_the_secrets(users, student):
+    public = users.public(student)
+    assert set(public) == {
+        "id", "username", "name", "role", "avatarColor", "avatarPhoto",
+        "createdAt", "lastSeenAt", "createdBy", "faceEnrolled", "locked",
+    }
+
+
+# ---- sign-up rules -------------------------------------------------------------
+
+
+def test_teacher_role_needs_the_access_code(users):
+    with pytest.raises(AccountError) as exc:
+        users.signup("faker", "Fake Teacher", "pass1234", role="teacher", teacher_code="wrong")
+    assert exc.value.code == "forbidden"
+
+
+def test_signup_without_a_role_is_a_student(users):
+    user = users.signup("basma", "Basma Ali", "pass1234")
+    assert user.role == "student"
+
+
+def test_usernames_are_unique_and_case_folded(users, student):
+    with pytest.raises(AccountError) as exc:
+        users.signup("NOUR", "Another Nour", "pass1234")
+    assert exc.value.code == "conflict"
+
+
+@pytest.mark.parametrize(
+    "username,name,password",
+    [
+        ("ab", "Short Username", "pass1234"),      # username too short
+        ("has space", "Bad Username", "pass1234"),  # space not allowed
+        ("okname", "X", "pass1234"),                # name too short
+        ("okname", "Fine Name", "no"),              # password too short
+    ],
+)
+def test_invalid_input_is_refused(users, username, name, password):
+    with pytest.raises(AccountError) as exc:
+        users.signup(username, name, password)
+    assert exc.value.code == "invalid"
+
+
+# ---- authentication -------------------------------------------------------------
+
+
+def test_login_succeeds_and_stamps_last_seen(users, student):
+    user = users.authenticate("nour", "study123")
+    assert user.id == student.id
+    assert user.lastSeenAt is not None
+
+
+def test_unknown_user_and_wrong_password_look_identical(users, student):
+    with pytest.raises(AccountError) as unknown:
+        users.authenticate("ghost", "whatever")
+    with pytest.raises(AccountError) as wrong:
+        users.authenticate("nour", "whatever")
+    assert unknown.value.message == wrong.value.message
+    assert unknown.value.code == wrong.value.code == "auth"
+
+
+def test_account_locks_after_too_many_attempts(users, student):
+    for _ in range(2):
+        with pytest.raises(AccountError):
+            users.authenticate("nour", "nope")
+    with pytest.raises(AccountError) as exc:
+        users.authenticate("nour", "nope")
+    assert exc.value.code == "locked"
+    # Even the right password is refused while locked.
+    with pytest.raises(AccountError) as exc:
+        users.authenticate("nour", "study123")
+    assert exc.value.code == "locked"
+
+
+def test_a_good_login_clears_the_failure_count(users, student):
+    with pytest.raises(AccountError):
+        users.authenticate("nour", "nope")
+    users.authenticate("nour", "study123")
+    assert users.require(student.id).failedAttempts == 0
+
+
+# ---- role rules ---------------------------------------------------------------------
+
+
+def test_teacher_can_only_create_students(users, teacher):
+    with pytest.raises(AccountError) as exc:
+        users.create_by_teacher(teacher, "second", "Second Teacher", "pass1234", role="teacher")
+    assert exc.value.code == "forbidden"
+
+
+def test_student_cannot_create_accounts(users, student):
+    with pytest.raises(AccountError) as exc:
+        users.create_by_teacher(student, "x1", "Someone Else", "pass1234")
+    assert exc.value.code == "forbidden"
+
+
+def test_teacher_may_edit_and_remove_a_student(users, teacher, student):
+    users.update(teacher, student.id, {"name": "Nour Adel Hassan"})
+    assert users.require(student.id).name == "Nour Adel Hassan"
+    users.delete(teacher, student.id)
+    assert users.get(student.id) is None
+
+
+def test_teacher_cannot_touch_another_teacher(users, teacher):
+    other = users.signup("sara", "Sara Kamel", "teach123", role="teacher", teacher_code="TEACH-2026")
+    with pytest.raises(AccountError) as exc:
+        users.delete(teacher, other.id)
+    assert exc.value.code == "forbidden"
+    with pytest.raises(AccountError):
+        users.update(teacher, other.id, {"name": "Renamed"})
+
+
+def test_student_cannot_edit_another_student(users, teacher, student):
+    other = users.create_by_teacher(teacher, "omar", "Omar Fathy", "study123")
+    with pytest.raises(AccountError) as exc:
+        users.update(student, other.id, {"name": "Hacked"})
+    assert exc.value.code == "forbidden"
+
+
+def test_a_student_can_change_their_own_name_and_password(users, student):
+    users.update(student, student.id, {"name": "Nour A.", "password": "newpass"})
+    assert users.authenticate("nour", "newpass").name == "Nour A."
+
+
+def test_nobody_promotes_themselves(users, student, teacher):
+    with pytest.raises(AccountError) as exc:
+        users.update(student, student.id, {"role": "teacher"})
+    assert exc.value.code == "forbidden"
+    with pytest.raises(AccountError):
+        users.update(teacher, teacher.id, {"role": "student"})
+
+
+def test_teacher_may_promote_a_student(users, teacher, student):
+    users.update(teacher, student.id, {"role": "teacher"})
+    assert users.require(student.id).role == "teacher"
+
+
+def test_anyone_may_delete_their_own_account(users, student):
+    users.delete(student, student.id)
+    assert users.get(student.id) is None
+
+
+# ---- storage ---------------------------------------------------------------------------
+
+
+def test_file_is_valid_json_and_survives_a_reload(users, teacher, student, tmp_path):
+    rows = json.loads((users.path).read_text())
+    assert {r["username"] for r in rows} == {"hani", "nour"}
+    reopened = UserStore(users.path)
+    assert reopened.by_username("nour").name == "Nour Adel"
+
+
+def test_a_corrupt_file_does_not_crash_the_store(tmp_path):
+    path = tmp_path / "users.json"
+    path.write_text("{ this is not json")
+    store = UserStore(path)
+    assert store.list_users() == []
+
+
+def test_unknown_fields_in_the_file_are_preserved(users, student):
+    rows = json.loads(users.path.read_text())
+    rows[-1]["experimentGroup"] = "B"
+    users.path.write_text(json.dumps(rows))
+    users.update(student, student.id, {"name": "Nour Adel"})
+    rows = json.loads(users.path.read_text())
+    assert rows[-1]["experimentGroup"] == "B"
+
+
+# ---- sessions ------------------------------------------------------------------------------
+
+
+def test_tokens_resolve_and_revoke():
+    sessions = SessionStore(ttl_s=60)
+    token = sessions.issue("u_1").token
+    assert sessions.user_id(token) == "u_1"
+    sessions.revoke(token)
+    assert sessions.user_id(token) is None
+    assert sessions.user_id(None) is None
+    assert sessions.user_id("made-up") is None
+
+
+def test_expired_tokens_stop_working():
+    sessions = SessionStore(ttl_s=-1)
+    assert sessions.user_id(sessions.issue("u_1").token) is None
+
+
+# ---- profiles ---------------------------------------------------------------------------------
+
+
+def test_profile_defaults_then_merge(tmp_path):
+    profiles = ProfileStore(tmp_path / "profiles")
+    blank = profiles.get("u_1")
+    assert blank["progress"]["lastOrgan"] is None
+    profiles.put("u_1", {"progress": {"lastOrgan": "heart"}})
+    merged = profiles.get("u_1")
+    assert merged["progress"]["lastOrgan"] == "heart"
+    assert merged["progress"]["tutorialDone"] is False  # untouched keys survive
+
+
+def test_profile_ignores_unknown_top_level_keys(tmp_path):
+    profiles = ProfileStore(tmp_path / "profiles")
+    profiles.put("u_1", {"evil": 1})
+    assert "evil" not in profiles.get("u_1")
+
+
+def test_profiles_are_per_user(tmp_path):
+    profiles = ProfileStore(tmp_path / "profiles")
+    profiles.put("u_1", {"calibration": {"box": [0.1, 0.1, 0.9, 0.9]}})
+    assert profiles.get("u_2")["calibration"]["box"] is None
+
+
+# ---- assignments -------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def assignments(tmp_path):
+    return AssignmentStore(tmp_path / "assignments.json")
+
+
+def _quiz():
+    return [
+        {"id": "q1", "type": "point", "prompt": "Point at the mitral valve", "partId": "mitral_valve"},
+        {"id": "q2", "type": "choice", "prompt": "Which valve?", "options": ["Mitral", "Aortic"], "answer": 0},
+    ]
+
+
+def test_teacher_creates_and_student_reads(assignments, users, teacher, student):
+    item = assignments.create(
+        teacher,
+        {"title": "Heart valves", "organ": "heart", "parts": ["mitral_valve"], "quiz": _quiz(),
+         "assignedTo": [student.id], "dueAt": time.time() + 3600},
+    )
+    mine = assignments.for_student(student.id)
+    assert len(mine) == 1 and mine[0]["title"] == "Heart valves"
+    # A student never sees who else it was given to, nor other submissions.
+    assert "assignedTo" not in mine[0] and "submissions" not in mine[0]
+    assert assignments.for_teacher(teacher.id)[0]["id"] == item["id"]
+
+
+def test_students_only_see_their_own(assignments, users, teacher, student):
+    other = users.create_by_teacher(teacher, "omar", "Omar Fathy", "study123")
+    assignments.create(teacher, {"title": "Brain", "organ": "brain", "assignedTo": [other.id]})
+    assert assignments.for_student(student.id) == []
+
+
+def test_only_a_teacher_creates(assignments, student):
+    with pytest.raises(AccountError) as exc:
+        assignments.create(student, {"title": "Mine", "organ": "heart"})
+    assert exc.value.code == "forbidden"
+
+
+@pytest.mark.parametrize(
+    "quiz",
+    [
+        [{"type": "nonsense", "prompt": "?"}],
+        [{"type": "point", "prompt": "Point"}],                                  # no partId
+        [{"type": "choice", "prompt": "?", "options": ["only one"], "answer": 0}],  # too few options
+        [{"type": "choice", "prompt": "?", "options": ["a", "b"], "answer": 5}],    # answer out of range
+        [{"type": "point", "prompt": "", "partId": "x"}],                          # empty prompt
+    ],
+)
+def test_bad_quiz_questions_are_refused(assignments, teacher, quiz):
+    with pytest.raises(AccountError) as exc:
+        assignments.create(teacher, {"title": "T", "organ": "heart", "quiz": quiz})
+    assert exc.value.code == "invalid"
+
+
+def test_submission_is_recorded_for_the_teacher(assignments, teacher, student):
+    item = assignments.create(
+        teacher, {"title": "Heart valves", "organ": "heart", "quiz": _quiz(), "assignedTo": [student.id]}
+    )
+    assignments.submit(student, item["id"], {"score": 4, "total": 5, "confused": ["q3"], "durationS": 200})
+    stored = assignments.require(item["id"])["submissions"][student.id]
+    assert stored["score"] == 4 and stored["confused"] == ["q3"]
+    assert assignments.for_student(student.id)[0]["submission"]["score"] == 4
+
+
+def test_cannot_submit_to_someone_elses_assignment(assignments, users, teacher, student):
+    other = users.create_by_teacher(teacher, "omar", "Omar Fathy", "study123")
+    item = assignments.create(teacher, {"title": "Brain", "organ": "brain", "assignedTo": [other.id]})
+    with pytest.raises(AccountError) as exc:
+        assignments.submit(student, item["id"], {"score": 1, "total": 1})
+    assert exc.value.code == "forbidden"
+
+
+def test_only_the_author_edits_or_deletes(assignments, users, teacher, student):
+    item = assignments.create(teacher, {"title": "Heart", "organ": "heart"})
+    other_teacher = users.signup("sara", "Sara Kamel", "teach123", role="teacher", teacher_code="TEACH-2026")
+    with pytest.raises(AccountError):
+        assignments.update(other_teacher, item["id"], {"title": "Stolen"})
+    with pytest.raises(AccountError):
+        assignments.delete(other_teacher, item["id"])
+    assignments.update(teacher, item["id"], {"title": "Heart valves"})
+    assert assignments.require(item["id"])["title"] == "Heart valves"
+    assignments.delete(teacher, item["id"])
+    assert assignments.get(item["id"]) is None
+
+
+def test_deleting_a_student_drops_them_from_assignments(assignments, teacher, student):
+    item = assignments.create(
+        teacher, {"title": "Heart", "organ": "heart", "quiz": _quiz(), "assignedTo": [student.id]}
+    )
+    assignments.submit(student, item["id"], {"score": 2, "total": 2})
+    assignments.drop_student(student.id)
+    stored = assignments.require(item["id"])
+    assert student.id not in stored["assignedTo"]
+    assert student.id not in stored["submissions"]
+
+
+# ---- demo seed -----------------------------------------------------------------------------------
+
+
+def test_seed_creates_one_teacher_five_students_and_an_assignment(tmp_path):
+    users = UserStore(tmp_path / "users.json", teacher_code="TEACH-2026")
+    profiles = ProfileStore(tmp_path / "profiles")
+    assignments = AssignmentStore(tmp_path / "assignments.json")
+    assert seed_demo_data(users, profiles, assignments) is True
+
+    roster = users.list_users()
+    assert len([u for u in roster if u.role == "teacher"]) == 1
+    assert len([u for u in roster if u.role == "student"]) == 5
+    assert users.authenticate("hani", "teach123").is_teacher
+    assert users.authenticate("nour", "study123").role == "student"
+
+    teacher = users.by_username("hani")
+    items = assignments.for_teacher(teacher.id)
+    assert len(items) == 1
+    assert len(items[0]["quiz"]) == 5
+    assert len(items[0]["submissions"]) == 2  # two students already handed in
+
+
+def test_seed_runs_only_once(tmp_path):
+    args = (
+        UserStore(tmp_path / "users.json", teacher_code="TEACH-2026"),
+        ProfileStore(tmp_path / "profiles"),
+        AssignmentStore(tmp_path / "assignments.json"),
+    )
+    assert seed_demo_data(*args) is True
+    assert seed_demo_data(*args) is False
+    assert args[0].count() == 6

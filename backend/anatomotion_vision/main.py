@@ -8,12 +8,34 @@ from pathlib import Path
 
 from aiohttp import web
 
+from .accounts import ProfileStore, SessionStore, UserStore
+from .accounts.assignments import AssignmentStore
+from .accounts.seed import seed_demo_data
 from .config import load_config
 from .interpretation.frame_source import FrameSource, IdleFrameSource
 from .logging.session_log import SessionLog
+from .transport.http_api import AccountsApi
 from .transport.ws_server import VisionServer
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
+
+
+def build_accounts(config: dict, root: Path) -> AccountsApi:
+    """Wire the JSON-backed account stores and seed the demo data once."""
+    cfg = config.get("accounts", {})
+    data_dir = root / cfg.get("dir", "data")
+    users = UserStore(
+        data_dir / "users.json",
+        teacher_code=cfg.get("teacher_code"),
+        max_attempts=cfg.get("max_attempts", 5),
+        lock_s=cfg.get("lock_s", 60.0),
+        min_password=cfg.get("min_password", 4),
+    )
+    profiles = ProfileStore(data_dir / "profiles")
+    assignments = AssignmentStore(data_dir / "assignments.json")
+    if cfg.get("seed_demo", True):
+        seed_demo_data(users, profiles, assignments)
+    return AccountsApi(users, profiles, assignments, SessionStore(cfg.get("token_ttl_s", 12 * 3600)))
 
 
 def cli() -> None:
@@ -36,7 +58,12 @@ def cli() -> None:
         from .pipeline import LivePipeline  # heavy imports (OpenCV, MediaPipe) only when needed
 
         source = LivePipeline(config, root=BACKEND_ROOT)
-    server = VisionServer(config, source, SessionLog(BACKEND_ROOT / config.get("logging", {}).get("dir", "logs")))
+    server = VisionServer(
+        config,
+        source,
+        SessionLog(BACKEND_ROOT / config.get("logging", {}).get("dir", "logs")),
+        build_accounts(config, BACKEND_ROOT),
+    )
     host, port = config["server"]["host"], config["server"]["port"]
     # Access log only with --dev: /health is polled every 2 s.
     access_log = logging.getLogger("aiohttp.access") if args.dev else None

@@ -14,32 +14,32 @@ import json
 import logging
 import time
 from typing import Any
-from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
 from ..interpretation.frame_source import FrameSource
 from ..logging.session_log import SessionLog
 from . import protocol
+from .http_api import AccountsApi, cors_middleware
+from .origins import origin_allowed as _origin_allowed
 
 log = logging.getLogger(__name__)
 
-ALLOWED_ORIGIN_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]", "::1"})
 BOUNDARY = "anatomotionframe"
 
 
-def _origin_allowed(origin: str | None) -> bool:
-    """Only local pages may connect: no random website can read the camera stream."""
-    if origin is None:  # non-browser client (tests, tools)
-        return True
-    return urlsplit(origin).hostname in ALLOWED_ORIGIN_HOSTS
-
-
 class VisionServer:
-    def __init__(self, config: dict[str, Any], source: FrameSource, session_log: SessionLog | None = None) -> None:
+    def __init__(
+        self,
+        config: dict[str, Any],
+        source: FrameSource,
+        session_log: SessionLog | None = None,
+        accounts: AccountsApi | None = None,
+    ) -> None:
         self.config = config
         self.source = source
         self.session_log = session_log
+        self.accounts = accounts
         self.frame_hz: float = config["protocol"]["frame_hz"]
         self.preview_fps: float = config.get("preview", {}).get("fps", 10)
         self.clients: set[web.WebSocketResponse] = set()
@@ -54,7 +54,9 @@ class VisionServer:
     # ---- app wiring -------------------------------------------------------
 
     def build_app(self) -> web.Application:
-        app = web.Application()
+        app = web.Application(middlewares=[cors_middleware])
+        if self.accounts is not None:
+            self.accounts.add_routes(app)
         app.router.add_get("/ws", self.handle_ws)
         app.router.add_get("/health", self.handle_health)
         app.router.add_get("/preview", self.handle_preview)

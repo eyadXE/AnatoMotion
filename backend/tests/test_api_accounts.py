@@ -1,0 +1,278 @@
+"""`/api/*`: sign-up, sign-in, role gating, CRUD over HTTP, CORS and preflight."""
+
+import pytest
+
+from anatomotion_vision.accounts import ProfileStore, SessionStore, UserStore
+from anatomotion_vision.accounts.assignments import AssignmentStore
+from anatomotion_vision.config import load_config
+from anatomotion_vision.interpretation.frame_source import IdleFrameSource
+from anatomotion_vision.transport.http_api import AccountsApi
+from anatomotion_vision.transport.ws_server import VisionServer
+
+LOCAL = {"Origin": "http://127.0.0.1:5173"}
+
+
+@pytest.fixture
+def api(tmp_path):
+    return AccountsApi(
+        UserStore(tmp_path / "users.json", teacher_code="TEACH-2026", max_attempts=3, lock_s=30.0),
+        ProfileStore(tmp_path / "profiles"),
+        AssignmentStore(tmp_path / "assignments.json"),
+        SessionStore(ttl_s=3600),
+    )
+
+
+@pytest.fixture
+async def client(aiohttp_client, api):
+    server = VisionServer(load_config(), IdleFrameSource(), None, api)
+    return await aiohttp_client(server.build_app())
+
+
+async def signup(client, username, name, password, role="student", code=None):
+    body = {"username": username, "name": name, "password": password, "role": role}
+    if code:
+        body["teacherCode"] = code
+    resp = await client.post("/api/auth/signup", json=body, headers=LOCAL)
+    return resp, await resp.json()
+
+
+def auth(token):
+    return {**LOCAL, "Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+async def teacher(client):
+    _, body = await signup(client, "hani", "Hani Mansour", "teach123", "teacher", "TEACH-2026")
+    return body
+
+
+@pytest.fixture
+async def student(client, teacher):
+    resp = await client.post(
+        "/api/users",
+        json={"username": "nour", "name": "Nour Adel", "password": "study123"},
+        headers=auth(teacher["token"]),
+    )
+    body = await resp.json()
+    return body["user"]
+
+
+# ---- sign-up and sign-in ------------------------------------------------------
+
+
+async def test_signup_returns_a_token_a_user_and_a_profile(client):
+    resp, body = await signup(client, "basma", "Basma Ali", "pass1234")
+    assert resp.status == 200 and body["ok"] is True
+    assert body["user"]["role"] == "student"
+    assert body["profile"]["progress"]["lastOrgan"] is None
+    assert "passwordHash" not in body["user"]
+    assert body["token"]
+
+
+async def test_teacher_signup_needs_the_code(client):
+    resp, body = await signup(client, "faker", "Fake Teacher", "pass1234", "teacher", "nope")
+    assert resp.status == 403 and body["error"]["code"] == "forbidden"
+
+
+async def test_duplicate_username_is_a_conflict(client):
+    await signup(client, "basma", "Basma Ali", "pass1234")
+    resp, body = await signup(client, "basma", "Basma Two", "pass1234")
+    assert resp.status == 409 and body["error"]["code"] == "conflict"
+
+
+async def test_login_then_resume_with_the_token(client):
+    await signup(client, "basma", "Basma Ali", "pass1234")
+    resp = await client.post("/api/auth/login", json={"username": "basma", "password": "pass1234"}, headers=LOCAL)
+    body = await resp.json()
+    assert resp.status == 200
+    me = await client.get("/api/auth/me", headers=auth(body["token"]))
+    assert (await me.json())["user"]["username"] == "basma"
+
+
+async def test_wrong_password_is_401(client):
+    await signup(client, "basma", "Basma Ali", "pass1234")
+    resp = await client.post("/api/auth/login", json={"username": "basma", "password": "x"}, headers=LOCAL)
+    assert resp.status == 401
+
+
+async def test_too_many_attempts_locks_with_423(client):
+    await signup(client, "basma", "Basma Ali", "pass1234")
+    for _ in range(3):
+        await client.post("/api/auth/login", json={"username": "basma", "password": "x"}, headers=LOCAL)
+    resp = await client.post("/api/auth/login", json={"username": "basma", "password": "pass1234"}, headers=LOCAL)
+    assert resp.status == 423
+
+
+async def test_logout_invalidates_the_token(client):
+    _, body = await signup(client, "basma", "Basma Ali", "pass1234")
+    await client.post("/api/auth/logout", headers=auth(body["token"]))
+    resp = await client.get("/api/auth/me", headers=auth(body["token"]))
+    assert resp.status == 401
+
+
+async def test_endpoints_need_a_token(client):
+    assert (await client.get("/api/auth/me", headers=LOCAL)).status == 401
+    assert (await client.get("/api/users", headers=LOCAL)).status == 401
+    assert (await client.get("/api/assignments", headers=LOCAL)).status == 401
+
+
+async def test_malformed_body_is_a_clean_400(client):
+    resp = await client.post(
+        "/api/auth/login", data="not json", headers={**LOCAL, "Content-Type": "application/json"}
+    )
+    assert resp.status == 400
+    assert (await resp.json())["error"]["code"] == "invalid"
+
+
+# ---- CORS ----------------------------------------------------------------------
+
+
+async def test_preflight_is_answered_for_local_pages(client):
+    resp = await client.options(
+        "/api/users",
+        headers={**LOCAL, "Access-Control-Request-Method": "PATCH", "Access-Control-Request-Headers": "authorization"},
+    )
+    assert resp.status == 204
+    assert resp.headers["Access-Control-Allow-Origin"] == LOCAL["Origin"]
+    assert "PATCH" in resp.headers["Access-Control-Allow-Methods"]
+    assert "Authorization" in resp.headers["Access-Control-Allow-Headers"]
+
+
+async def test_foreign_origin_is_refused(client):
+    resp = await client.post(
+        "/api/auth/login",
+        json={"username": "x", "password": "y"},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert resp.status == 403
+    assert "Access-Control-Allow-Origin" not in resp.headers
+
+
+# ---- users (CRUD) ----------------------------------------------------------------
+
+
+async def test_teacher_lists_the_roster_but_a_student_cannot(client, teacher, student):
+    resp = await client.get("/api/users", headers=auth(teacher["token"]))
+    body = await resp.json()
+    assert {u["username"] for u in body["users"]} == {"hani", "nour"}
+
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    student_token = (await login.json())["token"]
+    assert (await client.get("/api/users", headers=auth(student_token))).status == 403
+
+
+async def test_teacher_creates_updates_and_deletes_a_student(client, teacher, student):
+    patch = await client.patch(
+        f"/api/users/{student['id']}", json={"name": "Nour Adel Hassan"}, headers=auth(teacher["token"])
+    )
+    assert (await patch.json())["user"]["name"] == "Nour Adel Hassan"
+
+    delete = await client.delete(f"/api/users/{student['id']}", headers=auth(teacher["token"]))
+    assert delete.status == 200
+    roster = await (await client.get("/api/users", headers=auth(teacher["token"]))).json()
+    assert {u["username"] for u in roster["users"]} == {"hani"}
+
+
+async def test_a_student_cannot_edit_another_student(client, teacher, student):
+    other = await client.post(
+        "/api/users",
+        json={"username": "omar", "name": "Omar Fathy", "password": "study123"},
+        headers=auth(teacher["token"]),
+    )
+    other_id = (await other.json())["user"]["id"]
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    resp = await client.patch(f"/api/users/{other_id}", json={"name": "Hacked"}, headers=auth(token))
+    assert resp.status == 403
+
+
+async def test_deleting_an_account_signs_it_out(client, teacher, student):
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    await client.delete(f"/api/users/{student['id']}", headers=auth(teacher["token"]))
+    assert (await client.get("/api/auth/me", headers=auth(token))).status == 401
+
+
+# ---- profiles -------------------------------------------------------------------------
+
+
+async def test_profile_is_saved_and_read_back(client, teacher):
+    user_id = teacher["user"]["id"]
+    put = await client.put(
+        f"/api/users/{user_id}/profile",
+        json={"progress": {"lastOrgan": "heart"}, "calibration": {"box": [0.2, 0.2, 0.8, 0.8]}},
+        headers=auth(teacher["token"]),
+    )
+    assert (await put.json())["profile"]["progress"]["lastOrgan"] == "heart"
+    got = await client.get(f"/api/users/{user_id}/profile", headers=auth(teacher["token"]))
+    assert (await got.json())["profile"]["calibration"]["box"] == [0.2, 0.2, 0.8, 0.8]
+
+
+async def test_students_cannot_write_another_profile(client, teacher, student):
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    resp = await client.put(
+        f"/api/users/{teacher['user']['id']}/profile", json={"progress": {}}, headers=auth(token)
+    )
+    assert resp.status == 403
+
+
+async def test_teacher_may_read_a_student_profile(client, teacher, student):
+    resp = await client.get(f"/api/users/{student['id']}/profile", headers=auth(teacher["token"]))
+    assert resp.status == 200
+
+
+# ---- assignments and the class view --------------------------------------------------------
+
+
+async def test_assign_study_and_quiz_then_submit_and_report(client, teacher, student):
+    created = await client.post(
+        "/api/assignments",
+        json={
+            "title": "Heart valves",
+            "organ": "heart",
+            "parts": ["mitral_valve", "aortic_valve"],
+            "quiz": [{"id": "q1", "type": "point", "prompt": "Point at the mitral valve", "partId": "mitral_valve"}],
+            "assignedTo": [student["id"]],
+            "dueAt": 1800000000,
+        },
+        headers=auth(teacher["token"]),
+    )
+    assert created.status == 200
+    assignment_id = (await created.json())["assignment"]["id"]
+
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+
+    mine = await (await client.get("/api/assignments", headers=auth(token))).json()
+    assert mine["assignments"][0]["title"] == "Heart valves"
+
+    submit = await client.post(
+        f"/api/assignments/{assignment_id}/submit",
+        json={"score": 4, "total": 5, "confused": ["q3"], "durationS": 212},
+        headers=auth(token),
+    )
+    assert submit.status == 200
+
+    report = await (await client.get("/api/class", headers=auth(teacher["token"]))).json()
+    row = next(r for r in report["students"] if r["user"]["id"] == student["id"])
+    assert row["submissions"][assignment_id]["score"] == 4
+    assert row["submissions"][assignment_id]["confused"] == ["q3"]
+
+
+async def test_a_student_cannot_create_an_assignment(client, teacher, student):
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    resp = await client.post("/api/assignments", json={"title": "Mine", "organ": "heart"}, headers=auth(token))
+    assert resp.status == 403
+    assert (await client.get("/api/class", headers=auth(token))).status == 403
+
+
+async def test_invalid_quiz_is_rejected_with_a_reason(client, teacher):
+    resp = await client.post(
+        "/api/assignments",
+        json={"title": "T", "organ": "heart", "quiz": [{"type": "point", "prompt": "Point at it"}]},
+        headers=auth(teacher["token"]),
+    )
+    assert resp.status == 400
+    assert "partId" in (await resp.json())["error"]["message"]
