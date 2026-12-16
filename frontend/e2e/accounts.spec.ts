@@ -37,7 +37,7 @@ test('sign-up refuses a teacher without the access code', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText(/access code/i);
 });
 
-test('teacher: add a student, assign work with a quiz, then read the class view', async ({ page }) => {
+test('teacher: add a student, assign work with a quiz, then read the class view', async ({ page, request }) => {
   await uiLogin(page, 'hani', 'teach123');
 
   // A teacher lands in the console, not in the study stage.
@@ -80,6 +80,14 @@ test('teacher: add a student, assign work with a quiz, then read the class view'
   await renamed.getByRole('button', { name: 'Remove' }).click();
   await renamed.getByRole('button', { name: 'Really remove' }).click();
   await expect(page.getByText(`@${NEW_STUDENT.username}`)).toBeHidden();
+
+  // Leave the e2e data as we found it, so repeated runs don't pile up.
+  const teacher = await apiLogin(request, 'hani', 'teach123');
+  const auth = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
+  const { assignments } = await (await request.get(`${API}/assignments`, { headers: auth })).json();
+  for (const a of assignments as { id: string; title: string }[]) {
+    if (a.title.startsWith('Valves ')) await request.delete(`${API}/assignments/${a.id}`, { headers: auth });
+  }
 });
 
 test('student: assigned work is the first thing on the home screen', async ({ page, request }) => {
