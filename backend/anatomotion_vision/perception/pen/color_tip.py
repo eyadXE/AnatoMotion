@@ -66,7 +66,9 @@ class ColorTipDetector:
         m = cv2.inRange(hsv, self.lo, self.hi)
         return cv2.morphologyEx(m, cv2.MORPH_OPEN, self._kernel)
 
-    def detect(self, bgr: np.ndarray) -> list[PenCandidate]:
+    def detect(
+        self, bgr: np.ndarray, wrists: list[tuple[float, float]] | None = None
+    ) -> list[PenCandidate]:
         c = self.cfg
         h, w = bgr.shape[:2]
         scale = c.work_width / w

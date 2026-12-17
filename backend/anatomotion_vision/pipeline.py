@@ -26,6 +26,7 @@ from .interpretation.interpreter import Interpreter, Step
 from .perception.hands import HandTracker
 from .perception.pen.base import PenDetector
 from .perception.pen.color_tip import ColorTipConfig, ColorTipDetector
+from .perception.pen.yolo import YoloPenDetector
 from .preview import render_preview
 from .services.context import ContextService
 
@@ -35,6 +36,7 @@ log = logging.getLogger(__name__)
 class LivePipeline:
     def __init__(self, config: dict[str, Any], root: Path) -> None:
         self.config = config
+        self.root = root
         self.camera = Camera(config.get("camera", {}))
         hcfg = config.get("hands", {})
         model_path = root / hcfg.get("model", "models/hand_landmarker.task")
@@ -54,6 +56,7 @@ class LivePipeline:
         self.pen_cfg = config.get("pen", {})
         self.pen_detector: PenDetector | None = None
         self._pen_kind = "missing"
+        self._pen_requested: str | None = None
         self._choose_pen_detector(self.pen_cfg.get("detector", "auto"))
 
         pcfg = config.get("preview", {})
@@ -172,11 +175,25 @@ class LivePipeline:
                 self._choose_pen_detector(settings["penDetector"])
 
     def _choose_pen_detector(self, kind: str) -> None:
-        # YOLO and the hybrid detector arrive in M7; until then every choice uses color.
-        if kind == "yolo":
-            log.warning("YOLO pen detector not available yet (M7); using color mode")
-        if self.pen_detector is None:
-            self.pen_detector = ColorTipDetector(ColorTipConfig.from_config(self.pen_cfg.get("color_tip", {})))
+        """Pick the pen detector for `kind` = auto | yolo | color (Phase IV item 4).
+
+        `auto` prefers YOLO, because it works with any pen; it falls back to
+        colour when no model has been trained yet, saying so once.
+        """
+        if self.pen_detector is not None and self._pen_requested == kind:
+            return
+        self._pen_requested = kind
+        if kind in ("auto", "yolo"):
+            ycfg = self.pen_cfg.get("yolo", {})
+            model = self.root / ycfg.get("model", "models/pen_yolo.onnx")
+            try:
+                self.pen_detector = YoloPenDetector(model, ycfg)
+                self._pen_kind = "yolo"
+                return
+            except (FileNotFoundError, RuntimeError) as exc:
+                level = log.warning if kind == "yolo" else log.info
+                level("%s; using colour mode instead", exc)
+        self.pen_detector = ColorTipDetector(ColorTipConfig.from_config(self.pen_cfg.get("color_tip", {})))
         self._pen_kind = "color"
 
     def set_bindings(self, bindings: list[str] | None) -> None:
@@ -234,7 +251,10 @@ class LivePipeline:
             seq = frame.seq
             try:
                 hands = self.tracker.detect(frame.image, frame.t_capture) if self.tracker else []
-                pen = self.pen_detector.detect(frame.image) if self.pen_detector else []
+                # The YOLO detector needs the hands: a box covers the whole pen,
+                # and the tip is its end away from the hand holding it.
+                wrists = [(float(h.landmarks[0][0]), float(h.landmarks[0][1])) for h in hands]
+                pen = self.pen_detector.detect(frame.image, wrists) if self.pen_detector else []
                 with self._lock:
                     step = self.interpreter.step(hands, frame.t_capture, pen)
             except Exception:

@@ -267,3 +267,27 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 83. **The Playwright suite now runs with `workers: 1`.** Every test talks to the same vision
     service and the same accounts; in parallel they raced over shared state (two tests signing in
     as the teacher, one overwriting the other's profile).
+
+## Phase IV — item 4: YOLO pen detection (2026-12-17)
+
+84. **The detector finds any pen, not a coloured cap.** Better for the user (no tape, no special
+    equipment) and it makes the item real object detection. Colour mode stays in Settings, so the
+    M2 work is kept and the report can compare the two detectors on the same task.
+85. **Inference runs on `cv2.dnn`, not PyTorch or ONNX Runtime.** OpenCV is already a dependency
+    and reads an exported ONNX model directly, so the *app* needs no CUDA install at all — the
+    step most likely to cost a day. Training still uses Ultralytics on the GPU; only the `.onnx`
+    ships. If the OpenCV build has a CUDA backend it is used, else CPU, and the choice is logged.
+    Pascal is slow at FP16, so everything stays FP32.
+86. **The tip is derived from the box, not detected separately.** A box covers the whole pen; the
+    tip is where a ray from the box centre, pointing away from the *nearest* wrist, leaves the box.
+    The hands are already computed earlier in the same frame, so this costs nothing, and no
+    keypoint labelling is needed. A few pixels coarser than a colour centroid, which One-Euro and
+    target magnetism absorb.
+87. **Tracking is greedy IoU association plus velocity coasting.** With one or two pens in view the
+    Hungarian algorithm buys nothing and costs a dependency. Coasting matters: without it one
+    missed detection blinks the pointer out, resetting a dwell the user was halfway through.
+88. **`PenDetector.detect()` gained an optional `wrists` argument.** The colour detector ignores it
+    (a coloured tip is already the tip); YOLO needs it. Keeping one interface means `auto` can
+    swap between them with nothing else changing.
+89. **A missing model is not an error.** `auto` falls back to colour with one log line; `yolo`
+    warns. The failure message names `tools/train_pen.py`, so a fresh clone explains itself.

@@ -23,4 +23,14 @@ class PenCandidate:
 class PenDetector(Protocol):
     kind: Literal["color", "yolo"]
 
-    def detect(self, bgr: np.ndarray) -> list[PenCandidate]: ...
+    def detect(
+        self, bgr: np.ndarray, wrists: list[tuple[float, float]] | None = None
+    ) -> list[PenCandidate]:
+        """Every plausible tip in the frame.
+
+        `wrists` are the wrist positions of the hands currently in view, in
+        normalized image coordinates. The YOLO detector needs them: a detection
+        box covers the whole pen, and the tip is its end *away from the hand*.
+        The colour detector ignores them - a coloured tip is already the tip.
+        """
+        ...

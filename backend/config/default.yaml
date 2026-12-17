@@ -72,7 +72,16 @@ gestures:
     release_frames: 2
 
 pen:
-  detector: auto        # auto | color | yolo  (auto = hybrid when the YOLO model + CUDA exist, M7; else color)
+  detector: auto        # auto | color | yolo  (auto = YOLO when a trained model exists, else colour)
+  yolo:                 # Phase IV item 4: detects ANY pen, so no coloured cap is needed
+    model: models/pen_yolo.onnx   # exported by tools/train_pen.py; absent -> colour mode
+    imgsz: 416          # model input size; must match the export
+    conf: 0.35          # minimum detection score
+    nms: 0.45           # non-maximum suppression overlap
+    iou: 0.20           # overlap needed to keep a track's identity between frames
+    max_misses: 5       # frames a track may coast on its own velocity before it is dropped
+    max_candidates: 4
+    gpu: true           # use OpenCV's CUDA backend when this build has one
   color_tip:
     color: green        # preset: green | magenta | orange | blue (OpenCV HSV ranges in color_tip.py)
     hsv_low: null       # set both to override the preset, e.g. [35, 90, 90]
