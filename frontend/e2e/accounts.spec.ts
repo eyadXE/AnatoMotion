@@ -21,7 +21,7 @@ test('a wrong password is refused with a reason, and nothing is signed in', asyn
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 });
 
-test('sign-up offers face enrolment, and skipping it still signs you in', async ({ page }) => {
+test('sign-up offers face enrolment, and skipping it still signs you in', async ({ page, request }) => {
   const username = `fresh${Date.now().toString(36).slice(-5)}`;
   await page.goto('/');
   await page.getByRole('button', { name: 'Create an account' }).click();
@@ -40,6 +40,14 @@ test('sign-up offers face enrolment, and skipping it still signs you in', async 
   await expect(page.getByText(/Getting the camera ready|Show your pen|Start studying/)).toBeVisible({
     timeout: 20_000,
   });
+
+  // Tidy up, or every run leaves another account behind.
+  const teacher = await apiLogin(request, 'hani', 'teach123');
+  const headers = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
+  const { users } = await (await request.get(`${API}/users`, { headers })).json();
+  for (const u of users as { id: string; name: string }[]) {
+    if (u.name === 'Fresh Student') await request.delete(`${API}/users/${u.id}`, { headers });
+  }
 });
 
 test('sign-up refuses a teacher without the access code', async ({ page }) => {
