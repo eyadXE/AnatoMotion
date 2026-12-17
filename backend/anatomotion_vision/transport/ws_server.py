@@ -195,12 +195,21 @@ class VisionServer:
             await ws.send_json(protocol.status_message(self.source.status()))
             # A fresh page has no context yet: send the current snapshot once,
             # then only on change.
+            # A fresh page has no context yet. Both of these are sent only when
+            # they change, and the broadcaster keeps comparing even while nobody
+            # is connected - so without this a page joining a session in progress
+            # would never learn the current state.
             read = getattr(self.source, "awareness", None)
             snapshot = read() if callable(read) else None
             if snapshot:
                 await ws.send_json(protocol.awareness_message(snapshot))
                 # Prime the broadcaster too, or it would immediately repeat it.
                 self._last_awareness = snapshot
+            read_face = getattr(self.source, "face_state", None)
+            face = read_face() if callable(read_face) else None
+            if face:
+                await ws.send_json(protocol.face_message(face))
+                self._last_face = face
             async for msg in ws:
                 if msg.type == WSMsgType.TEXT:
                     self._handle_client_message(msg.data)

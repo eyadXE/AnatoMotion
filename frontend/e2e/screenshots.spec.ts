@@ -101,6 +101,25 @@ test('capture the context adaptations: assigned work, quiz and lecture', async (
 
   await request.delete(`${API}/assignments/${assignment.id}`, { headers: auth });
 
+  // --- the AR view
+  await page.evaluate(() => localStorage.clear());
+  await uiLogin(page, 'omar', 'study123');
+  await tap(page, 'Start studying');
+  await tap(page, 'Open Heart');
+  await page.waitForTimeout(2500);
+  await tap(page, /AR view off/);
+  await expect(page.getByText(/hold the marker up/)).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${DIR}/11-ar-view.png` });
+
+  // --- air commands: the legend grows the drawn strokes
+  await tap(page, /AR view on/);
+  await page.waitForTimeout(400);
+  await tap(page, /Air commands off/);
+  await expect(page.getByText('Draw a circle')).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${DIR}/12-air-commands.png` });
+
   // --- teacher: the lecture layout
   await page.evaluate(() => localStorage.clear());
   await request.put(`${API}/users/${teacher.user.id}/profile`, {

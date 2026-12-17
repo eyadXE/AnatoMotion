@@ -210,3 +210,51 @@ async def test_awareness_is_resent_only_when_it_changes(aware_client):
                 break
         else:
             pytest.fail("the changed context was never published")
+
+
+class FaceSource(AwareSource):
+    """Also reports a face state (items 7 and 8)."""
+
+    def __init__(self):
+        super().__init__()
+        self.face = {"present": True, "expression": "engaged", "confidence": 0.1,
+                     "perclos": 0.0, "gaze": None, "gazeCalibrated": False}
+
+    def face_state(self):
+        return self.face
+
+
+@pytest.fixture
+async def face_client(aiohttp_client):
+    source = FaceSource()
+    server = VisionServer(load_config(), source)
+    client = await aiohttp_client(server.build_app())
+    return client, source
+
+
+async def test_a_page_joining_a_session_learns_the_face_state_at_once(face_client):
+    # Found live: both awareness and face are change-only messages, and the
+    # broadcaster keeps comparing even with nobody connected - so a page that
+    # joins mid-session would otherwise never learn the current state.
+    client, _ = face_client
+    async with client.ws_connect("/ws") as ws:
+        kinds = [json.loads((await ws.receive()).data)["type"] for _ in range(3)]
+    assert kinds == ["status", "awareness", "face"]
+
+
+async def test_the_face_state_is_not_repeated_while_it_is_unchanged(face_client):
+    client, source = face_client
+    async with client.ws_connect("/ws") as ws:
+        for _ in range(3):
+            await ws.receive()  # status, awareness, face
+        seen = [json.loads((await ws.receive()).data)["type"] for _ in range(8)]
+        assert "face" not in seen
+
+        source.face = {**source.face, "expression": "confused"}
+        for _ in range(12):
+            msg = json.loads((await ws.receive()).data)
+            if msg["type"] == "face":
+                assert msg["expression"] == "confused"
+                break
+        else:
+            pytest.fail("the changed expression was never published")
