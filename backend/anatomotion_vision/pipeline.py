@@ -102,7 +102,6 @@ class LivePipeline:
         self._face_thread: threading.Thread | None = None
         self._face_stop = threading.Event()
         self._face_seen = False
-        self._eye_history: list[float] = []
         self._gaze_point: tuple[float, float] | None = None
         self._gaze_samples: list[tuple[Any, tuple[float, float]]] = []
 
@@ -178,10 +177,6 @@ class LivePipeline:
 
             self._face_seen = face is not None
             self.affect.observe(face.blendshapes if face else None, now)
-            if face is not None:
-                eye = (face.blendshapes.get("eyeBlinkLeft", 0.0) + face.blendshapes.get("eyeBlinkRight", 0.0)) / 2
-                self._eye_history.append(eye)
-                del self._eye_history[:-60]  # keep the last ~6 s
             self._gaze_point = self.gaze.update(face.landmarks if face else None)
             self._face_stop.wait(period)
 
@@ -200,12 +195,6 @@ class LivePipeline:
 
     def set_gaze_calibration(self, weights: list[list[float]] | None) -> None:
         self.gaze.set_calibration(weights)
-
-    def blinked_recently(self) -> bool:
-        """Liveness: the eyes have closed and reopened in the last few seconds."""
-        from .perception.face.identify import blink_is_live
-
-        return blink_is_live(list(self._eye_history))
 
     def capture_face(self, frames: int = 5, timeout_s: float = 4.0) -> dict[str, Any]:
         """Grab a few frames and embed the face in them (item 6).
@@ -260,7 +249,6 @@ class LivePipeline:
             "embedding": identifier.average(embeddings),
             "frames": len(embeddings),
             "avatar": avatar,
-            "live": self.blinked_recently(),
         }
 
     # ---- FrameSource ------------------------------------------------------

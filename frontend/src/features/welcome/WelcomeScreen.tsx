@@ -16,9 +16,8 @@ type Step = 'action' | 'role' | 'scan';
 type Action = 'in' | 'up';
 type Scan = 'idle' | 'counting' | 'working' | 'failed';
 
-//: Long enough for someone to settle into the oval and blink at least once -
-//: the liveness check needs to see the eyes close and open.
-const COUNT_FROM = 4;
+//: Long enough to settle into the oval before the reading is taken.
+const COUNT_FROM = 3;
 
 /**
  * S1 Welcome: the whole of signing in and signing up, with nothing typed.
@@ -208,10 +207,7 @@ export function WelcomeScreen() {
             <h1 className={s.title}>
               {scan === 'working' ? 'Looking…' : scan === 'failed' ? 'Let’s try that again' : 'Look at the camera'}
             </h1>
-            <p className={s.sub}>
-              Put your face inside the oval, with some light on you — and <b>blink</b>, so we know you
-              are really there and not a photograph.
-            </p>
+            <p className={s.sub}>Put your face inside the oval, with some light on you.</p>
 
             <div className={s.stage}>
               {cameraReady ? (

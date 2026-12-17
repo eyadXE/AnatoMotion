@@ -123,7 +123,9 @@ face:                             # Phase IV items 6, 7, 8: one face pipeline, t
   identify:                       # item 6
     threshold: 0.363              # OpenCV's published same-person cosine threshold for SFace
     min_face_frac: 0.08           # a face smaller than this fraction of the frame is not used
-    require_blink: true           # liveness: a photo on a phone never blinks
+    # No liveness check: a photograph can sign in. Tried and removed because it
+    # got in the way of signing in; face recognition here is a convenience, not
+    # a security boundary.
   affect:                         # item 7 - thresholds on the muscle measurements
     brow_down: 0.35
     squint: 0.30

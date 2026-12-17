@@ -36,7 +36,6 @@ def build_accounts(config: dict, root: Path, source: FrameSource) -> AccountsApi
     questions = QuestionBank(data_dir / "questions.json")
     if cfg.get("seed_demo", True):
         seed_demo_data(users, profiles, assignments)
-    face_cfg = config.get("face", {}).get("identify", {})
     return AccountsApi(
         users,
         profiles,
@@ -45,7 +44,6 @@ def build_accounts(config: dict, root: Path, source: FrameSource) -> AccountsApi
         source,
         questions=questions,
         avatars_dir=data_dir / "avatars",
-        require_blink=face_cfg.get("require_blink", True),
     )
 
 

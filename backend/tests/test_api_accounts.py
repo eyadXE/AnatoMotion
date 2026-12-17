@@ -344,9 +344,8 @@ async def test_a_foreign_page_still_cannot_touch_the_camera(session_client):
 class FakeFaceSource(IdleFrameSource):
     """A camera pipeline that returns a face reading we control."""
 
-    def __init__(self, embedding=None, live=True, ok=True):
+    def __init__(self, embedding=None, ok=True):
         self.embedding = embedding or [0.1] * 128
-        self.live = live
         self.ok = ok
         self.captures = 0
 
@@ -354,7 +353,7 @@ class FakeFaceSource(IdleFrameSource):
         self.captures += 1
         if not self.ok:
             return {"ok": False, "reason": "No face found."}
-        return {"ok": True, "embedding": self.embedding, "frames": frames, "avatar": b"\xff\xd8jpeg", "live": self.live}
+        return {"ok": True, "embedding": self.embedding, "frames": frames, "avatar": b"\xff\xd8jpeg"}
 
     def identifier(self):
         from anatomotion_vision.perception.face.identify import FaceIdentifier
@@ -419,15 +418,6 @@ async def test_nobody_enrolled_means_no_face_login(face_setup):
     client, _ = await face_setup()
     await signup(client, "nour", "Nour Adel", "study123")
     assert (await client.post("/api/auth/login-face", headers=LOCAL)).status == 401
-
-
-async def test_a_photograph_is_refused_because_it_does_not_blink(face_setup):
-    client, source = await face_setup(live=False)
-    _, body = await signup(client, "nour", "Nour Adel", "study123")
-    await client.post(f"/api/users/{body['user']['id']}/face", headers=auth(body["token"]))
-    resp = await client.post("/api/auth/login-face", headers=LOCAL)
-    assert resp.status == 401
-    assert "blink" in (await resp.json())["error"]["message"].lower()
 
 
 async def test_no_face_in_front_of_the_camera_says_so(face_setup):
@@ -543,11 +533,16 @@ async def test_signing_up_needs_a_role(face_setup):
     assert "student or teacher" in (await resp.json())["error"]["message"]
 
 
-async def test_a_photograph_cannot_create_an_account(face_setup):
-    client, _ = await face_setup(live=False)
+async def test_a_photograph_can_sign_in_and_that_is_accepted(face_setup):
+    """There is no liveness check, by the team's choice.
+
+    This test exists so the limitation is recorded rather than discovered: a
+    photograph held up to the camera is indistinguishable from the person, and
+    face recognition here is a convenience, not a security boundary.
+    """
+    client, _ = await face_setup()
     resp = await client.post("/api/auth/face-signup", json={"role": "student"}, headers=LOCAL)
-    assert resp.status == 400
-    assert "blink" in (await resp.json())["error"]["message"].lower()
+    assert resp.status == 200
 
 
 async def test_signing_in_searches_only_the_chosen_role(face_setup):

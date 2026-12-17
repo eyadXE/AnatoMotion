@@ -13,7 +13,6 @@ import pytest
 from anatomotion_vision.perception.face.identify import (
     SFACE_COSINE_THRESHOLD,
     FaceIdentifier,
-    blink_is_live,
     cosine_similarity,
 )
 
@@ -134,22 +133,3 @@ def test_a_missing_model_says_what_to_run(tmp_path):
     with pytest.raises(FileNotFoundError) as exc:
         FaceIdentifier(tmp_path / "a.onnx", tmp_path / "b.onnx")
     assert "fetch_models.sh" in str(exc.value)
-
-
-# ---- liveness --------------------------------------------------------------------------
-
-
-def test_a_blink_counts_as_live():
-    assert blink_is_live([0.05, 0.1, 0.7, 0.9, 0.6, 0.1, 0.05]) is True
-
-
-def test_a_photograph_never_blinks():
-    assert blink_is_live([0.05] * 40) is False
-
-
-def test_eyes_that_close_and_stay_closed_are_not_a_blink():
-    assert blink_is_live([0.05, 0.3, 0.8, 0.9, 0.9, 0.9]) is False
-
-
-def test_no_history_is_not_live():
-    assert blink_is_live([]) is False

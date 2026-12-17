@@ -16,10 +16,11 @@ A small avatar photo is saved as well, but only because the team chose to show
 one in the class list, it is kept in `backend/data/avatars/`, it never leaves
 the machine, and deleting the account deletes it.
 
-**What this does not do.** Without a liveness check a photograph on a phone can
-sign in. The blink check (`blink_is_live`) raises that bar using the eye
-blendshapes item 7 already computes. It is not biometric-grade and the report
-says so.
+**What this does not do.** There is no liveness check, so **a photograph held up
+to the camera can sign in**. That is a deliberate choice by the team - a blink
+test was tried and removed because it got in the way of signing in - and it
+means face recognition here is a convenience, not a security boundary. The
+report says so plainly.
 """
 
 from __future__ import annotations
@@ -47,21 +48,6 @@ def cosine_similarity(a: Iterable[float], b: Iterable[float]) -> float:
     if na < 1e-9 or nb < 1e-9:
         return 0.0
     return float(np.dot(va, vb) / (na * nb))
-
-
-def blink_is_live(eye_closure_history: list[float], closed: float = 0.5, open_: float = 0.2) -> bool:
-    """True when the eyes have clearly closed and reopened.
-
-    A photograph held up to the camera never blinks. This is a cheap liveness
-    check, not a biometric one: a short video of someone blinking would pass it.
-    """
-    saw_closed = False
-    for value in eye_closure_history:
-        if value >= closed:
-            saw_closed = True
-        elif saw_closed and value <= open_:
-            return True
-    return False
 
 
 class FaceIdentifier:

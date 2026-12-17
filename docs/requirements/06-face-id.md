@@ -92,29 +92,19 @@ The camera still never runs silently: you ask for it, it opens, it closes.
 
 ---
 
-## 4. Liveness: the blink check
+## 4. No liveness check — stated, not hidden
 
-Without one, a photograph held up on a phone would sign in. The check reuses the
-eye measurements item 7 already computes:
+A blink test was built and then **removed at the team's request**: it got in
+the way of signing in, which is the thing it was protecting.
 
-```python
-def blink_is_live(eye_closure_history, closed=0.5, open_=0.2) -> bool:
-    """True when the eyes have clearly closed and reopened."""
-    saw_closed = False
-    for value in eye_closure_history:
-        if value >= closed:
-            saw_closed = True
-        elif saw_closed and value <= open_:
-            return True
-    return False
-```
+The consequence is straightforward and belongs in the report rather than in a
+footnote: **a photograph held up to the camera will sign in.** Face recognition
+here is a convenience that saves typing a password — and since there is no
+password at all, it is the whole front door. For a single-machine classroom
+tool with no sensitive data behind it, the team judged the trade worth making.
 
-**This is not biometric-grade and the report says so.** A short video of someone
-blinking would pass it. It raises the bar past the obvious attack; it does not
-make face sign-in a security boundary, which is why the account's real
-protection is still a hashed password.
-
----
+There is a test asserting that a photograph *does* get in, so the limitation is
+recorded in the suite rather than discovered during a demo.
 
 ## 5. Privacy
 
@@ -172,6 +162,5 @@ real camera and a real face, which no test here can fake.
 2. Sign out. On the sign-in screen press **◉ Sign in with your face** and blink.
    You are in, as Nour, with her settings and her assignment.
 3. Ask someone else to try: *"Face not recognised. Sign in with your password."*
-4. Hold up a photo of yourself: *"Please blink so we know you are really there."*
-5. **Settings → Delete face data** → face sign-in stops working; the password
-   does not.
+4. Hold up a photo of yourself: **it signs you in** — the honest limitation, and
+   worth demonstrating rather than hiding.

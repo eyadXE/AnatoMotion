@@ -110,7 +110,6 @@ class AccountsApi:
         avatars_dir: Path | None = None,
         face_frames: int = 4,
         enrol_frames: int = 6,
-        require_blink: bool = True,
     ) -> None:
         self.users = users
         self.profiles = profiles
@@ -124,7 +123,6 @@ class AccountsApi:
         self.avatars_dir = Path(avatars_dir or (profiles.directory.parent / "avatars"))
         self.face_frames = face_frames
         self.enrol_frames = enrol_frames
-        self.require_blink = require_blink
 
     # ---- wiring -----------------------------------------------------------
 
@@ -397,9 +395,6 @@ class AccountsApi:
         body = await self._body(request)
         role = self._role_of(body)
         result = await self._capture(self.enrol_frames)
-        if self.require_blink and not result.get("live"):
-            raise AccountError("invalid", "Please blink so we know you are really there.")
-
         # Refuse to make a second account for a face we already know, or one
         # person could quietly accumulate profiles and lose their own work.
         identify = getattr(self.source, "identifier", None)
@@ -429,9 +424,6 @@ class AccountsApi:
             raise AccountError("invalid", "Choose student or teacher first.")
 
         result = await self._capture(self.face_frames)
-        if self.require_blink and not result.get("live"):
-            raise AccountError("auth", "Please blink so we know you are really there.")
-
         identify = getattr(self.source, "identifier", None)
         identifier = identify() if callable(identify) else None
         if identifier is None:
