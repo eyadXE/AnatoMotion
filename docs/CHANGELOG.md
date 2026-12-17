@@ -123,3 +123,32 @@ Press any key → "The keyboard is off here."
 - Tests: backend 130, frontend 52 unit + 7 Playwright e2e, all green. The e2e suite walks the whole
   teacher → student loop and checks that a student is refused the console with a 403 even when the
   API is called directly.
+
+## Phase IV items 3-8: AR, YOLO, $1 strokes, face ID, expression, gaze (2026-12-17)
+
+**Demo:** `scripts/dev.sh`. Sign in (`nour` / `study123`, or by face once enrolled). Open an organ:
+press **◳** for the AR view and hold [`docs/ar-marker.png`](ar-marker.png) up on a phone — the heart
+sits on the card at life size and turns with it. Press **✎** for air commands and draw a **◯** to
+reset the view or a **?** to list them. Frown at the screen for five seconds and the app offers
+help. Take an assigned quiz: the names vanish, and afterwards you see where you looked. Sign in as
+`hani` → **Class progress**: scores, the question that confused each student, and their attention map.
+
+- **Item 3 — AR object.** `perception/anchor/`: ArUco marker (`solvePnP` with `IPPE_SQUARE`,
+  detector tuned for a phone screen) with an open-palm fallback. The service streams clean video on
+  `/camera` and an anchor pose on the frame message; the browser composites with the three.js canvas
+  it already had. Life size comes from `realSizeM` in `organs.json`. Both idle until the view is on.
+- **Item 4 — YOLO pen.** `perception/pen/yolo.py`: detects **any** pen, not a coloured cap.
+  Inference on `cv2.dnn` reading an exported ONNX, so the app needs no PyTorch or CUDA. IoU tracking
+  that coasts through missed frames; the tip is the end of the box away from the nearest wrist.
+  `tools/capture_pen_dataset.py` and `tools/train_pen.py`. **The trained model is still to come.**
+- **Item 5 — $1 strokes.** `interpretation/actions/`: the recognizer implemented from the UIST 2007
+  paper, with per-template rotation invariance and uniform scaling for thin strokes. Six strokes,
+  four with the pen (object) and two with the wrist (skeleton), bound per screen like every gesture.
+- **Items 6-8 — one face pipeline** at ~10 fps: YuNet + SFace identification with a blink check
+  (item 6), four expression states from MediaPipe's blendshapes with PERCLOS for tiredness (item 7),
+  and gaze from the iris landmarks with a five-dot calibration, regions rather than pixels, and an
+  attention heatmap (item 8). Expression and gaze join item 2's rule table.
+- **Found by running it live:** a page joining a session in progress never learned the face state,
+  because both `awareness` and `face` are change-only messages.
+- Tests: backend 320, frontend 105, Playwright 16. Measured live on the target machine with the
+  camera: 30.8 fps, 15 ms latency, with hands, pen, face and the AR anchor search all running.
