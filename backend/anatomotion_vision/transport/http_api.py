@@ -27,7 +27,7 @@ from typing import Any, Awaitable, Callable
 
 from aiohttp import web
 
-from ..accounts import AccountError, ProfileStore, QuestionBank, SessionStore, UserStore
+from ..accounts import AccountError, ModuleStore, ProfileStore, QuestionBank, SessionStore, UserStore
 from ..accounts.assignments import AssignmentStore
 from ..accounts.store import User
 from ..interpretation.frame_source import FrameSource
@@ -107,6 +107,7 @@ class AccountsApi:
         source: FrameSource | None = None,
         *,
         questions: QuestionBank | None = None,
+        modules: ModuleStore | None = None,
         avatars_dir: Path | None = None,
         face_frames: int = 4,
         enrol_frames: int = 6,
@@ -117,6 +118,8 @@ class AccountsApi:
         self.sessions = sessions
         # Teacher-written quiz questions, kept so they can be reused (item 1).
         self.questions = questions or QuestionBank(profiles.directory.parent / "questions.json")
+        # Modules: what a teacher gives a student (Phase IV item 1).
+        self.modules = modules or ModuleStore(profiles.directory.parent / "modules.json")
         # The camera pipeline, so a study session can open and release the device.
         self.source = source
         # Face identification (item 6).
@@ -144,6 +147,11 @@ class AccountsApi:
         r.add_delete("/api/assignments/{id}", self.delete_assignment)
         r.add_post("/api/assignments/{id}/submit", self.submit_assignment)
         r.add_get("/api/class", self.class_view)
+        # Modules: the teacher's two operations, and the student's results
+        r.add_get("/api/modules", self.list_modules)
+        r.add_put("/api/modules/{module}/students/{id}", self.add_to_module)
+        r.add_delete("/api/modules/{module}/students/{id}", self.remove_from_module)
+        r.add_post("/api/modules/{module}/result", self.submit_module_result)
         # Teacher-written quiz questions
         r.add_get("/api/questions", self.list_questions)
         r.add_post("/api/questions", self.create_question)
@@ -286,6 +294,7 @@ class AccountsApi:
         self._avatar_path(target_id).unlink(missing_ok=True)
         await asyncio.to_thread(self.profiles.delete, target_id)
         await asyncio.to_thread(self.assignments.drop_student, target_id)
+        await asyncio.to_thread(self.modules.drop_student, target_id)
         self.sessions.revoke_user(target_id)
         log.info("deleted account %s (%s)", user.username, user.role)
         return self._ok(request, user=self.users.public(user))
@@ -510,6 +519,49 @@ class AccountsApi:
             await asyncio.to_thread(self.source.stop)
         return self._ok(request, camera="stopped")
 
+    # ---- modules (item 1) ------------------------------------------------------------
+
+    @api_route
+    async def list_modules(self, request: web.Request) -> web.Response:
+        """A teacher sees every module and who is in it; a student sees theirs."""
+        actor = await self._actor(request)
+        if actor.is_teacher:
+            overview = await asyncio.to_thread(self.modules.overview)
+            users = await asyncio.to_thread(self.users.list_users)
+            students = [self.users.public(u) for u in users if u.role == "student"]
+            return self._ok(request, modules=overview, students=students)
+        mine = await asyncio.to_thread(self.modules.for_student, actor.id)
+        return self._ok(request, modules=mine)
+
+    @api_route
+    async def add_to_module(self, request: web.Request) -> web.Response:
+        actor = await self._teacher(request)
+        student = await asyncio.to_thread(self.users.require, request.match_info["id"])
+        if student.role != "student":
+            raise AccountError("forbidden", "Modules are given to students.")
+        entry = await asyncio.to_thread(
+            self.modules.add, actor, request.match_info["module"], student.id
+        )
+        return self._ok(request, enrolled=True, entry=entry)
+
+    @api_route
+    async def remove_from_module(self, request: web.Request) -> web.Response:
+        actor = await self._teacher(request)
+        await asyncio.to_thread(
+            self.modules.remove, actor, request.match_info["module"], request.match_info["id"]
+        )
+        return self._ok(request, enrolled=False)
+
+    @api_route
+    async def submit_module_result(self, request: web.Request) -> web.Response:
+        """A student hands in the quiz that ends a module."""
+        actor = await self._actor(request)
+        body = await self._body(request)
+        result = await asyncio.to_thread(
+            self.modules.record_result, actor, request.match_info["module"], body
+        )
+        return self._ok(request, result=result)
+
     # ---- the question bank ------------------------------------------------------------
 
     @api_route
@@ -545,10 +597,10 @@ class AccountsApi:
 
         One call so the console renders in a single round trip.
         """
-        actor = await self._teacher(request)
+        await self._teacher(request)
         users = await asyncio.to_thread(self.users.list_users)
         students = [u for u in users if u.role == "student"]
-        items = await asyncio.to_thread(self.assignments.for_teacher, actor.id)
+        overview = await asyncio.to_thread(self.modules.overview)
         rows = []
         for student in students:
             profile = await asyncio.to_thread(self.profiles.get, student.id)
@@ -556,11 +608,12 @@ class AccountsApi:
                 {
                     "user": self.users.public(student),
                     "progress": profile.get("progress", {}),
-                    "submissions": {
-                        a["id"]: (a.get("submissions") or {}).get(student.id)
-                        for a in items
-                        if student.id in a.get("assignedTo", [])
+                    # One row per student: their modules, and the result of each.
+                    "modules": {
+                        module: entry[student.id]
+                        for module, entry in overview.items()
+                        if student.id in entry
                     },
                 }
             )
-        return self._ok(request, assignments=items, students=rows)
+        return self._ok(request, students=rows)

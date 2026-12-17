@@ -225,39 +225,93 @@ async def test_teacher_may_read_a_student_profile(client, teacher, student):
 # ---- assignments and the class view --------------------------------------------------------
 
 
-async def test_assign_study_and_quiz_then_submit_and_report(client, teacher, student):
-    created = await client.post(
-        "/api/assignments",
-        json={
-            "title": "Heart valves",
-            "organ": "heart",
-            "parts": ["mitral_valve", "aortic_valve"],
-            "quiz": [{"id": "q1", "type": "point", "prompt": "Point at the mitral valve", "partId": "mitral_valve"}],
-            "assignedTo": [student["id"]],
-            "dueAt": 1800000000,
-        },
-        headers=auth(teacher["token"]),
-    )
-    assert created.status == 200
-    assignment_id = (await created.json())["assignment"]["id"]
+async def test_a_teacher_gives_a_module_and_sees_the_result(client, teacher, student):
+    """The whole loop, in the shape it has now: give out a module, the student
+    sits its quiz, the score comes back on the class view."""
+    auth_teacher = auth(teacher["token"])
+
+    given = await client.put(f"/api/modules/heart/students/{student['id']}", headers=auth_teacher)
+    assert given.status == 200
+    assert (await given.json())["enrolled"] is True
 
     login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
     token = (await login.json())["token"]
 
-    mine = await (await client.get("/api/assignments", headers=auth(token))).json()
-    assert mine["assignments"][0]["title"] == "Heart valves"
+    mine = await (await client.get("/api/modules", headers=auth(token))).json()
+    assert list(mine["modules"]) == ["heart"]
+    assert mine["modules"]["heart"]["result"] is None
 
-    submit = await client.post(
-        f"/api/assignments/{assignment_id}/submit",
+    handed = await client.post(
+        "/api/modules/heart/result",
         json={"score": 4, "total": 5, "confused": ["q3"], "durationS": 212},
         headers=auth(token),
     )
-    assert submit.status == 200
+    assert handed.status == 200
 
-    report = await (await client.get("/api/class", headers=auth(teacher["token"]))).json()
+    report = await (await client.get("/api/class", headers=auth_teacher)).json()
     row = next(r for r in report["students"] if r["user"]["id"] == student["id"])
-    assert row["submissions"][assignment_id]["score"] == 4
-    assert row["submissions"][assignment_id]["confused"] == ["q3"]
+    assert row["modules"]["heart"]["result"]["score"] == 4
+    assert row["modules"]["heart"]["result"]["confused"] == ["q3"]
+
+
+async def test_taking_a_module_away_takes_the_result_with_it(client, teacher, student):
+    auth_teacher = auth(teacher["token"])
+    await client.put(f"/api/modules/brain/students/{student['id']}", headers=auth_teacher)
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    await client.post("/api/modules/brain/result", json={"score": 2, "total": 3}, headers=auth(token))
+
+    removed = await client.delete(f"/api/modules/brain/students/{student['id']}", headers=auth_teacher)
+    assert removed.status == 200
+    mine = await (await client.get("/api/modules", headers=auth(token))).json()
+    assert mine["modules"] == {}
+
+
+async def test_giving_the_same_module_twice_is_harmless(client, teacher, student):
+    # A dwell can easily fire twice; it must not matter.
+    headers = auth(teacher["token"])
+    first = await client.put(f"/api/modules/heart/students/{student['id']}", headers=headers)
+    second = await client.put(f"/api/modules/heart/students/{student['id']}", headers=headers)
+    assert first.status == second.status == 200
+    assert (await first.json())["entry"]["enrolledAt"] == (await second.json())["entry"]["enrolledAt"]
+
+
+async def test_a_student_cannot_give_out_modules(client, teacher, student):
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    resp = await client.put(f"/api/modules/heart/students/{student['id']}", headers=auth(token))
+    assert resp.status == 403
+
+
+async def test_a_result_for_a_module_you_were_never_given_is_refused(client, teacher, student):
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    resp = await client.post("/api/modules/liver/result", json={"score": 5, "total": 5}, headers=auth(token))
+    assert resp.status == 403
+
+
+async def test_a_score_cannot_exceed_the_number_of_questions(client, teacher, student):
+    headers = auth(teacher["token"])
+    await client.put(f"/api/modules/kidney/students/{student['id']}", headers=headers)
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    await client.post("/api/modules/kidney/result", json={"score": 99, "total": 5}, headers=auth(token))
+    report = await (await client.get("/api/class", headers=headers)).json()
+    row = next(r for r in report["students"] if r["user"]["id"] == student["id"])
+    assert row["modules"]["kidney"]["result"]["score"] == 5
+
+
+async def test_nonsense_module_ids_are_refused(client, teacher, student):
+    headers = auth(teacher["token"])
+    assert (await client.put(f"/api/modules/..%2Fetc/students/{student['id']}", headers=headers)).status in (400, 404)
+
+
+async def test_deleting_a_student_takes_them_out_of_every_module(client, teacher, student):
+    headers = auth(teacher["token"])
+    await client.put(f"/api/modules/heart/students/{student['id']}", headers=headers)
+    await client.delete(f"/api/users/{student['id']}", headers=headers)
+    overview = await (await client.get("/api/modules", headers=headers)).json()
+    assert all(student["id"] not in entry for entry in overview["modules"].values())
 
 
 async def test_a_student_cannot_create_an_assignment(client, teacher, student):
