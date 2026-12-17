@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { PREVIEW_URL } from '../../app.config';
+import { useAuth } from '../../core/auth';
 import { useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
 import { usePointerSource, useServiceState, vision } from '../../input';
@@ -31,9 +32,11 @@ export function CalibrationScreen() {
   const showToast = useApp((st) => st.showToast);
   const service = useServiceState();
 
+  const role = useAuth((st) => st.user?.role);
   const finish = () => {
     setPersisted({ calibrated: true });
-    replace({ name: tutorialDone ? 'home' : 'tutorial' });
+    const next = role === 'teacher' ? 'teacher' : 'home';
+    replace({ name: tutorialDone ? next : 'tutorial' });
   };
   const skip = () => {
     vision.send({ v: 1, type: 'calibrate', action: 'reset' });

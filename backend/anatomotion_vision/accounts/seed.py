@@ -13,10 +13,7 @@ printed in the README; this is a local, offline, single-machine tool.
 from __future__ import annotations
 
 import logging
-import time
-from typing import Any
-
-from .assignments import AssignmentStore
+from .modules import ModuleStore
 from .errors import AccountError
 from .profiles import ProfileStore
 from .store import UserStore
@@ -33,36 +30,7 @@ DEMO_STUDENTS = [
     {"username": "laila", "name": "Laila Mostafa", "password": "study123"},
 ]
 
-# One assignment on the heart valves: two parts to study, then a five-question
-# quiz. Every question is answerable by pointing (no keyboard in the study stage).
-DEMO_QUIZ: list[dict[str, Any]] = [
-    {"id": "q1", "type": "point", "prompt": "Point at the mitral valve", "partId": "mitral_valve"},
-    {"id": "q2", "type": "point", "prompt": "Point at the aortic valve", "partId": "aortic_valve"},
-    {
-        "id": "q3",
-        "type": "choice",
-        "prompt": "Which valve sits between the left atrium and the left ventricle?",
-        "options": ["Mitral valve", "Aortic valve", "Tricuspid valve", "Pulmonary valve"],
-        "answer": 0,
-    },
-    {
-        "id": "q4",
-        "type": "choice",
-        "prompt": "How many cusps does the mitral valve have?",
-        "options": ["One", "Two", "Three", "Four"],
-        "answer": 1,
-    },
-    {
-        "id": "q5",
-        "type": "choice",
-        "prompt": "Where is the mitral valve best heard?",
-        "options": ["Right 2nd intercostal space", "Left 2nd intercostal space", "Apex", "Left sternal border"],
-        "answer": 2,
-    },
-]
-
-
-def seed_demo_data(users: UserStore, profiles: ProfileStore, assignments: AssignmentStore) -> bool:
+def seed_demo_data(users: UserStore, profiles: ProfileStore, modules: ModuleStore) -> bool:
     """Create the demo accounts. Returns True if anything was created."""
     if users.count() > 0:
         return False
@@ -95,25 +63,12 @@ def seed_demo_data(users: UserStore, profiles: ProfileStore, assignments: Assign
             {"progress": {"lastOrgan": "heart", "tutorialDone": True, "partsViewed": ["heart/mitral_valve"]}},
         )
 
-    assignment = assignments.create(
-        teacher,
-        {
-            "title": "Heart valves",
-            "organ": "heart",
-            "parts": ["mitral_valve", "aortic_valve"],
-            "quiz": DEMO_QUIZ,
-            "dueAt": time.time() + 24 * 3600,
-            "assignedTo": [s.id for s in students],
-        },
-    )
-
-    if len(students) >= 2:
-        assignments.submit(
-            students[0], assignment["id"], {"score": 4, "total": 5, "confused": ["q3"], "durationS": 212.0}
-        )
-        assignments.submit(
-            students[1], assignment["id"], {"score": 5, "total": 5, "confused": [], "durationS": 178.0}
-        )
+    # Give the first two students the heart module, so the class view and the
+    # student flow both have something in them the first time they are opened.
+    for student in students[:2]:
+        modules.add(teacher, "heart", student.id)
+    if students:
+        modules.record_result(students[0], "heart", {"score": 4, "total": 5, "confused": ["q3"], "durationS": 212.0})
 
     log.info(
         "seeded demo accounts: teacher %s / %s, %d students / %s",

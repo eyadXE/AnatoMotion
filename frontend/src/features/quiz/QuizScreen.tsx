@@ -3,9 +3,9 @@ import { useContext } from '../../core/context';
 import { sessionHeatmap } from '../../core/heatmap';
 import { loadOrgan, type OrganContent } from '../../core/content';
 import { log } from '../../core/logger';
-import { isCorrect, type QuizQuestion } from '../../core/quiz';
+import { isCorrect, loadQuestionBank, type QuizQuestion } from '../../core/quiz';
 import { currentRoute, useApp } from '../../core/store';
-import { listMyAssignments, submitQuiz, type StudentAssignment } from '../../core/teaching';
+import { listModules, submitModuleResult, type Module } from '../../core/modules';
 import { useScreen } from '../../core/useScreen';
 import { B, useBindings } from '../../input/bindings';
 import { useGestureTarget } from '../../input/useGestureTarget';
@@ -40,13 +40,14 @@ interface Answer {
  */
 export function QuizScreen() {
   useScreen('quiz');
-  const assignmentId = useApp((st) => currentRoute(st).params?.assignment ?? '');
+  const moduleId = useApp((st) => currentRoute(st).params?.module ?? '');
   const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
   const paused = useApp((st) => st.paused);
   const showToast = useApp((st) => st.showToast);
 
-  const [assignment, setAssignment] = useState<StudentAssignment | null>(null);
+  const [module, setModule] = useState<Module | null>(null);
+  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [content, setContent] = useState<OrganContent | null>(null);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -70,27 +71,32 @@ export function QuizScreen() {
     return () => ctx.setActivity('browsing');
   }, []);
 
+  /**
+   * The quiz that ends a module: its questions come from the ready-made bank
+   * shipped with that organ's content, so there is nothing for anyone to write.
+   */
   useEffect(() => {
     let live = true;
-    void listMyAssignments()
-      .then(async (all) => {
-        const found = all.find((a) => a.id === assignmentId) ?? all.find((a) => !a.submission) ?? null;
+    void Promise.all([listModules(), loadQuestionBank(moduleId)])
+      .then(async ([all, bank]) => {
         if (!live) return;
-        if (!found) {
-          setError('That assignment is not available any more.');
+        const found = all.find((m) => m.id === moduleId) ?? null;
+        if (!found || bank.length === 0) {
+          setError('That module has no quiz yet.');
           return;
         }
-        setAssignment(found);
-        const organ = await loadOrgan(found.organ);
+        setModule(found);
+        setQuestions(bank.map((q, i) => ({ ...q, id: `q${i + 1}` })));
+        const organ = await loadOrgan(found.id);
         if (!live) return;
         setContent(organ);
         useViewer.getState().init(organ.organ.defaultCamera.yaw, organ.organ.defaultCamera.pitch);
       })
-      .catch(() => live && setError('Could not load your assignment.'));
+      .catch(() => live && setError('Could not load the quiz.'));
     return () => {
       live = false;
     };
-  }, [assignmentId]);
+  }, [moduleId]);
 
   // Freeze the per-question timer while the session is paused (item 2: stepped away).
   useEffect(() => {
@@ -102,7 +108,6 @@ export function QuizScreen() {
     }
   }, [paused]);
 
-  const questions: QuizQuestion[] = assignment?.quiz ?? [];
   const question = questions[index];
 
   /**
@@ -150,11 +155,11 @@ export function QuizScreen() {
   // Submit once, when the last answer is in.
   const submitted = useRef(false);
   useEffect(() => {
-    if (!done || submitted.current || !assignment) return;
+    if (!done || submitted.current || !module) return;
     submitted.current = true;
     const score = answers.filter((a) => a.correct).length;
     const durationS = answers.reduce((total, a) => total + a.ms, 0) / 1000;
-    void submitQuiz(assignment.id, {
+    void submitModuleResult(module.id, {
       score,
       total: questions.length,
       answers: answers.map((a) => ({ id: a.questionId, given: a.given, correct: a.correct, ms: Math.round(a.ms) })),
@@ -165,7 +170,7 @@ export function QuizScreen() {
     })
       .then(() => showToast('Sent to your teacher'))
       .catch(() => showToast('Saved locally — could not reach the service'));
-  }, [done, assignment, answers, questions.length, showToast]);
+  }, [done, module, answers, questions.length, showToast]);
 
   useBindings(
     done
@@ -178,11 +183,11 @@ export function QuizScreen() {
         ],
   );
 
-  const crumbs = ['Assignment', assignment?.title ?? '…', done ? 'Result' : `Question ${index + 1}`];
+  const crumbs = ['Module', module?.name ?? '…', done ? 'Result' : `Question ${index + 1}`];
 
   if (error) {
     return (
-      <Screen crumbs={['Assignment']}>
+      <Screen crumbs={['Module']}>
         <div className={s.result}>
           <p className={s.scoreSub}>{error}</p>
           <GestureButton id="quiz:back" label="Back" icon="◀" variant="primary" onSelect={back} />
@@ -221,7 +226,7 @@ export function QuizScreen() {
             <HeatmapView data={sessionHeatmap.toJSON()} caption="Where you looked:" />
           )}
           <div className={s.resultActions}>
-            <GestureButton id="quiz:done" label="Back to the organ" icon="◀" variant="primary" onSelect={back} />
+            <GestureButton id="quiz:done" label="Back to the module" icon="◀" variant="primary" onSelect={back} />
           </div>
         </div>
       </Screen>

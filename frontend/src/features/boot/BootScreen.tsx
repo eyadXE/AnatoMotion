@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { APP_NAME, DEV_INPUT } from '../../app.config';
+import { useAuth } from '../../core/auth';
 import { useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
 import { useServiceState } from '../../input';
@@ -18,6 +19,7 @@ export function BootScreen() {
   const service = useServiceState();
   const calibrated = useApp((st) => st.calibrated);
   const replace = useApp((st) => st.replace);
+  const role = useAuth((st) => st.user?.role);
   const st = service.status;
   const connected = service.connection === 'open';
   const ready = connected && st?.camera === 'ok' && st.models.hands === 'ok';
@@ -27,7 +29,8 @@ export function BootScreen() {
     const go = () => {
       if (done.current) return;
       done.current = true;
-      replace({ name: calibrated ? 'home' : 'calibration' });
+      // A teacher goes to their own screen; a student to the start menu.
+      replace({ name: calibrated ? (role === 'teacher' ? 'teacher' : 'home') : 'calibration' });
     };
     if (ready) {
       const id = setTimeout(go, 700);
@@ -38,7 +41,7 @@ export function BootScreen() {
       const id = setTimeout(go, 2500);
       return () => clearTimeout(id);
     }
-  }, [ready, calibrated, replace]);
+  }, [ready, calibrated, replace, role]);
 
   const steps: { label: string; state: StepState; detail: string }[] = [
     { label: 'Camera service', state: connected ? 'ok' : 'wait', detail: connected ? 'Connected' : 'Starting…' },

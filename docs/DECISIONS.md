@@ -425,3 +425,26 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      plus that the welcome screen contains no input fields at all.
 131. **The teacher console is still a keyboard screen**, and is the only one left. Phase B rebuilds
      it with gestures, at which point `DESK_ROUTES` goes away entirely.
+
+## Phase IV — Phase B: modules, and the last keyboard screen goes (2026-12-17)
+
+132. **A module is an organ with everything that belongs to it** - the model, the material and the
+     question bank that ends it. The teacher's whole job is two gestures: dwell on a student to put
+     them in, dwell again to take them out. The old builder asked them to tick structures and
+     compose a quiz, which needed a keyboard.
+133. **The teacher console is gone.** Three keyboard tabs became three pointing screens: Teaching,
+     Modules, Class progress. `DESK_ROUTES` is now empty - there is no keyboard screen left
+     anywhere in the app.
+134. **Module ids are opaque to the backend.** They are the organ ids the content layer already
+     uses; a second list of organs on the server would be a second thing to keep in step.
+135. **Taking a module away takes the result with it.** A score for a module nobody is in is a
+     number no one can explain.
+136. **Giving the same module twice is harmless.** A dwell fires twice easily, so `add` is
+     idempotent and keeps the original enrolment time.
+137. **A result is clamped to the questions asked**, so a bad client cannot write 99/5.
+138. **The quiz comes from the shipped bank**, keyed by organ - nothing to author, which is what
+     makes it work without a keyboard. The teacher's own-question form went with the console.
+139. **The assignment store, its API and its builder are deleted**, not left dormant. Dead code
+     that still answers HTTP is a second way into the system.
+140. **Teachers land on their own screen** after the camera check, students on the start menu; the
+     boot, calibration and tutorial screens all route by role.

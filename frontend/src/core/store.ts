@@ -6,7 +6,10 @@ import { load, save } from './storage';
 export type RouteName =
   // Phase IV: the face is the account, so there is nothing to type anywhere.
   | 'welcome'
-  | 'console'
+  // the teacher's side, all pointed at
+  | 'teacher'
+  | 'modules'
+  | 'class'
   | 'boot'
   | 'calibration'
   | 'home'
@@ -19,18 +22,19 @@ export type RouteName =
   | 'goodbye';
 
 /**
- * The last screen still operated with a keyboard and mouse.
+ * Nothing is operated with a keyboard any more.
  *
- * Everything else is pointed at. The teacher console is rebuilt as a gesture
- * screen in the next phase, and this set goes with it.
+ * Kept as an empty set, and as a named idea, because the app still asks "is
+ * this a keyboard screen?" in one place - and the honest answer everywhere is
+ * now no.
  */
-export const DESK_ROUTES: ReadonlySet<RouteName> = new Set<RouteName>(['console']);
+export const DESK_ROUTES: ReadonlySet<RouteName> = new Set<RouteName>();
 
 export const isDeskRoute = (name: RouteName): boolean => DESK_ROUTES.has(name);
 
 export interface Route {
   name: RouteName;
-  params?: { organ?: string; assignment?: string };
+  params?: { organ?: string; module?: string };
 }
 
 export interface ConfirmRequest {

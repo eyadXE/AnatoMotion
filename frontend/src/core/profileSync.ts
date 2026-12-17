@@ -84,7 +84,7 @@ export function flushProfileSync(): void {
   }
 }
 
-/** Record that the user opened a part, for assignment progress. */
+/** Record that the user opened a part, for module progress. */
 export function recordPartViewed(organ: string, part: string): void {
   const { status, profile } = useAuth.getState();
   if (status !== 'signedIn' || !profile) return;

@@ -60,20 +60,37 @@ export async function signInAs(page: Page, request: APIRequestContext, username:
 }
 
 /**
- * Remove every assignment the teacher owns.
+ * Take every student out of every module.
  *
- * Tests that assert "this is the first thing on the student's home screen" have
- * to start from a known state: the home screen shows the *soonest due* piece of
- * unfinished work, so a leftover assignment from an earlier run - or the demo
- * seed - would outrank the one the test just made.
+ * Tests that assert what a student sees have to start from a known state: the
+ * demo seed gives two students the heart module, and an earlier run may have
+ * left more.
  */
-export async function resetAssignments(request: APIRequestContext): Promise<void> {
+export async function resetModules(request: APIRequestContext): Promise<void> {
   const teacher = await apiLogin(request, 'hani', 'teach123');
   const headers = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
-  const { assignments } = await (await request.get(`${API}/assignments`, { headers })).json();
-  for (const a of assignments as { id: string }[]) {
-    await request.delete(`${API}/assignments/${a.id}`, { headers });
+  const { modules } = await (await request.get(`${API}/modules`, { headers })).json();
+  for (const [module, students] of Object.entries(modules as Record<string, Record<string, unknown>>)) {
+    for (const studentId of Object.keys(students)) {
+      await request.delete(`${API}/modules/${module}/students/${studentId}`, { headers });
+    }
   }
+}
+
+/** Put one student into one module, for tests about what happens next. */
+export async function giveModule(
+  request: APIRequestContext,
+  username: string,
+  module: string,
+): Promise<{ id: string; name: string }> {
+  const teacher = await apiLogin(request, 'hani', 'teach123');
+  const headers = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
+  const { users } = await (await request.get(`${API}/users`, { headers })).json();
+  const student = (users as { id: string; name: string; username: string }[]).find(
+    (u) => u.username === username,
+  )!;
+  await request.put(`${API}/modules/${module}/students/${student.id}`, { headers });
+  return student;
 }
 
 /** Remove every question the teacher has written, for a known starting point. */
@@ -85,4 +102,17 @@ export async function resetQuestions(request: APIRequestContext, organ?: string)
   for (const q of questions as { id: string }[]) {
     await request.delete(`${API}/questions/${q.id}`, { headers });
   }
+}
+
+/**
+ * Mark someone as already calibrated, so a test lands on the app rather than
+ * the calibration wizard. A returning user is the normal case.
+ */
+export async function markCalibrated(request: APIRequestContext, username: string, password: string) {
+  const { token, user } = await apiLogin(request, username, password);
+  await request.put(`${API}/users/${user.id}/profile`, {
+    headers: { ...LOCAL, Authorization: `Bearer ${token}` },
+    data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true } },
+  });
+  return { token, user };
 }

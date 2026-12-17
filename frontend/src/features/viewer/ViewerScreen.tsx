@@ -3,7 +3,7 @@ import { loadOrgan, SYSTEM_LABEL, type OrganContent } from '../../core/content';
 import { useContext, useEffects } from '../../core/context';
 import { log } from '../../core/logger';
 import { recordPartViewed } from '../../core/profileSync';
-import { listMyAssignments, type StudentAssignment } from '../../core/teaching';
+import { listModules, myModules, type Enrolment, type Module } from '../../core/modules';
 import { GestureButton } from '../../ui/GestureButton';
 import { currentRoute, useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
@@ -30,7 +30,7 @@ const HELP_TEXT =
 export function ViewerScreen() {
   useScreen('viewer');
   const organId = useApp((st) => currentRoute(st).params?.organ ?? 'heart');
-  const assignmentId = useApp((st) => currentRoute(st).params?.assignment);
+  const moduleId = useApp((st) => currentRoute(st).params?.module);
   const navigate = useApp((st) => st.navigate);
   const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
@@ -71,7 +71,8 @@ export function ViewerScreen() {
     return () => ctx.setActivity('browsing');
   }, [lectureMode]);
   const [content, setContent] = useState<OrganContent | null>(null);
-  const [assignment, setAssignment] = useState<StudentAssignment | null>(null);
+  const [module, setModule] = useState<Module | null>(null);
+  const [enrolment, setEnrolment] = useState<Enrolment | null>(null);
   const [studied, setStudied] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const api = useRef<SceneApi | null>(null);
@@ -101,21 +102,21 @@ export function ViewerScreen() {
     };
   }, [organId, setPersisted]);
 
-  // The assignment this organ was opened for, if any (item 1 + 2: the "when" signal).
+  // The module this organ was opened as, if any: it brings the quiz with it.
   useEffect(() => {
-    if (!assignmentId) return;
+    if (!moduleId) return;
     let live = true;
-    void listMyAssignments()
-      .then((all) => {
-        const found = all.find((a) => a.id === assignmentId) ?? null;
+    void Promise.all([listModules(), myModules()])
+      .then(([all, mine]) => {
         if (!live) return;
-        setAssignment(found);
+        setModule(all.find((m) => m.id === moduleId) ?? null);
+        setEnrolment(mine[moduleId] ?? null);
       })
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [assignmentId]);
+  }, [moduleId]);
 
   /** Move through the organ's structures in order (bound to a left sweep). */
   const stepPart = (delta: number) => {
@@ -254,28 +255,27 @@ export function ViewerScreen() {
             aria-hidden
           />
           <ViewTools hasShells={hasShells} />
-          {assignment && content && (
-            <div className={s.assignment}>
-              <span className={s.assignmentTitle}>{assignment.title}</span>
-              <span className={s.assignmentParts}>
-                {assignment.parts.map((id) => {
-                  const part = content.parts.find((p) => p.id === id);
-                  const seen = studied.includes(id);
-                  return (
-                    <span key={id} className={seen ? s.partDone : s.partTodo}>
-                      {seen ? '✓' : '○'} {part?.name ?? id}
-                    </span>
-                  );
-                })}
+          {module && content && (
+            <div className={s.moduleStrip}>
+              <span className={s.moduleTitle}>{module.name} module</span>
+              <span className={s.moduleParts}>
+                <span className={studied.length ? s.partDone : s.partTodo}>
+                  {studied.length} of {content.parts.length} structures opened
+                </span>
               </span>
-              {assignment.quiz.length > 0 && !assignment.submission && (
+              {module.questions > 0 && (
                 <GestureButton
                   id="viewer:quiz"
-                  label={`Take the quiz (${assignment.quiz.length})`}
+                  label={
+                    enrolment?.result
+                      ? `Quiz done — ${enrolment.result.score}/${enrolment.result.total}`
+                      : `Take the quiz (${module.questions})`
+                  }
                   icon="★"
                   variant="primary"
                   className={s.quizCta}
-                  onSelect={() => navigate({ name: 'quiz', params: { organ: organId, assignment: assignment.id } })}
+                  disabled={Boolean(enrolment?.result)}
+                  onSelect={() => navigate({ name: 'quiz', params: { organ: organId, module: module.id } })}
                 />
               )}
             </div>

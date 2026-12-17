@@ -3,9 +3,9 @@
  *
  * Two roles, and the whole app reads this store to decide what to show:
  *
- * * `student` - studies organs, reads assignments, takes quizzes.
- * * `teacher` - the same, plus the console: student accounts, assignments and
- *   the class view.
+ * * `student` - studies the modules a teacher gives them, and sits the quiz
+ *   that ends each one.
+ * * `teacher` - the same, plus giving modules out and reading the class view.
  *
  * The token is kept in `localStorage` so a page reload does not sign you out;
  * {@link useAuth.resume} exchanges it for the user and profile on start-up.

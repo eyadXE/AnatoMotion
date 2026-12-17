@@ -28,7 +28,6 @@ from typing import Any, Awaitable, Callable
 from aiohttp import web
 
 from ..accounts import AccountError, ModuleStore, ProfileStore, QuestionBank, SessionStore, UserStore
-from ..accounts.assignments import AssignmentStore
 from ..accounts.store import User
 from ..interpretation.frame_source import FrameSource
 from .origins import origin_allowed
@@ -102,7 +101,6 @@ class AccountsApi:
         self,
         users: UserStore,
         profiles: ProfileStore,
-        assignments: AssignmentStore,
         sessions: SessionStore,
         source: FrameSource | None = None,
         *,
@@ -114,7 +112,6 @@ class AccountsApi:
     ) -> None:
         self.users = users
         self.profiles = profiles
-        self.assignments = assignments
         self.sessions = sessions
         # Teacher-written quiz questions, kept so they can be reused (item 1).
         self.questions = questions or QuestionBank(profiles.directory.parent / "questions.json")
@@ -141,11 +138,6 @@ class AccountsApi:
         r.add_delete("/api/users/{id}", self.delete_user)
         r.add_get("/api/users/{id}/profile", self.get_profile)
         r.add_put("/api/users/{id}/profile", self.put_profile)
-        r.add_get("/api/assignments", self.list_assignments)
-        r.add_post("/api/assignments", self.create_assignment)
-        r.add_patch("/api/assignments/{id}", self.update_assignment)
-        r.add_delete("/api/assignments/{id}", self.delete_assignment)
-        r.add_post("/api/assignments/{id}/submit", self.submit_assignment)
         r.add_get("/api/class", self.class_view)
         # Modules: the teacher's two operations, and the student's results
         r.add_get("/api/modules", self.list_modules)
@@ -293,7 +285,6 @@ class AccountsApi:
         # Clean up everything that belonged to them, face data included.
         self._avatar_path(target_id).unlink(missing_ok=True)
         await asyncio.to_thread(self.profiles.delete, target_id)
-        await asyncio.to_thread(self.assignments.drop_student, target_id)
         await asyncio.to_thread(self.modules.drop_student, target_id)
         self.sessions.revoke_user(target_id)
         log.info("deleted account %s (%s)", user.username, user.role)
@@ -321,46 +312,6 @@ class AccountsApi:
         body = await self._body(request)
         profile = await asyncio.to_thread(self.profiles.put, target_id, body)
         return self._ok(request, profile=profile)
-
-    # ---- assignments -------------------------------------------------------------------
-
-    @api_route
-    async def list_assignments(self, request: web.Request) -> web.Response:
-        """Teachers get the ones they made; students get the ones given to them."""
-        actor = await self._actor(request)
-        if actor.is_teacher:
-            items = await asyncio.to_thread(self.assignments.for_teacher, actor.id)
-        else:
-            items = await asyncio.to_thread(self.assignments.for_student, actor.id)
-        return self._ok(request, assignments=items)
-
-    @api_route
-    async def create_assignment(self, request: web.Request) -> web.Response:
-        actor = await self._teacher(request)
-        body = await self._body(request)
-        item = await asyncio.to_thread(self.assignments.create, actor, body)
-        return self._ok(request, assignment=item)
-
-    @api_route
-    async def update_assignment(self, request: web.Request) -> web.Response:
-        actor = await self._teacher(request)
-        body = await self._body(request)
-        item = await asyncio.to_thread(self.assignments.update, actor, request.match_info["id"], body)
-        return self._ok(request, assignment=item)
-
-    @api_route
-    async def delete_assignment(self, request: web.Request) -> web.Response:
-        actor = await self._teacher(request)
-        item = await asyncio.to_thread(self.assignments.delete, actor, request.match_info["id"])
-        return self._ok(request, assignment=item)
-
-    @api_route
-    async def submit_assignment(self, request: web.Request) -> web.Response:
-        """A student hands in a quiz result."""
-        actor = await self._actor(request)
-        body = await self._body(request)
-        submission = await asyncio.to_thread(self.assignments.submit, actor, request.match_info["id"], body)
-        return self._ok(request, submission=submission)
 
     # ---- face identification (item 6) --------------------------------------------------
 
@@ -495,30 +446,6 @@ class AccountsApi:
             headers={"Cache-Control": "no-store", **_cors_headers(request)},
         )
 
-    # ---- study session (camera on / off) -------------------------------------------------
-
-    @api_route
-    async def session_start(self, request: web.Request) -> web.Response:
-        """Open the camera: the signed-in user is entering the study stage.
-
-        The camera is deliberately closed during sign-in, sign-up and the
-        teacher console (the "desk stage"), so the device LED is only on while
-        somebody is actually studying.
-        """
-        # Deliberately not authenticated: the welcome screen needs the camera
-        # to show a preview *before* anyone can sign in, because the face is
-        # the sign-in. Local origins only, as everywhere else.
-        if self.source is not None:
-            await asyncio.to_thread(self.source.start)
-        return self._ok(request, camera="starting")
-
-    @api_route
-    async def session_stop(self, request: web.Request) -> web.Response:
-        """Release the camera: back to the desk stage, or signing out."""
-        if self.source is not None:
-            await asyncio.to_thread(self.source.stop)
-        return self._ok(request, camera="stopped")
-
     # ---- modules (item 1) ------------------------------------------------------------
 
     @api_route
@@ -561,6 +488,27 @@ class AccountsApi:
             self.modules.record_result, actor, request.match_info["module"], body
         )
         return self._ok(request, result=result)
+
+    # ---- study session (camera on / off) -------------------------------------------------
+
+    @api_route
+    async def session_start(self, request: web.Request) -> web.Response:
+        """Open the camera.
+
+        Deliberately not authenticated: the welcome screen needs a preview
+        *before* anyone can sign in, because the face is the sign-in. Local
+        origins only, as everywhere else.
+        """
+        if self.source is not None:
+            await asyncio.to_thread(self.source.start)
+        return self._ok(request, camera="starting")
+
+    @api_route
+    async def session_stop(self, request: web.Request) -> web.Response:
+        """Release the camera."""
+        if self.source is not None:
+            await asyncio.to_thread(self.source.stop)
+        return self._ok(request, camera="stopped")
 
     # ---- the question bank ------------------------------------------------------------
 

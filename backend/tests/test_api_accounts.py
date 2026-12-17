@@ -3,7 +3,7 @@
 import pytest
 
 from anatomotion_vision.accounts import ProfileStore, SessionStore, UserStore
-from anatomotion_vision.accounts.assignments import AssignmentStore
+from anatomotion_vision.accounts.modules import ModuleStore
 from anatomotion_vision.config import load_config
 from anatomotion_vision.interpretation.frame_source import IdleFrameSource
 from anatomotion_vision.transport.http_api import AccountsApi
@@ -17,7 +17,6 @@ def api(tmp_path):
     return AccountsApi(
         UserStore(tmp_path / "users.json", teacher_code="TEACH-2026", max_attempts=3, lock_s=30.0),
         ProfileStore(tmp_path / "profiles"),
-        AssignmentStore(tmp_path / "assignments.json"),
         SessionStore(ttl_s=3600),
     )
 
@@ -113,7 +112,7 @@ async def test_logout_invalidates_the_token(client):
 async def test_endpoints_need_a_token(client):
     assert (await client.get("/api/auth/me", headers=LOCAL)).status == 401
     assert (await client.get("/api/users", headers=LOCAL)).status == 401
-    assert (await client.get("/api/assignments", headers=LOCAL)).status == 401
+    assert (await client.get("/api/modules", headers=LOCAL)).status == 401
 
 
 async def test_malformed_body_is_a_clean_400(client):
@@ -314,25 +313,6 @@ async def test_deleting_a_student_takes_them_out_of_every_module(client, teacher
     assert all(student["id"] not in entry for entry in overview["modules"].values())
 
 
-async def test_a_student_cannot_create_an_assignment(client, teacher, student):
-    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
-    token = (await login.json())["token"]
-    resp = await client.post("/api/assignments", json={"title": "Mine", "organ": "heart"}, headers=auth(token))
-    assert resp.status == 403
-    assert (await client.get("/api/class", headers=auth(token))).status == 403
-
-
-async def test_invalid_quiz_is_rejected_with_a_reason(client, teacher):
-    resp = await client.post(
-        "/api/assignments",
-        json={"title": "T", "organ": "heart", "quiz": [{"type": "point", "prompt": "Point at it"}]},
-        headers=auth(teacher["token"]),
-    )
-    assert resp.status == 400
-    # The message has to name what is wrong, in words a teacher can act on.
-    assert "needs a structure" in (await resp.json())["error"]["message"]
-
-
 # ---- study session: the camera opens only while somebody studies -------------------
 
 
@@ -356,7 +336,6 @@ async def session_client(aiohttp_client, tmp_path):
     api = AccountsApi(
         UserStore(tmp_path / "users.json", teacher_code="TEACH-2026"),
         ProfileStore(tmp_path / "profiles"),
-        AssignmentStore(tmp_path / "assignments.json"),
         SessionStore(ttl_s=3600),
         source,
     )
@@ -428,7 +407,6 @@ def face_setup(aiohttp_client, tmp_path):
         api = AccountsApi(
             UserStore(tmp_path / "users.json", teacher_code="TEACH-2026"),
             ProfileStore(tmp_path / "profiles"),
-            AssignmentStore(tmp_path / "assignments.json"),
             SessionStore(ttl_s=3600),
             source,
             avatars_dir=tmp_path / "avatars",

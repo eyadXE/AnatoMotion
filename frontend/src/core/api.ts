@@ -1,5 +1,5 @@
 /**
- * Typed client for the vision service's `/api` (accounts, profiles, assignments).
+ * Typed client for the vision service's `/api` (accounts, profiles, modules).
  *
  * Every call carries the bearer token issued at sign-in, and every error comes
  * back as an {@link ApiError} carrying the backend's own `code` and message, so
@@ -19,6 +19,17 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+/**
+ * Absolute URL for something the vision service serves, such as an avatar.
+ *
+ * `avatarPhoto` comes back as a path (`/api/users/u_1/avatar`), and the app is
+ * served from a different port, so a bare path would resolve against the app
+ * and 404.
+ */
+export function apiAssetUrl(path: string): string {
+  return `http://${VISION_HOST}${path}`;
 }
 
 let token: string | null = null;

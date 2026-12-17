@@ -1,0 +1,68 @@
+.wrap { height: 100%; display: grid; align-content: start; gap: clamp(10px, 1.8vh, 20px); padding: var(--space-2) var(--space-3); }
+.head { display: grid; gap: 4px; }
+.head h1 { font-size: var(--fs-h1); font-weight: 800; }
+.head p { color: var(--text-muted); font-size: var(--fs-body); }
+
+.menu { display: grid; gap: 18px; width: min(640px, 92vw); justify-self: center; margin-top: clamp(8px, 2vh, 24px); }
+.tall { min-height: calc(var(--btn-h) + 12px); }
+.tall small { display: block; font-size: var(--fs-caption); font-weight: 500; opacity: 0.85; }
+
+/* ---- grids of pointing targets ---- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(220px, 23vw, 300px), 1fr));
+  gap: clamp(12px, 1.6vw, 20px);
+  overflow-y: auto;
+  padding-bottom: var(--space-2);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: clamp(104px, 13vh, 132px);
+  padding: 0 var(--space-2);
+  text-align: left;
+}
+.card b { font-size: var(--fs-body-lg); display: block; }
+.card small { display: block; color: var(--text-muted); font-size: var(--fs-caption); }
+.cardOn small { color: var(--accent-ink); opacity: 0.8; }
+
+.thumb { width: 64px; height: 64px; object-fit: contain; }
+.avatar {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 19px; font-weight: 800; color: #0B1220;
+}
+.tick { font-size: 26px; }
+
+.empty { color: var(--text-muted); text-align: center; padding: var(--space-6) var(--space-3); font-size: var(--fs-body); }
+
+/* ---- class progress ---- */
+.rows { display: grid; gap: var(--space-2); overflow-y: auto; padding-bottom: var(--space-2); }
+.row {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: var(--bw) solid var(--border);
+  background: var(--surface);
+}
+.who { display: flex; align-items: center; gap: 14px; }
+.who b { font-size: var(--fs-body-lg); }
+.who small { display: block; color: var(--text-muted); font-size: var(--fs-caption); }
+.chips { display: flex; gap: 10px; flex-wrap: wrap; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: 999px;
+  border: var(--bw) solid var(--border); background: var(--surface-2);
+  font-size: var(--fs-caption);
+}
+.chipGood { border-color: var(--success); color: var(--success); }
+.chipWarn { border-color: var(--warning); color: var(--warning); }
+.chipTodo { color: var(--text-muted); }
+.chip small { color: var(--text-muted); }
+.struggled { color: var(--warning); }

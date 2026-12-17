@@ -8,11 +8,10 @@ function reset(stack: Route[]) {
 }
 
 describe('stages', () => {
-  it('leaves only the teacher console on the keyboard', () => {
-    // Everything else is pointed at; the console is rebuilt next phase.
-    expect(isDeskRoute('console')).toBe(true);
+  it('has no keyboard screens left at all', () => {
     for (const name of
-      ['welcome', 'boot', 'calibration', 'home', 'library', 'viewer', 'quiz', 'tutorial', 'settings', 'about'] as const) {
+      ['welcome', 'teacher', 'modules', 'class', 'boot', 'calibration', 'home', 'library',
+       'viewer', 'quiz', 'tutorial', 'settings', 'about'] as const) {
       expect(isDeskRoute(name)).toBe(false);
     }
   });

@@ -56,7 +56,7 @@ export function App() {
       handledUser.current = user.id;
       const profile = useAuth.getState().profile;
       if (profile) withoutSync(() => hydrateFromProfile(profile));
-      resetTo(user.role === 'teacher' ? { name: 'console' } : { name: 'boot' });
+      resetTo(user.role === 'teacher' ? { name: 'boot' } : { name: 'boot' });
     }
   }, [authStatus, user, route.name, resetTo, hydrateFromProfile]);
 

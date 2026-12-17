@@ -1,4 +1,4 @@
-"""Accounts layer: hashing, validation, role rules, lockout, profiles, assignments."""
+"""Accounts layer: hashing, validation, role rules, lockout, profiles, modules."""
 
 import json
 import time
@@ -6,7 +6,7 @@ import time
 import pytest
 
 from anatomotion_vision.accounts import AccountError, ProfileStore, SessionStore, UserStore
-from anatomotion_vision.accounts.assignments import AssignmentStore
+from anatomotion_vision.accounts.modules import ModuleStore
 from anatomotion_vision.accounts.seed import seed_demo_data
 from anatomotion_vision.accounts.store import hash_password, verify_password
 
@@ -255,113 +255,113 @@ def test_profiles_are_per_user(tmp_path):
     profiles.put("u_1", {"calibration": {"box": [0.1, 0.1, 0.9, 0.9]}})
     assert profiles.get("u_2")["calibration"]["box"] is None
 
-
-# ---- assignments -------------------------------------------------------------------------------
+# ---- modules (Phase IV item 1) -------------------------------------------------------------------
 
 
 @pytest.fixture
-def assignments(tmp_path):
-    return AssignmentStore(tmp_path / "assignments.json")
+def modules(tmp_path):
+    from anatomotion_vision.accounts.modules import ModuleStore
+
+    return ModuleStore(tmp_path / "modules.json")
 
 
-def _quiz():
-    return [
-        {"id": "q1", "type": "point", "prompt": "Point at the mitral valve", "partId": "mitral_valve"},
-        {"id": "q2", "type": "choice", "prompt": "Which valve?", "options": ["Mitral", "Aortic"], "answer": 0},
-    ]
+def test_a_teacher_gives_a_module_and_the_student_sees_it(modules, teacher, student):
+    entry = modules.add(teacher, "heart", student.id)
+    assert entry["by"] == teacher.id and entry["result"] is None
+    assert list(modules.for_student(student.id)) == ["heart"]
+    assert student.id in modules.enrolled("heart")
 
 
-def test_teacher_creates_and_student_reads(assignments, users, teacher, student):
-    item = assignments.create(
-        teacher,
-        {"title": "Heart valves", "organ": "heart", "parts": ["mitral_valve"], "quiz": _quiz(),
-         "assignedTo": [student.id], "dueAt": time.time() + 3600},
-    )
-    mine = assignments.for_student(student.id)
-    assert len(mine) == 1 and mine[0]["title"] == "Heart valves"
-    # A student never sees who else it was given to, nor other submissions.
-    assert "assignedTo" not in mine[0] and "submissions" not in mine[0]
-    assert assignments.for_teacher(teacher.id)[0]["id"] == item["id"]
+def test_giving_the_same_module_twice_changes_nothing(modules, teacher, student):
+    # A dwell fires twice easily; it must not reset the enrolment.
+    first = modules.add(teacher, "heart", student.id)
+    second = modules.add(teacher, "heart", student.id)
+    assert first["enrolledAt"] == second["enrolledAt"]
+    assert len(modules.enrolled("heart")) == 1
 
 
-def test_students_only_see_their_own(assignments, users, teacher, student):
-    other = users.create_by_teacher(teacher, "omar", "Omar Fathy", "study123")
-    assignments.create(teacher, {"title": "Brain", "organ": "brain", "assignedTo": [other.id]})
-    assert assignments.for_student(student.id) == []
+def test_taking_a_module_away_takes_the_result_with_it(modules, teacher, student):
+    modules.add(teacher, "brain", student.id)
+    modules.record_result(student, "brain", {"score": 3, "total": 4})
+    modules.remove(teacher, "brain", student.id)
+    assert modules.for_student(student.id) == {}
+    assert modules.enrolled("brain") == {}
 
 
-def test_only_a_teacher_creates(assignments, student):
+def test_removing_somebody_who_was_never_in_it_is_harmless(modules, teacher, student):
+    modules.remove(teacher, "liver", student.id)
+    assert modules.enrolled("liver") == {}
+
+
+def test_only_a_teacher_gives_modules_out(modules, student):
     with pytest.raises(AccountError) as exc:
-        assignments.create(student, {"title": "Mine", "organ": "heart"})
+        modules.add(student, "heart", student.id)
+    assert exc.value.code == "forbidden"
+    with pytest.raises(AccountError):
+        modules.remove(student, "heart", student.id)
+
+
+def test_a_result_needs_the_module_to_be_yours(modules, teacher, student):
+    with pytest.raises(AccountError) as exc:
+        modules.record_result(student, "heart", {"score": 1, "total": 1})
     assert exc.value.code == "forbidden"
 
 
-@pytest.mark.parametrize(
-    "quiz",
-    [
-        [{"type": "nonsense", "prompt": "?"}],
-        [{"type": "point", "prompt": "Point"}],                                  # no partId
-        [{"type": "choice", "prompt": "?", "options": ["only one"], "answer": 0}],  # too few options
-        [{"type": "choice", "prompt": "?", "options": ["a", "b"], "answer": 5}],    # answer out of range
-        [{"type": "point", "prompt": "", "partId": "x"}],                          # empty prompt
-    ],
-)
-def test_bad_quiz_questions_are_refused(assignments, teacher, quiz):
+def test_a_result_is_clamped_to_the_questions_asked(modules, teacher, student):
+    modules.add(teacher, "kidney", student.id)
+    stored = modules.record_result(student, "kidney", {"score": 99, "total": 5})
+    assert stored["score"] == 5
+    negative = modules.record_result(student, "kidney", {"score": -3, "total": 5})
+    assert negative["score"] == 0
+
+
+def test_a_result_keeps_what_the_teacher_needs(modules, teacher, student):
+    modules.add(teacher, "heart", student.id)
+    stored = modules.record_result(
+        student,
+        "heart",
+        {"score": 4, "total": 5, "confused": ["q3"], "durationS": 212.0, "attention": {"samples": 10}},
+    )
+    assert stored["confused"] == ["q3"]
+    assert stored["durationS"] == 212.0
+    assert stored["attention"] == {"samples": 10}
+    assert stored["completedAt"] > 0
+
+
+def test_the_overview_shows_every_module_and_who_is_in_it(modules, users, teacher, student):
+    other = users.create_by_teacher(teacher, "omar", "Omar Fathy", "study123")
+    modules.add(teacher, "heart", student.id)
+    modules.add(teacher, "heart", other.id)
+    modules.add(teacher, "brain", other.id)
+    overview = modules.overview()
+    assert set(overview) == {"heart", "brain"}
+    assert set(overview["heart"]) == {student.id, other.id}
+
+
+def test_a_deleted_student_leaves_every_module(modules, teacher, student):
+    modules.add(teacher, "heart", student.id)
+    modules.add(teacher, "brain", student.id)
+    modules.drop_student(student.id)
+    assert modules.overview() == {}
+
+
+@pytest.mark.parametrize("bad", ["", "   ", "../etc/passwd", "a" * 80, "heart/../brain"])
+def test_a_module_id_that_is_not_a_module_is_refused(modules, teacher, student, bad):
     with pytest.raises(AccountError) as exc:
-        assignments.create(teacher, {"title": "T", "organ": "heart", "quiz": quiz})
+        modules.add(teacher, bad, student.id)
     assert exc.value.code == "invalid"
-
-
-def test_submission_is_recorded_for_the_teacher(assignments, teacher, student):
-    item = assignments.create(
-        teacher, {"title": "Heart valves", "organ": "heart", "quiz": _quiz(), "assignedTo": [student.id]}
-    )
-    assignments.submit(student, item["id"], {"score": 4, "total": 5, "confused": ["q3"], "durationS": 200})
-    stored = assignments.require(item["id"])["submissions"][student.id]
-    assert stored["score"] == 4 and stored["confused"] == ["q3"]
-    assert assignments.for_student(student.id)[0]["submission"]["score"] == 4
-
-
-def test_cannot_submit_to_someone_elses_assignment(assignments, users, teacher, student):
-    other = users.create_by_teacher(teacher, "omar", "Omar Fathy", "study123")
-    item = assignments.create(teacher, {"title": "Brain", "organ": "brain", "assignedTo": [other.id]})
-    with pytest.raises(AccountError) as exc:
-        assignments.submit(student, item["id"], {"score": 1, "total": 1})
-    assert exc.value.code == "forbidden"
-
-
-def test_only_the_author_edits_or_deletes(assignments, users, teacher, student):
-    item = assignments.create(teacher, {"title": "Heart", "organ": "heart"})
-    other_teacher = users.signup("sara", "Sara Kamel", "teach123", role="teacher", teacher_code="TEACH-2026")
-    with pytest.raises(AccountError):
-        assignments.update(other_teacher, item["id"], {"title": "Stolen"})
-    with pytest.raises(AccountError):
-        assignments.delete(other_teacher, item["id"])
-    assignments.update(teacher, item["id"], {"title": "Heart valves"})
-    assert assignments.require(item["id"])["title"] == "Heart valves"
-    assignments.delete(teacher, item["id"])
-    assert assignments.get(item["id"]) is None
-
-
-def test_deleting_a_student_drops_them_from_assignments(assignments, teacher, student):
-    item = assignments.create(
-        teacher, {"title": "Heart", "organ": "heart", "quiz": _quiz(), "assignedTo": [student.id]}
-    )
-    assignments.submit(student, item["id"], {"score": 2, "total": 2})
-    assignments.drop_student(student.id)
-    stored = assignments.require(item["id"])
-    assert student.id not in stored["assignedTo"]
-    assert student.id not in stored["submissions"]
 
 
 # ---- demo seed -----------------------------------------------------------------------------------
 
 
-def test_seed_creates_one_teacher_five_students_and_an_assignment(tmp_path):
+def test_seed_creates_one_teacher_five_students_and_a_module(tmp_path):
+    from anatomotion_vision.accounts.modules import ModuleStore
+
     users = UserStore(tmp_path / "users.json", teacher_code="TEACH-2026")
     profiles = ProfileStore(tmp_path / "profiles")
-    assignments = AssignmentStore(tmp_path / "assignments.json")
-    assert seed_demo_data(users, profiles, assignments) is True
+    modules = ModuleStore(tmp_path / "modules.json")
+    assert seed_demo_data(users, profiles, modules) is True
 
     roster = users.list_users()
     assert len([u for u in roster if u.role == "teacher"]) == 1
@@ -369,18 +369,17 @@ def test_seed_creates_one_teacher_five_students_and_an_assignment(tmp_path):
     assert users.authenticate("hani", "teach123").is_teacher
     assert users.authenticate("nour", "study123").role == "student"
 
-    teacher = users.by_username("hani")
-    items = assignments.for_teacher(teacher.id)
-    assert len(items) == 1
-    assert len(items[0]["quiz"]) == 5
-    assert len(items[0]["submissions"]) == 2  # two students already handed in
+    overview = modules.overview()
+    assert list(overview) == ["heart"]
+    assert len(overview["heart"]) == 2  # two students already have it
+    assert any(entry["result"] for entry in overview["heart"].values())
 
 
 def test_seed_runs_only_once(tmp_path):
     args = (
         UserStore(tmp_path / "users.json", teacher_code="TEACH-2026"),
         ProfileStore(tmp_path / "profiles"),
-        AssignmentStore(tmp_path / "assignments.json"),
+        ModuleStore(tmp_path / "modules.json"),
     )
     assert seed_demo_data(*args) is True
     assert seed_demo_data(*args) is False
@@ -510,12 +509,13 @@ def test_options_are_trimmed_and_blank_ones_dropped(bank, teacher):
     assert created["options"] == ["Mitral valve", "Aortic valve", "Tricuspid valve"]
 
 
-def test_questions_are_copied_into_an_assignment_not_referenced(bank, assignments, teacher, student):
-    created = bank.create(teacher, mcq())
-    item = assignments.create(
-        teacher,
-        {"title": "Valves", "organ": "heart", "quiz": [created], "assignedTo": [student.id]},
-    )
-    bank.delete(teacher, created["id"])
-    # Deleting the question must not change a quiz a student may already have sat.
-    assert assignments.require(item["id"])["quiz"][0]["prompt"] == created["prompt"]
+def test_a_question_keeps_its_shape_through_the_shared_validator(bank, teacher):
+    """The bank and the quiz use one validator, so a question cannot be stored
+    in a shape the quiz would refuse."""
+    from anatomotion_vision.accounts.questions import validate_question
+
+    created = bank.create(teacher, mcq(topic="Valves"))
+    revalidated = validate_question(created)
+    assert revalidated["prompt"] == created["prompt"]
+    assert revalidated["options"] == created["options"]
+    assert revalidated["answer"] == created["answer"]

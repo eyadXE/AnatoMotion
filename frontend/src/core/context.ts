@@ -15,7 +15,7 @@
  * |---|---|---|
  * | **who** | `role` | the signed-in account (item 1) |
  * | **what** | `activity` | the screen you are on: browsing, studying, lecture, quiz |
- * | **when** | `timeOfDay`, `sessionMinutes`, `dueSoon` | the clock and the assignment |
+ * | **when** | `timeOfDay`, `sessionMinutes`, `dueSoon` | the clock and the module's quiz |
  * | **where** | `lighting`, `tracking`, `presence` | the camera |
  *
  * ## Three invariants

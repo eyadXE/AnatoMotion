@@ -9,7 +9,6 @@ from pathlib import Path
 from aiohttp import web
 
 from .accounts import ModuleStore, ProfileStore, QuestionBank, SessionStore, UserStore
-from .accounts.assignments import AssignmentStore
 from .accounts.seed import seed_demo_data
 from .config import load_config
 from .interpretation.frame_source import FrameSource, IdleFrameSource
@@ -32,15 +31,13 @@ def build_accounts(config: dict, root: Path, source: FrameSource) -> AccountsApi
         min_password=cfg.get("min_password", 4),
     )
     profiles = ProfileStore(data_dir / "profiles")
-    assignments = AssignmentStore(data_dir / "assignments.json")
     questions = QuestionBank(data_dir / "questions.json")
     modules = ModuleStore(data_dir / "modules.json")
     if cfg.get("seed_demo", True):
-        seed_demo_data(users, profiles, assignments)
+        seed_demo_data(users, profiles, modules)
     return AccountsApi(
         users,
         profiles,
-        assignments,
         SessionStore(cfg.get("token_ttl_s", 12 * 3600)),
         source,
         questions=questions,
