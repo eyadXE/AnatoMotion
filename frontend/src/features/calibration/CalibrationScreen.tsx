@@ -8,9 +8,10 @@ import { useGestureTarget } from '../../input/useGestureTarget';
 import { GestureButton } from '../../ui/GestureButton';
 import { ProgressSteps } from '../../ui/ProgressSteps';
 import { Screen } from '../../ui/Screen';
+import { GazeStep } from './GazeStep';
 import s from './Calibration.module.css';
 
-const STEPS = ['Show your pen', 'Raise your other hand', 'Reach the corners'];
+const STEPS = ['Show your pen', 'Raise your other hand', 'Reach the corners', 'Follow the dot'];
 const PEN_STABLE_MS = 1000;
 const CORNER_DWELL_MS = 1000;
 const REPLY_TIMEOUT_MS = 1500;
@@ -64,7 +65,9 @@ export function CalibrationScreen() {
             onConfirm={() => setStep(2)}
           />
         )}
-        {step === 2 && <CornerStep onDone={finish} />}
+        {step === 2 && <CornerStep onDone={() => setStep(3)} />}
+        {/* Phase IV item 8: without this the gaze estimate is too far out to use. */}
+        {step === 3 && <GazeStep onDone={finish} onSkip={finish} />}
         <div style={{ display: 'grid', justifyItems: 'center', gap: 8 }}>
           {dark ? (
             <span className={s.dark}>☀ It's a bit dark: turn on a light facing you</span>

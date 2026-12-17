@@ -31,7 +31,7 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/shallow';
-import type { AwarenessMsg } from '../input/protocol';
+import type { AwarenessMsg, Expression, FaceMsg } from '../input/protocol';
 import type { Role } from './auth';
 
 /** What the user is doing, which is the strongest context signal we have. */
@@ -50,6 +50,10 @@ export interface ContextState {
   sessionMinutes: number;
   /** Assigned work is due within a day and not handed in yet. */
   dueSoon: boolean;
+  /** Item 7: a measurement of facial movement, not a claim about feelings. */
+  expression: Expression;
+  /** Item 8: which part of the interface the gaze is resting on, or null. */
+  gazeRegion: string | null;
   /** Settings → Adaptive behaviour. */
   adaptive: boolean;
 }
@@ -65,6 +69,8 @@ export const DEFAULT_CONTEXT: ContextState = {
   presence: 'away',
   sessionMinutes: 0,
   dueSoon: false,
+  expression: 'engaged',
+  gazeRegion: null,
   adaptive: true,
 };
 
@@ -84,6 +90,10 @@ export interface Effects {
   autoPause: boolean;
   /** A line of advice shown in the banner, or null. */
   hint: string | null;
+  /** Item 8: the reading panel stays open while it is being read. */
+  pinPanel: boolean;
+  /** Item 7: offer the answer-hint button during a quiz. */
+  offerHint: boolean;
 }
 
 export const NO_EFFECTS: Effects = {
@@ -94,6 +104,8 @@ export const NO_EFFECTS: Effects = {
   recordProgress: true,
   autoPause: false,
   hint: null,
+  pinPanel: false,
+  offerHint: false,
 };
 
 export interface Rule {
@@ -149,6 +161,42 @@ export const RULES: Rule[] = [
     when: (c) => c.presence === 'away' && c.sessionMinutes > 0,
     effect: { autoPause: true },
   },
+  // ---- items 7 and 8: the face signals, on the same bus -------------------
+  {
+    id: 'looks-stuck',
+    because: 'You have been frowning at this for a while — here is a hint.',
+    optional: true,
+    when: (c) => c.expression === 'confused' && c.activity === 'quiz',
+    effect: { offerHint: true },
+  },
+  {
+    id: 'looks-confused',
+    because: 'You look unsure — the gestures for this screen are listed along the bottom.',
+    optional: true,
+    when: (c) => c.expression === 'confused' && c.activity !== 'quiz',
+    effect: { hint: 'Stuck? The gestures for this screen are along the bottom' },
+  },
+  {
+    id: 'looks-frustrated',
+    because: 'That looked like hard work — selecting now takes a little longer, so it misfires less.',
+    optional: true,
+    when: (c) => c.expression === 'frustrated',
+    effect: { dwellScale: 1.3, hint: 'Try the tutorial if a gesture is not working' },
+  },
+  {
+    id: 'looks-tired',
+    because: 'You look tired — a short break now beats another ten minutes of this.',
+    optional: true,
+    when: (c) => c.expression === 'tired',
+    effect: { hint: 'Time for a break?' },
+  },
+  {
+    id: 'reading-the-panel',
+    because: 'You are reading, so the panel stays open.',
+    optional: true,
+    when: (c) => c.gazeRegion === 'panel' && c.activity === 'studying',
+    effect: { pinPanel: true },
+  },
   {
     id: 'long-session',
     because: 'You have been at this for a while — a short break helps it stick.',
@@ -179,6 +227,7 @@ interface ContextStore extends ContextState {
   setDueSoon: (dueSoon: boolean) => void;
   setAdaptive: (adaptive: boolean) => void;
   applyAwareness: (msg: AwarenessMsg) => void;
+  applyFace: (msg: FaceMsg) => void;
 }
 
 export const useContext = create<ContextStore>((set) => ({
@@ -188,6 +237,8 @@ export const useContext = create<ContextStore>((set) => ({
   setRole: (role) => set({ role }),
   setDueSoon: (dueSoon) => set({ dueSoon }),
   setAdaptive: (adaptive) => set({ adaptive }),
+  applyFace: (msg) =>
+    set({ expression: msg.present ? msg.expression : 'engaged', gazeRegion: msg.gaze?.region ?? null }),
   applyAwareness: (msg) =>
     set({
       timeOfDay: msg.timeOfDay,
@@ -211,6 +262,8 @@ export const contextSnapshot = (s: ContextStore): ContextState => ({
   presence: s.presence,
   sessionMinutes: s.sessionMinutes,
   dueSoon: s.dueSoon,
+  expression: s.expression,
+  gazeRegion: s.gazeRegion,
   adaptive: s.adaptive,
 });
 

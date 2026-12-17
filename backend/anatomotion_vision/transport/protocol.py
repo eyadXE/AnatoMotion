@@ -74,6 +74,11 @@ def gesture_message(event: GestureEvent) -> dict[str, Any]:
 
 
 def calibration_message(step: str, status: str, detail: str = "", **extra: Any) -> dict[str, Any]:
+    """A reply to a `calibrate` message.
+
+    `extra` carries whatever the step needs: `corner` for the interaction box,
+    `weights` for the fitted gaze mapping (Phase IV item 8).
+    """
     return {"v": PROTOCOL_VERSION, "type": "calibration", "step": step, "status": status, "detail": detail, **extra}
 
 
@@ -91,6 +96,15 @@ def action_message(event: Any) -> dict[str, Any]:
         "source": event.source,
         "score": event.score,
     }
+
+
+def face_message(state: dict[str, Any]) -> dict[str, Any]:
+    """Expression and gaze (Phase IV items 7 and 8).
+
+    Separate from `awareness` because the gaze point moves continuously, while
+    `awareness` is only sent when a signal changes.
+    """
+    return {"v": PROTOCOL_VERSION, "type": "face", "ts": now(), **state}
 
 
 def awareness_message(snapshot: dict[str, Any]) -> dict[str, Any]:

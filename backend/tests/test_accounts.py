@@ -385,3 +385,46 @@ def test_seed_runs_only_once(tmp_path):
     assert seed_demo_data(*args) is True
     assert seed_demo_data(*args) is False
     assert args[0].count() == 6
+
+
+# ---- face enrolment (Phase IV item 6) ---------------------------------------------
+
+
+def test_a_face_template_is_stored_and_never_published(users, student):
+    template = [0.1] * 128
+    users.update(student, student.id, {"faceTemplate": template})
+    stored = users.require(student.id)
+    assert stored.faceTemplate == template
+    assert stored.faceEnrolledAt is not None
+    public = users.public(stored)
+    assert "faceTemplate" not in public
+    assert public["faceEnrolled"] is True
+
+
+def test_face_templates_lists_only_enrolled_users(users, teacher, student):
+    users.update(student, student.id, {"faceTemplate": [0.2] * 128})
+    templates = users.face_templates()
+    assert list(templates) == [student.id]
+
+
+def test_removing_a_face_clears_the_enrolment_date(users, student):
+    users.update(student, student.id, {"faceTemplate": [0.3] * 128})
+    users.update(student, student.id, {"faceTemplate": None})
+    stored = users.require(student.id)
+    assert stored.faceTemplate is None and stored.faceEnrolledAt is None
+    assert users.public(stored)["faceEnrolled"] is False
+
+
+def test_a_nonsense_face_reading_is_refused(users, student):
+    with pytest.raises(AccountError) as exc:
+        users.update(student, student.id, {"faceTemplate": [1.0, 2.0]})
+    assert exc.value.code == "invalid"
+
+
+def test_a_teacher_may_remove_a_students_face_but_a_student_may_not_touch_another(users, teacher, student):
+    users.update(student, student.id, {"faceTemplate": [0.4] * 128})
+    users.update(teacher, student.id, {"faceTemplate": None})
+    assert users.require(student.id).faceTemplate is None
+    other = users.create_by_teacher(teacher, "omar", "Omar Fathy", "study123")
+    with pytest.raises(AccountError):
+        users.update(student, other.id, {"faceTemplate": [0.5] * 128})

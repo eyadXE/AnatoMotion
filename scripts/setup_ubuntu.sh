@@ -21,6 +21,24 @@ else
     https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
 fi
 
+# Phase IV items 6, 7 and 8 all read the same face pipeline, so these three
+# files cover identification, expression monitoring and gaze together.
+echo "==> Face models (identification, expression, gaze)"
+fetch() {  # fetch <destination> <url>
+  if [[ -f "$1" ]]; then
+    echo "already present: $(basename "$1")"
+  else
+    curl -fL --progress-bar -o "$1" "$2"
+  fi
+}
+ZOO="https://github.com/opencv/opencv_zoo/raw/main/models"
+fetch "$ROOT/backend/models/face_landmarker.task" \
+  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+fetch "$ROOT/backend/models/face_detection_yunet_2023mar.onnx" \
+  "$ZOO/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+fetch "$ROOT/backend/models/face_recognition_sface_2021dec.onnx" \
+  "$ZOO/face_recognition_sface/face_recognition_sface_2021dec.onnx"
+
 echo "==> Frontend: npm dependencies"
 (cd "$ROOT/frontend" && npm ci)
 

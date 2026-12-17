@@ -35,7 +35,16 @@ def build_accounts(config: dict, root: Path, source: FrameSource) -> AccountsApi
     assignments = AssignmentStore(data_dir / "assignments.json")
     if cfg.get("seed_demo", True):
         seed_demo_data(users, profiles, assignments)
-    return AccountsApi(users, profiles, assignments, SessionStore(cfg.get("token_ttl_s", 12 * 3600)), source)
+    face_cfg = config.get("face", {}).get("identify", {})
+    return AccountsApi(
+        users,
+        profiles,
+        assignments,
+        SessionStore(cfg.get("token_ttl_s", 12 * 3600)),
+        source,
+        avatars_dir=data_dir / "avatars",
+        require_blink=face_cfg.get("require_blink", True),
+    )
 
 
 def cli() -> None:

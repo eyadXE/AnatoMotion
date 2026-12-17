@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from './core/auth';
 import { useContext, useEffects } from './core/context';
+import { sessionHeatmap } from './core/heatmap';
 import { startProfileSync, withoutSync } from './core/profileSync';
 import { routeComponent } from './core/registry';
 import { DWELL_MS } from './core/settings';
@@ -72,6 +73,13 @@ export function App() {
     } else {
       void startStudySession();
       startInput();
+      sessionHeatmap.reset(); // attention is measured per study session
+      // Item 8: this person's gaze mapping lives in their profile, so restore
+      // it rather than making them follow the dots again.
+      const weights = useAuth.getState().profile?.calibration?.gaze;
+      if (Array.isArray(weights)) {
+        vision.send({ v: 1, type: 'calibrate', action: 'gaze_set', weights: weights as number[][] });
+      }
     }
   }, [desk]);
 
@@ -116,6 +124,23 @@ export function App() {
         last = { ...last, [signal]: to };
       }
       ctx.applyAwareness(a);
+    });
+  }, []);
+
+  /**
+   * Items 7 and 8: expression and gaze from the shared face pipeline. The
+   * expression goes into the context store, where the rule table reacts to it;
+   * the gaze point is accumulated into this session's heatmap.
+   */
+  useEffect(() => {
+    let lastExpression = 'engaged';
+    return vision.onFace((msg) => {
+      if (msg.expression !== lastExpression) {
+        log({ event: 'context_change', signal: 'expression', from: lastExpression, to: msg.expression });
+        lastExpression = msg.expression;
+      }
+      useContext.getState().applyFace(msg);
+      sessionHeatmap.observe(msg, useApp.getState().hoveredPart ?? useApp.getState().selectedPart);
     });
   }, []);
 

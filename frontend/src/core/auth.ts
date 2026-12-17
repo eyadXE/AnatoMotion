@@ -49,6 +49,7 @@ interface AuthState {
 
   resume: () => Promise<void>;
   login: (username: string, password: string) => Promise<boolean>;
+  loginWithFace: () => Promise<boolean>;
   signup: (input: { username: string; name: string; password: string; role: Role; teacherCode?: string }) => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
@@ -92,6 +93,28 @@ export const useAuth = create<AuthState>((set) => ({
     try {
       const res = await api<{ token: string; user: PublicUser; profile: Profile }>('/auth/login', {
         body: { username: username.trim(), password },
+      });
+      setToken(res.token);
+      save(TOKEN_KEY, res.token);
+      set({ status: 'signedIn', user: res.user, profile: res.profile, busy: false, error: null });
+      return true;
+    } catch (err) {
+      set({ busy: false, error: message(err) });
+      return false;
+    }
+  },
+
+  /**
+   * Sign in by looking at the camera (Phase IV item 6).
+   *
+   * Never the only way in: the password form is right there, so a dark room, a
+   * bad angle or a camera that will not open cannot lock anyone out.
+   */
+  loginWithFace: async () => {
+    set({ busy: true, error: null });
+    try {
+      const res = await api<{ token: string; user: PublicUser; profile: Profile }>('/auth/login-face', {
+        method: 'POST',
       });
       setToken(res.token);
       save(TOKEN_KEY, res.token);

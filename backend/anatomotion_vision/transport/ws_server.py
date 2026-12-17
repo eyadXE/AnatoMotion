@@ -56,6 +56,7 @@ class VisionServer:
         self._wake: asyncio.Event | None = None
         self._last_status: dict[str, Any] | None = None
         self._last_awareness: dict[str, Any] | None = None
+        self._last_face: dict[str, Any] | None = None
 
     # ---- app wiring -------------------------------------------------------
 
@@ -268,6 +269,9 @@ class VisionServer:
             awareness = self._awareness_payload()
             if awareness is not None:
                 payloads.append(awareness)
+            face = self._face_payload()
+            if face is not None:
+                payloads.append(face)
             payloads.extend(json.dumps(protocol.gesture_message(e)) for e in self.source.drain_events())
             drain_actions = getattr(self.source, "drain_actions", None)
             if callable(drain_actions):
@@ -275,6 +279,15 @@ class VisionServer:
             payloads.append(json.dumps(protocol.frame_message(self.source.take_frame())))
             if self.clients:
                 await asyncio.gather(*(self._safe_send(ws, payloads) for ws in list(self.clients)))
+
+    def _face_payload(self) -> str | None:
+        """The `face` message, when expression or gaze changed (items 7 and 8)."""
+        read = getattr(self.source, "face_state", None)
+        state = read() if callable(read) else None
+        if not state or state == self._last_face:
+            return None
+        self._last_face = state
+        return json.dumps(protocol.face_message(state))
 
     def _awareness_payload(self) -> str | None:
         """The `awareness` message, but only when the context actually changed."""

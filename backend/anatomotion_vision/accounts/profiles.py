@@ -8,6 +8,8 @@ One file per user, ``backend/data/profiles/<userId>.json``:
   reaches, so sharing one box between users was always a bug.
 * ``progress``    - last organ, tutorial done, which parts they have opened.
 * ``notebook``    - tags a student attaches to parts ("review before exam").
+* ``attention``   - their accumulated gaze heatmap (item 8), stored as a coarse
+  grid rather than a recording of where they looked moment by moment.
 
 This file is the "content" half of item 1: the data the app reads back and
 adapts to, keyed by who signed in.
@@ -26,6 +28,8 @@ DEFAULT_PROFILE: dict[str, Any] = {
     "calibration": {"box": None, "gaze": None},
     "progress": {"lastOrgan": None, "tutorialDone": False, "partsViewed": [], "sessions": 0},
     "notebook": {},
+    #: Phase IV item 8: the accumulated attention heatmap for this person.
+    "attention": None,
 }
 
 # Only these top-level keys may be written through the API.

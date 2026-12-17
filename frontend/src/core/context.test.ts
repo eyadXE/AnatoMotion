@@ -128,3 +128,53 @@ describe('rules combine', () => {
     expect(e.hint).not.toBeNull();
   });
 });
+
+describe('expression and gaze rules (items 7 and 8)', () => {
+  it('offers a hint when a student looks stuck in a quiz', () => {
+    const c = ctx({ activity: 'quiz', expression: 'confused', presence: 'present' });
+    expect(ids(c)).toContain('looks-stuck');
+    expect(effectsFor(c).offerHint).toBe(true);
+  });
+
+  it('points at the legend instead when they are not in a quiz', () => {
+    const c = ctx({ activity: 'studying', expression: 'confused', presence: 'present' });
+    expect(ids(c)).toContain('looks-confused');
+    expect(ids(c)).not.toContain('looks-stuck');
+    expect(effectsFor(c).hint).toMatch(/gestures/i);
+  });
+
+  it('slows the dwell down when selecting looks like hard work', () => {
+    const e = effectsFor(ctx({ expression: 'frustrated', presence: 'present' }));
+    expect(e.dwellScale).toBeGreaterThan(1);
+  });
+
+  it('suggests a break when someone looks tired', () => {
+    expect(ids(ctx({ expression: 'tired', presence: 'present' }))).toContain('looks-tired');
+  });
+
+  it('does nothing for an engaged face', () => {
+    const c = ctx({ expression: 'engaged', presence: 'present', tracking: 'steady' });
+    expect(ids(c)).toEqual([]);
+  });
+
+  it('keeps the panel open while it is being read', () => {
+    const reading = ctx({ activity: 'studying', gazeRegion: 'panel', presence: 'present' });
+    expect(effectsFor(reading).pinPanel).toBe(true);
+    expect(effectsFor(ctx({ activity: 'studying', gazeRegion: 'model' })).pinPanel).toBe(false);
+  });
+
+  it('never lets gaze or expression select anything', () => {
+    // Invariant: gaze informs, the pen and the gestures commit. No rule may
+    // introduce an effect outside the agreed set.
+    const allowed = new Set(Object.keys(NO_EFFECTS));
+    for (const rule of RULES) {
+      for (const key of Object.keys(rule.effect)) expect(allowed).toContain(key);
+    }
+    expect(allowed.has('select')).toBe(false);
+  });
+
+  it('switches all of them off with Adaptive behaviour', () => {
+    const c = ctx({ adaptive: false, expression: 'confused', gazeRegion: 'panel', activity: 'studying' });
+    expect(ids(c)).toEqual([]);
+  });
+});

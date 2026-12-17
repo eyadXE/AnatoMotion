@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useContext } from '../../core/context';
+import { sessionHeatmap } from '../../core/heatmap';
 import { loadOrgan, type OrganContent } from '../../core/content';
 import { log } from '../../core/logger';
 import { isCorrect, type QuizQuestion } from '../../core/quiz';
@@ -9,6 +10,7 @@ import { useScreen } from '../../core/useScreen';
 import { B, useBindings } from '../../input/bindings';
 import { useGestureTarget } from '../../input/useGestureTarget';
 import { GestureButton } from '../../ui/GestureButton';
+import { HeatmapView } from '../../ui/HeatmapView';
 import { Screen } from '../../ui/Screen';
 import { OrganScene, type SceneApi } from '../viewer/OrganScene';
 import { useViewer } from '../viewer/viewerStore';
@@ -55,6 +57,8 @@ export function QuizScreen() {
   const api = useRef<SceneApi | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const questionStart = useRef(performance.now());
+  /** Item 7: questions the student looked confused on, for the teacher's view. */
+  const confused = useRef<Set<string>>(new Set());
   // Paused time must not count towards a question: stepping away is not thinking.
   const pausedAt = useRef<number | null>(null);
   const locked = useRef(false);
@@ -101,6 +105,21 @@ export function QuizScreen() {
   const questions: QuizQuestion[] = assignment?.quiz ?? [];
   const question = questions[index];
 
+  /**
+   * Watch the expression while this question is on screen (item 7).
+   *
+   * What reaches the teacher is one flag per question - "they struggled with
+   * this one" - not a recording of anybody's face.
+   */
+  useEffect(() => {
+    if (!question || done) return;
+    return useContext.subscribe((state) => {
+      if (state.expression === 'confused' || state.expression === 'frustrated') {
+        confused.current.add(question.id);
+      }
+    });
+  }, [question, done]);
+
   function answer(given: string | number | null) {
     if (!question || locked.current || done) return;
     locked.current = true;
@@ -139,8 +158,9 @@ export function QuizScreen() {
       score,
       total: questions.length,
       answers: answers.map((a) => ({ id: a.questionId, given: a.given, correct: a.correct, ms: Math.round(a.ms) })),
-      // Item 7 fills this in from the expression signal; empty until then.
-      confused: [],
+      // Item 7: the questions they looked stuck on. Item 8: where they looked.
+      confused: [...confused.current],
+      attention: sessionHeatmap.toJSON(),
       durationS,
     })
       .then(() => showToast('Sent to your teacher'))
@@ -197,6 +217,9 @@ export function QuizScreen() {
               );
             })}
           </div>
+          {sessionHeatmap.samples > 0 && (
+            <HeatmapView data={sessionHeatmap.toJSON()} caption="Where you looked:" />
+          )}
           <div className={s.resultActions}>
             <GestureButton id="quiz:done" label="Back to the organ" icon="◀" variant="primary" onSelect={back} />
           </div>

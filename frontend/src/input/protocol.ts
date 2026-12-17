@@ -48,10 +48,34 @@ export interface GestureMsg {
 export interface CalibrationMsg {
   v: 1;
   type: 'calibration';
-  step: 'pen' | 'hand' | 'corners';
+  step: 'pen' | 'hand' | 'corners' | 'gaze';
   status: 'waiting' | 'ok' | 'fail';
   detail?: string;
   corner?: 'tl' | 'br';
+  /** Phase IV item 8: the fitted gaze mapping, returned by `gaze_fit`. */
+  weights?: number[][];
+}
+
+/** Expression states (Phase IV item 7). Measurements of facial movement, not emotions. */
+export type Expression = 'engaged' | 'confused' | 'frustrated' | 'tired';
+
+/**
+ * Expression and gaze (Phase IV items 7 and 8), from the shared face pipeline.
+ *
+ * Separate from `awareness` because the gaze point moves continuously, while
+ * `awareness` is only sent when a signal changes.
+ */
+export interface FaceMsg {
+  v: 1;
+  type: 'face';
+  ts: number;
+  present: boolean;
+  expression: Expression;
+  confidence: number;
+  /** Fraction of the recent window with the eyes closed (drowsiness). */
+  perclos: number;
+  gaze: { x: number; y: number; region: string | null } | null;
+  gazeCalibrated: boolean;
 }
 
 /** Strokes the $1 recognizer knows (Phase IV item 5). */
@@ -99,7 +123,14 @@ export interface StatusMsg {
   lighting: 'ok' | 'dark';
 }
 
-export type ServerMsg = FrameMsg | GestureMsg | CalibrationMsg | StatusMsg | AwarenessMsg | ActionMsg;
+export type ServerMsg =
+  | FrameMsg
+  | GestureMsg
+  | CalibrationMsg
+  | StatusMsg
+  | AwarenessMsg
+  | ActionMsg
+  | FaceMsg;
 
 export type ClientMsg =
   | {
@@ -112,7 +143,15 @@ export type ClientMsg =
       /** Phase IV item 3: turns the AR anchor search and the clean camera stream on. */
       ar?: boolean;
     }
-  | { v: 1; type: 'calibrate'; action: 'start' | 'corner' | 'reset'; corner?: 'tl' | 'br'; screen?: { x: number; y: number } }
+  | {
+      v: 1;
+      type: 'calibrate';
+      /** `gaze*` actions are the five-dot gaze calibration (Phase IV item 8). */
+      action: 'start' | 'corner' | 'reset' | 'gaze' | 'gaze_fit' | 'gaze_set' | 'gaze_reset';
+      corner?: 'tl' | 'br';
+      screen?: { x: number; y: number };
+      weights?: number[][];
+    }
   | {
       v: 1;
       type: 'context';
@@ -122,7 +161,7 @@ export type ClientMsg =
       activeStrokes: StrokeName[];
     };
 
-const SERVER_TYPES = new Set(['frame', 'gesture', 'calibration', 'status', 'awareness', 'action']);
+const SERVER_TYPES = new Set(['frame', 'gesture', 'calibration', 'status', 'awareness', 'action', 'face']);
 
 /** Returns the message if it is a v1 server message, otherwise null. */
 export function parseServerMsg(raw: string): ServerMsg | null {

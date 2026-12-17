@@ -15,6 +15,8 @@ export function SignInScreen() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const login = useAuth((st) => st.login);
+  const loginWithFace = useAuth((st) => st.loginWithFace);
+  const [scanning, setScanning] = useState(false);
   const busy = useAuth((st) => st.busy);
   const error = useAuth((st) => st.error);
   const clearError = useAuth((st) => st.clearError);
@@ -87,11 +89,30 @@ export function SignInScreen() {
           <button className={`${s.button} ${s.primary}`} type="submit" disabled={busy || !username.trim() || !password}>
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
+          <button
+            className={s.button}
+            type="button"
+            disabled={busy}
+            title="The camera opens for a moment, then closes again"
+            onClick={async () => {
+              setScanning(true);
+              await loginWithFace();
+              setScanning(false);
+            }}
+          >
+            {scanning ? '◉ Look at the camera…' : '◉ Sign in with your face'}
+          </button>
           <button className={s.link} type="button" onClick={() => navigate({ name: 'signup' })} disabled={busy}>
             Create an account
           </button>
         </div>
       </form>
+
+      <p className={s.notice}>
+        <b>Face sign-in</b> is optional and opt-in: enrol it in Settings once you are in. Only a set of
+        numbers is stored — they cannot be turned back into a photograph — and everything stays on this
+        machine. Your password always works.
+      </p>
 
       <p className={s.notice}>
         <b>Demo accounts.</b> Teacher <code>hani</code> / <code>teach123</code>. Students <code>nour</code>,{' '}

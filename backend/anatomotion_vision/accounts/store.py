@@ -76,6 +76,9 @@ class User:
     failedAttempts: int = 0
     lockedUntil: float | None = None
     faceEnrolledAt: float | None = None
+    #: 128-number SFace embedding (Phase IV item 6). Never leaves this package:
+    #: it is a credential, and `public()` has no key for it.
+    faceTemplate: list[float] | None = None
     avatarPhoto: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -162,6 +165,11 @@ class UserStore:
         if user is None:
             raise AccountError("not_found", "No such user.")
         return user
+
+    def face_templates(self) -> dict[str, list[float]]:
+        """Everyone who has enrolled a face, for identification (item 6)."""
+        with self._lock:
+            return {u.id: u.faceTemplate for u in self._load() if u.faceTemplate}
 
     def by_username(self, username: str) -> User | None:
         name = normalize_username(username)
@@ -346,6 +354,17 @@ class UserStore:
             if "faceEnrolledAt" in patch:
                 value = patch["faceEnrolledAt"]
                 target.faceEnrolledAt = None if value is None else float(value)
+            if "faceTemplate" in patch:
+                value = patch["faceTemplate"]
+                if value is None:
+                    target.faceTemplate = None
+                    target.faceEnrolledAt = None
+                else:
+                    template = [float(v) for v in value]
+                    if len(template) < 32:
+                        raise AccountError("invalid", "That face reading is not usable.")
+                    target.faceTemplate = template
+                    target.faceEnrolledAt = time.time()
             if "avatarPhoto" in patch:
                 value = patch["avatarPhoto"]
                 target.avatarPhoto = None if value is None else str(value)

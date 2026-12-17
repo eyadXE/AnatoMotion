@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from aiohttp import web
@@ -104,6 +105,11 @@ class AccountsApi:
         assignments: AssignmentStore,
         sessions: SessionStore,
         source: FrameSource | None = None,
+        *,
+        avatars_dir: Path | None = None,
+        face_frames: int = 4,
+        enrol_frames: int = 6,
+        require_blink: bool = True,
     ) -> None:
         self.users = users
         self.profiles = profiles
@@ -111,6 +117,11 @@ class AccountsApi:
         self.sessions = sessions
         # The camera pipeline, so a study session can open and release the device.
         self.source = source
+        # Face identification (item 6).
+        self.avatars_dir = Path(avatars_dir or (profiles.directory.parent / "avatars"))
+        self.face_frames = face_frames
+        self.enrol_frames = enrol_frames
+        self.require_blink = require_blink
 
     # ---- wiring -----------------------------------------------------------
 
@@ -134,6 +145,11 @@ class AccountsApi:
         r.add_get("/api/class", self.class_view)
         r.add_post("/api/session/start", self.session_start)
         r.add_post("/api/session/stop", self.session_stop)
+        # Face identification (Phase IV item 6)
+        r.add_post("/api/auth/login-face", self.login_face)
+        r.add_post("/api/users/{id}/face", self.enrol_face)
+        r.add_delete("/api/users/{id}/face", self.forget_face)
+        r.add_get("/api/users/{id}/avatar", self.avatar)
         # One catch-all so a stray preflight on an unknown /api path still answers.
         r.add_route("OPTIONS", "/api/{tail:.*}", self.preflight)
 
@@ -259,7 +275,8 @@ class AccountsApi:
         actor = await self._actor(request)
         target_id = request.match_info["id"]
         user = await asyncio.to_thread(self.users.delete, actor, target_id)
-        # Clean up everything that belonged to them.
+        # Clean up everything that belonged to them, face data included.
+        self._avatar_path(target_id).unlink(missing_ok=True)
         await asyncio.to_thread(self.profiles.delete, target_id)
         await asyncio.to_thread(self.assignments.drop_student, target_id)
         self.sessions.revoke_user(target_id)
@@ -328,6 +345,93 @@ class AccountsApi:
         body = await self._body(request)
         submission = await asyncio.to_thread(self.assignments.submit, actor, request.match_info["id"], body)
         return self._ok(request, submission=submission)
+
+    # ---- face identification (item 6) --------------------------------------------------
+
+    def _avatar_path(self, user_id: str) -> Path:
+        safe = "".join(c for c in user_id if c.isalnum() or c in "_-")[:64] or "unknown"
+        return self.avatars_dir / f"{safe}.jpg"
+
+    async def _capture(self, frames: int) -> dict[str, Any]:
+        """Ask the pipeline for a face reading, off the event loop."""
+        capture = getattr(self.source, "capture_face", None)
+        if not callable(capture):
+            raise AccountError("invalid", "This machine has no camera pipeline.")
+        result = await asyncio.to_thread(capture, frames)
+        if not result.get("ok"):
+            raise AccountError("invalid", str(result.get("reason", "Could not read a face.")))
+        return result
+
+    @api_route
+    async def login_face(self, request: web.Request) -> web.Response:
+        """Sign in by looking at the camera.
+
+        Never the only way in: a password always works, so a dark room or a bad
+        angle cannot lock anybody out.
+        """
+        result = await self._capture(self.face_frames)
+        if self.require_blink and not result.get("live"):
+            raise AccountError("auth", "Please blink so we know you are really there.")
+
+        identify = getattr(self.source, "identifier", None)
+        identifier = identify() if callable(identify) else None
+        if identifier is None:
+            raise AccountError("invalid", "Face recognition is not available on this machine.")
+
+        enrolled = await asyncio.to_thread(self.users.face_templates)
+        match = identifier.match(result["embedding"], enrolled)
+        if match is None:
+            raise AccountError("auth", "Face not recognised. Sign in with your password.")
+        user_id, score = match
+        user = await asyncio.to_thread(self.users.get, user_id)
+        if user is None:
+            raise AccountError("auth", "Face not recognised. Sign in with your password.")
+        await asyncio.to_thread(self.users.touch, user.id)
+        log.info("face login: %s (similarity %.3f)", user.username, score)
+        response = await self._session_payload(request, user)
+        return response
+
+    @api_route
+    async def enrol_face(self, request: web.Request) -> web.Response:
+        """Record the signed-in user's face so they can sign in with it."""
+        actor = await self._actor(request)
+        target_id = request.match_info["id"]
+        if actor.id != target_id:
+            raise AccountError("forbidden", "You can only enrol your own face.")
+
+        result = await self._capture(self.enrol_frames)
+        patch: dict[str, Any] = {"faceTemplate": result["embedding"]}
+        if result.get("avatar"):
+            path = self._avatar_path(actor.id)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            await asyncio.to_thread(path.write_bytes, result["avatar"])
+            patch["avatarPhoto"] = f"/api/users/{actor.id}/avatar"
+        user = await asyncio.to_thread(self.users.update, actor, actor.id, patch)
+        return self._ok(request, user=self.users.public(user), frames=result.get("frames", 0))
+
+    @api_route
+    async def forget_face(self, request: web.Request) -> web.Response:
+        """Delete a face template and its photo. Yours, or a teacher deleting a student's."""
+        actor = await self._actor(request)
+        target_id = request.match_info["id"]
+        user = await asyncio.to_thread(
+            self.users.update, actor, target_id, {"faceTemplate": None, "avatarPhoto": None}
+        )
+        self._avatar_path(target_id).unlink(missing_ok=True)
+        return self._ok(request, user=self.users.public(user))
+
+    @api_route
+    async def avatar(self, request: web.Request) -> web.Response:
+        """The small photo taken at enrolment. Local file, local origins only."""
+        path = self._avatar_path(request.match_info["id"])
+        if not path.exists():
+            raise AccountError("not_found", "No photo for that account.")
+        data = await asyncio.to_thread(path.read_bytes)
+        return web.Response(
+            body=data,
+            content_type="image/jpeg",
+            headers={"Cache-Control": "no-store", **_cors_headers(request)},
+        )
 
     # ---- study session (camera on / off) -------------------------------------------------
 

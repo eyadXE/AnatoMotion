@@ -113,6 +113,34 @@ smoothing:              # One-Euro parameters per level, in normalized screen un
 calibration:
   path: config/calibration.json   # written by the S1 corner step; delete it to go back to the default box
 
+face:                             # Phase IV items 6, 7, 8: one face pipeline, three features
+  enabled: true
+  fps: 10                         # its own thread, well below the 30 fps hand loop
+  input_size: [640, 360]
+  landmark_model: models/face_landmarker.task                      # 478 landmarks + 52 blendshapes
+  detector_model: models/face_detection_yunet_2023mar.onnx         # YuNet, for identification
+  recognizer_model: models/face_recognition_sface_2021dec.onnx     # SFace, 128-d embeddings
+  identify:                       # item 6
+    threshold: 0.363              # OpenCV's published same-person cosine threshold for SFace
+    min_face_frac: 0.08           # a face smaller than this fraction of the frame is not used
+    require_blink: true           # liveness: a photo on a phone never blinks
+  affect:                         # item 7 - thresholds on the muscle measurements
+    brow_down: 0.35
+    squint: 0.30
+    mouth_press: 0.35
+    jaw_open: 0.55
+    eye_closed: 0.60
+    perclos_window_s: 20.0        # PERCLOS: the standard drowsiness measure
+    perclos_tired: 0.25
+    yawn_hold_s: 1.2
+    confused_hold_s: 5.0          # looking stuck for a moment is not being stuck
+    frustrated_hold_s: 5.0
+    tired_hold_s: 4.0
+    engaged_hold_s: 2.0
+  gaze:                           # item 8
+    smoothing: 0.35               # gaze is saccadic; the heatmap wants where attention rests
+    ridge: 0.001                  # regularisation for the 5-point calibration fit
+
 ar:                               # Phase IV item 3: the organ anchored in the real world
   dictionary: 4x4_50              # ArUco dictionary; docs/ar-marker.png uses this one
   marker_id: 7                    # null = accept any marker from the dictionary

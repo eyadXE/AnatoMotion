@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '../../core/api';
 import { classView, type Assignment, type ClassRow } from '../../core/teaching';
 import { Avatar } from '../../ui/DeskScreen';
+import { HeatmapView } from '../../ui/HeatmapView';
+import type { HeatmapData } from '../../core/heatmap';
 import s from '../../ui/desk.module.css';
 
 /**
@@ -92,6 +94,9 @@ export function ClassTab() {
                         struggled on {sub.confused.join(', ')}
                       </small>
                     )}
+                    {(sub.attention as HeatmapData | null)?.samples ? (
+                      <HeatmapView data={sub.attention as HeatmapData} width={220} height={124} />
+                    ) : null}
                   </td>
                 );
               })}

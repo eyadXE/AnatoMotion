@@ -326,3 +326,154 @@ async def test_a_stranger_cannot_switch_the_camera_on(session_client):
     client, source = session_client
     assert (await client.post("/api/session/start", headers=LOCAL)).status == 401
     assert source.calls == []
+
+
+# ---- face identification over HTTP (Phase IV item 6) -------------------------------
+
+
+class FakeFaceSource(IdleFrameSource):
+    """A camera pipeline that returns a face reading we control."""
+
+    def __init__(self, embedding=None, live=True, ok=True):
+        self.embedding = embedding or [0.1] * 128
+        self.live = live
+        self.ok = ok
+        self.captures = 0
+
+    def capture_face(self, frames=5):
+        self.captures += 1
+        if not self.ok:
+            return {"ok": False, "reason": "No face found."}
+        return {"ok": True, "embedding": self.embedding, "frames": frames, "avatar": b"\xff\xd8jpeg", "live": self.live}
+
+    def identifier(self):
+        from anatomotion_vision.perception.face.identify import FaceIdentifier
+        from pathlib import Path
+
+        models = Path(__file__).resolve().parent.parent / "models"
+        detector = models / "face_detection_yunet_2023mar.onnx"
+        recognizer = models / "face_recognition_sface_2021dec.onnx"
+        if not detector.exists() or not recognizer.exists():
+            return None
+        return FaceIdentifier(detector, recognizer)
+
+
+@pytest.fixture
+def face_setup(aiohttp_client, tmp_path):
+    async def build(**kwargs):
+        source = FakeFaceSource(**kwargs)
+        api = AccountsApi(
+            UserStore(tmp_path / "users.json", teacher_code="TEACH-2026"),
+            ProfileStore(tmp_path / "profiles"),
+            AssignmentStore(tmp_path / "assignments.json"),
+            SessionStore(ttl_s=3600),
+            source,
+            avatars_dir=tmp_path / "avatars",
+        )
+        server = VisionServer(load_config(), source, None, api)
+        return await aiohttp_client(server.build_app()), source
+
+    return build
+
+
+async def test_enrol_a_face_then_sign_in_with_it(face_setup):
+    client, source = await face_setup()
+    _, body = await signup(client, "nour", "Nour Adel", "study123")
+    token, user_id = body["token"], body["user"]["id"]
+    assert body["user"]["faceEnrolled"] is False
+
+    enrolled = await client.post(f"/api/users/{user_id}/face", headers=auth(token))
+    assert enrolled.status == 200
+    assert (await enrolled.json())["user"]["faceEnrolled"] is True
+
+    # A fresh page, no token: the face alone signs in.
+    resp = await client.post("/api/auth/login-face", headers=LOCAL)
+    assert resp.status == 200
+    signed = await resp.json()
+    assert signed["user"]["id"] == user_id
+    assert signed["token"] and signed["token"] != token
+
+
+async def test_a_stranger_is_told_to_use_their_password(face_setup):
+    client, source = await face_setup()
+    _, body = await signup(client, "nour", "Nour Adel", "study123")
+    await client.post(f"/api/users/{body['user']['id']}/face", headers=auth(body["token"]))
+
+    source.embedding = [(-1.0) ** i for i in range(128)]  # a different person
+    resp = await client.post("/api/auth/login-face", headers=LOCAL)
+    assert resp.status == 401
+    assert "password" in (await resp.json())["error"]["message"].lower()
+
+
+async def test_nobody_enrolled_means_no_face_login(face_setup):
+    client, _ = await face_setup()
+    await signup(client, "nour", "Nour Adel", "study123")
+    assert (await client.post("/api/auth/login-face", headers=LOCAL)).status == 401
+
+
+async def test_a_photograph_is_refused_because_it_does_not_blink(face_setup):
+    client, source = await face_setup(live=False)
+    _, body = await signup(client, "nour", "Nour Adel", "study123")
+    await client.post(f"/api/users/{body['user']['id']}/face", headers=auth(body["token"]))
+    resp = await client.post("/api/auth/login-face", headers=LOCAL)
+    assert resp.status == 401
+    assert "blink" in (await resp.json())["error"]["message"].lower()
+
+
+async def test_no_face_in_front_of_the_camera_says_so(face_setup):
+    client, _ = await face_setup(ok=False)
+    resp = await client.post("/api/auth/login-face", headers=LOCAL)
+    assert resp.status == 400
+    assert "No face found" in (await resp.json())["error"]["message"]
+
+
+async def test_the_password_still_works_after_enrolling_a_face(face_setup):
+    client, _ = await face_setup()
+    _, body = await signup(client, "nour", "Nour Adel", "study123")
+    await client.post(f"/api/users/{body['user']['id']}/face", headers=auth(body["token"]))
+    resp = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    assert resp.status == 200
+
+
+async def test_you_cannot_enrol_somebody_elses_face(face_setup):
+    client, _ = await face_setup()
+    _, teacher_body = await signup(client, "hani", "Hani Mansour", "teach123", "teacher", "TEACH-2026")
+    other = await client.post(
+        "/api/users",
+        json={"username": "nour", "name": "Nour Adel", "password": "study123"},
+        headers=auth(teacher_body["token"]),
+    )
+    other_id = (await other.json())["user"]["id"]
+    resp = await client.post(f"/api/users/{other_id}/face", headers=auth(teacher_body["token"]))
+    assert resp.status == 403
+
+
+async def test_the_avatar_photo_is_served_and_removed_with_the_face(face_setup):
+    client, _ = await face_setup()
+    _, body = await signup(client, "nour", "Nour Adel", "study123")
+    user_id, token = body["user"]["id"], body["token"]
+    await client.post(f"/api/users/{user_id}/face", headers=auth(token))
+
+    photo = await client.get(f"/api/users/{user_id}/avatar", headers=LOCAL)
+    assert photo.status == 200 and photo.content_type == "image/jpeg"
+
+    removed = await client.delete(f"/api/users/{user_id}/face", headers=auth(token))
+    assert (await removed.json())["user"]["faceEnrolled"] is False
+    assert (await client.get(f"/api/users/{user_id}/avatar", headers=LOCAL)).status == 404
+
+
+async def test_face_data_goes_when_the_account_does(face_setup):
+    client, _ = await face_setup()
+    _, teacher_body = await signup(client, "hani", "Hani Mansour", "teach123", "teacher", "TEACH-2026")
+    created = await client.post(
+        "/api/users",
+        json={"username": "nour", "name": "Nour Adel", "password": "study123"},
+        headers=auth(teacher_body["token"]),
+    )
+    student_id = (await created.json())["user"]["id"]
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    await client.post(f"/api/users/{student_id}/face", headers=auth((await login.json())["token"]))
+    assert (await client.get(f"/api/users/{student_id}/avatar", headers=LOCAL)).status == 200
+
+    await client.delete(f"/api/users/{student_id}", headers=auth(teacher_body["token"]))
+    assert (await client.get(f"/api/users/{student_id}/avatar", headers=LOCAL)).status == 404

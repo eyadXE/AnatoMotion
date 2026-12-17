@@ -23,7 +23,10 @@ from .interpretation.calibration import CornerCalibration
 from .interpretation.frame_source import ARAnchor, FrameState, ServiceStatus
 from .interpretation.gestures.base import Continuous, GestureEvent
 from .interpretation.interpreter import Interpreter, Step
+from .interpretation.affect import AffectReader
+from .interpretation.gaze import GazeEstimator, region_at
 from .perception.anchor import MarkerAnchor, PalmAnchor
+from .perception.face import FaceIdentifier, FaceTracker
 from .perception.hands import HandTracker
 from .perception.pen.base import PenDetector
 from .perception.pen.color_tip import ColorTipConfig, ColorTipDetector
@@ -84,6 +87,25 @@ class LivePipeline:
         self._ar_frame: bytes | None = None
         self._anchor: ARAnchor | None = None
 
+        # Face pipeline (Phase IV items 6, 7 and 8). One thread at ~10 fps feeds
+        # all three: identity, expression and gaze. It is separate from the main
+        # loop because hands already cost ~25 ms a frame, and the pointer's
+        # responsiveness is the thing the whole app rests on.
+        fcfg = config.get("face", {})
+        self.face_cfg = fcfg
+        self.face_enabled: bool = fcfg.get("enabled", True)
+        self.face_fps: float = fcfg.get("fps", 10.0)
+        self.face_tracker: FaceTracker | None = None
+        self.face_identifier: FaceIdentifier | None = None
+        self.affect = AffectReader(fcfg.get("affect", {}))
+        self.gaze = GazeEstimator(fcfg.get("gaze", {}))
+        self._face_thread: threading.Thread | None = None
+        self._face_stop = threading.Event()
+        self._face_seen = False
+        self._eye_history: list[float] = []
+        self._gaze_point: tuple[float, float] | None = None
+        self._gaze_samples: list[tuple[Any, tuple[float, float]]] = []
+
         acfg = config.get("actions", {})
         self.pen_strokes = StrokeWatcher("pen", pen_templates(), acfg.get("pen", {}))
         self.hand_strokes = StrokeWatcher("hand", hand_templates(), acfg.get("hand", {}))
@@ -102,6 +124,145 @@ class LivePipeline:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
+    # ---- face pipeline (items 6-8) -----------------------------------------
+
+    def _build_face_tracker(self) -> FaceTracker | None:
+        if self.face_tracker is not None or not self.face_enabled:
+            return self.face_tracker
+        try:
+            self.face_tracker = FaceTracker(
+                self.root / self.face_cfg.get("landmark_model", "models/face_landmarker.task"),
+                self.face_cfg,
+            )
+        except (FileNotFoundError, RuntimeError, ImportError) as exc:
+            log.warning("face tracking unavailable: %s", exc)
+            self.face_enabled = False
+        return self.face_tracker
+
+    def identifier(self) -> FaceIdentifier | None:
+        """The face recogniser, built on first use (item 6)."""
+        if self.face_identifier is None:
+            try:
+                self.face_identifier = FaceIdentifier(
+                    self.root / self.face_cfg.get("detector_model", "models/face_detection_yunet_2023mar.onnx"),
+                    self.root / self.face_cfg.get("recognizer_model", "models/face_recognition_sface_2021dec.onnx"),
+                    self.face_cfg.get("identify", {}),
+                )
+            except (FileNotFoundError, RuntimeError) as exc:
+                log.warning("face identification unavailable: %s", exc)
+                return None
+        return self.face_identifier
+
+    def _run_face(self) -> None:
+        """Watch the face at a low rate: expression (item 7) and gaze (item 8)."""
+        tracker = self._build_face_tracker()
+        if tracker is None:
+            return
+        period = 1.0 / max(self.face_fps, 1.0)
+        seq = -1
+        while not self._face_stop.is_set():
+            frame = self.camera.latest()
+            if frame is None or frame.seq == seq:
+                self._face_stop.wait(period)
+                continue
+            seq = frame.seq
+            now = time.monotonic()
+            try:
+                face = tracker.detect(frame.image, frame.t_capture)
+            except Exception:
+                if now - self._last_error_log > 5.0:
+                    log.exception("face frame failed; continuing")
+                    self._last_error_log = now
+                self._face_stop.wait(period)
+                continue
+
+            self._face_seen = face is not None
+            self.affect.observe(face.blendshapes if face else None, now)
+            if face is not None:
+                eye = (face.blendshapes.get("eyeBlinkLeft", 0.0) + face.blendshapes.get("eyeBlinkRight", 0.0)) / 2
+                self._eye_history.append(eye)
+                del self._eye_history[:-60]  # keep the last ~6 s
+            self._gaze_point = self.gaze.update(face.landmarks if face else None)
+            self._face_stop.wait(period)
+
+    def face_state(self) -> dict[str, Any]:
+        """What the browser is told about the face (items 7 and 8)."""
+        affect = self.affect.snapshot()
+        point = self._gaze_point
+        return {
+            "present": self._face_seen,
+            "expression": affect.state,
+            "confidence": affect.confidence,
+            "perclos": affect.perclos,
+            "gaze": ({"x": round(point[0], 4), "y": round(point[1], 4), "region": region_at(point)} if point else None),
+            "gazeCalibrated": self.gaze.calibrated,
+        }
+
+    def set_gaze_calibration(self, weights: list[list[float]] | None) -> None:
+        self.gaze.set_calibration(weights)
+
+    def blinked_recently(self) -> bool:
+        """Liveness: the eyes have closed and reopened in the last few seconds."""
+        from .perception.face.identify import blink_is_live
+
+        return blink_is_live(list(self._eye_history))
+
+    def capture_face(self, frames: int = 5, timeout_s: float = 4.0) -> dict[str, Any]:
+        """Grab a few frames and embed the face in them (item 6).
+
+        Opens the camera if it is closed - sign-in happens in the desk stage,
+        where the camera is deliberately off - and closes it again afterwards if
+        it was the one to open it.
+        """
+        identifier = self.identifier()
+        if identifier is None:
+            return {"ok": False, "reason": "Face recognition is not available on this machine."}
+
+        started_here = not self.camera.running
+        if started_here:
+            self.camera.start()
+        deadline = time.monotonic() + timeout_s
+        embeddings: list[list[float]] = []
+        avatar: bytes | None = None
+        seq = -1
+        try:
+            while len(embeddings) < frames and time.monotonic() < deadline:
+                frame = self.camera.latest()
+                if frame is None or frame.seq == seq:
+                    time.sleep(0.05)
+                    continue
+                seq = frame.seq
+                embedding = identifier.embed(frame.image)
+                if embedding is None:
+                    continue
+                embeddings.append(embedding)
+                if avatar is None:
+                    face = identifier.detect(frame.image)
+                    if face is not None:
+                        x, y, w, h = (int(v) for v in face[:4])
+                        pad = int(0.25 * max(w, h))
+                        crop = frame.image[
+                            max(0, y - pad) : y + h + pad, max(0, x - pad) : x + w + pad
+                        ]
+                        if crop.size:
+                            ok, buf = cv2.imencode(
+                                ".jpg", cv2.resize(crop, (160, 160)), [cv2.IMWRITE_JPEG_QUALITY, 85]
+                            )
+                            avatar = buf.tobytes() if ok else None
+        finally:
+            if started_here:
+                self.camera.stop()
+
+        if not embeddings:
+            return {"ok": False, "reason": "No face found. Sit facing the camera, with some light on you."}
+        return {
+            "ok": True,
+            "embedding": identifier.average(embeddings),
+            "frames": len(embeddings),
+            "avatar": avatar,
+            "live": self.blinked_recently(),
+        }
+
     # ---- FrameSource ------------------------------------------------------
 
     @property
@@ -118,9 +279,14 @@ class LivePipeline:
             return
         self._stop = threading.Event()
         self.context.reset()
+        self.affect.reset()
         self.camera.start()
         self._thread = threading.Thread(target=self._run, name="pipeline", daemon=True)
         self._thread.start()
+        if self.face_enabled:
+            self._face_stop = threading.Event()
+            self._face_thread = threading.Thread(target=self._run_face, name="face", daemon=True)
+            self._face_thread.start()
 
     def stop(self) -> None:
         """Release the camera and stop processing. `start()` works again after.
@@ -130,9 +296,13 @@ class LivePipeline:
         it when the process shuts down.
         """
         thread, self._thread = self._thread, None
+        face_thread, self._face_thread = self._face_thread, None
         self._stop.set()
+        self._face_stop.set()
         if thread is not None:
             thread.join(timeout=2.0)
+        if face_thread is not None:
+            face_thread.join(timeout=2.0)
         self.camera.stop()
         self._publish_lost(time.monotonic())
 
@@ -142,6 +312,9 @@ class LivePipeline:
         if self.tracker:
             self.tracker.close()
             self.tracker = None
+        if self.face_tracker:
+            self.face_tracker.close()
+            self.face_tracker = None
 
     def take_frame(self) -> FrameState:
         with self._lock:
@@ -220,6 +393,58 @@ class LivePipeline:
     def set_listener(self, cb: Callable[[], None]) -> None:
         self._listener = cb
 
+    def _calibrate_gaze(self, action: str, msg: dict[str, Any]) -> dict[str, Any] | None:
+        """The five-dot gaze calibration (Phase IV item 8).
+
+        The browser shows a dot, says where it is, and asks for samples; the
+        features are computed here, because they come from the face mesh. After
+        the last dot, `gaze_fit` solves for the mapping and hands the weights
+        back so they can be saved in the user's profile.
+        """
+        from .interpretation.gaze import GazeCalibration, gaze_features
+
+        if action == "gaze_reset":
+            self._gaze_samples = []
+            self.gaze.set_calibration(None)
+            return {"step": "gaze", "status": "ok", "detail": "reset"}
+
+        if action == "gaze_set":
+            weights = msg.get("weights")
+            self.gaze.set_calibration(weights if isinstance(weights, list) else None)
+            return None  # restoring a saved calibration is silent
+
+        if action == "gaze":
+            screen = msg.get("screen") or {}
+            tracker = self._build_face_tracker()
+            frame = self.camera.latest()
+            if tracker is None or frame is None:
+                return {"step": "gaze", "status": "fail", "detail": "no camera"}
+            try:
+                target = (float(screen["x"]), float(screen["y"]))
+            except (KeyError, TypeError, ValueError):
+                return {"step": "gaze", "status": "fail", "detail": "bad target"}
+            face = tracker.detect(frame.image, frame.t_capture)
+            features = gaze_features(face.landmarks) if face else None
+            if features is None:
+                return {"step": "gaze", "status": "fail", "detail": "face not visible"}
+            self._gaze_samples.append((features, target))
+            return {"step": "gaze", "status": "ok", "detail": f"{len(self._gaze_samples)} samples"}
+
+        # gaze_fit
+        if len(self._gaze_samples) < 4:
+            return {"step": "gaze", "status": "fail", "detail": "not enough samples"}
+        try:
+            calibration = GazeCalibration.from_samples(
+                self._gaze_samples, ridge=self.face_cfg.get("gaze", {}).get("ridge", 1e-3)
+            )
+        except (ValueError, Exception) as exc:  # noqa: BLE001 - a singular fit must not kill the wizard
+            log.warning("gaze fit failed: %s", exc)
+            return {"step": "gaze", "status": "fail", "detail": "could not fit"}
+        self.gaze.set_calibration(calibration.weights)
+        self._gaze_samples = []
+        log.info("gaze calibrated")
+        return {"step": "gaze", "status": "ok", "detail": "fitted", "weights": calibration.weights}
+
     def calibrate(self, msg: dict[str, Any]) -> dict[str, Any] | None:
         action = msg.get("action")
         with self._lock:
@@ -251,6 +476,8 @@ class LivePipeline:
                     self.calibration.save(box)
                     log.info("calibrated interaction box %s", box)
                 return {"step": "corners", "status": "ok", "corner": corner}
+            if action in ("gaze", "gaze_fit", "gaze_set", "gaze_reset"):
+                return self._calibrate_gaze(action, msg)
         return None
 
     # ---- worker -----------------------------------------------------------

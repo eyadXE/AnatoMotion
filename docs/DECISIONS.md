@@ -327,3 +327,48 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 100. **Playwright tests that assert "this is the first thing on the home screen" now reset the
      assignments first.** The home screen shows the soonest-due unfinished work, so a leftover
      assignment from an earlier run outranked the one the test had just created.
+
+## Phase IV — items 6, 7 and 8: one face pipeline (2026-12-17)
+
+101. **Items 6, 7 and 8 share one face thread.** Identification, the blink check, expression and
+     gaze all read the same frames. Built separately they would cost three face passes; built once
+     they cost one, which is why they are in a single commit.
+102. **The face thread runs at ~10 fps, not 30.** Hands already cost ~25 ms a frame; a face model
+     at the same rate on the same core would cost the pointer its responsiveness, and expressions
+     and attention change far more slowly than a pointer does.
+103. **Face identification uses OpenCV's own YuNet + SFace.** Both ship inside the OpenCV already
+     installed, so no new Python dependency and nothing goes online. Threshold 0.363, OpenCV's
+     published same-person cosine figure for SFace.
+104. **Cosine similarity, not Euclidean distance:** it compares direction, so it is unaffected by
+     the embedding magnitude, which varies with lighting.
+105. **Enrolment averages several frames** into one unit-length template; a single frame can catch
+     a blink or an odd angle.
+106. **Face sign-in is never the only way in.** A dark room or a camera that will not open must not
+     lock anybody out, so the password form stays on the same screen.
+107. **The blink liveness check is honest about its limits.** It blocks a photograph; a short video
+     would pass. It reuses the eye measurements item 7 already computes, so it is nearly free, and
+     the docs say plainly that it is not biometric-grade.
+108. **`faceTemplate` has no key in `UserStore.public()`**, and a test asserts the exact key set, so
+     a later change cannot leak a credential by accident. Avatars live in `backend/data/avatars/`
+     and are deleted with the face or the account.
+109. **Expression is read from blendshapes, not a trained classifier.** MediaPipe already reports
+     52 muscle measurements; a FER model would need training, a dataset and would be less reliable
+     on webcam images. The docs call them *expression states*, not emotions (Barrett et al. 2019).
+110. **"Tired" uses PERCLOS**, the fraction of a window with the eyes closed - the standard
+     drowsiness measure - rather than blink counting, which varies hugely between people. A yawn
+     must also be *held*, or speech would read as yawning.
+111. **Expression and gaze are extra signals on item 2's context bus**, not a parallel mechanism.
+     They inherit the three invariants, including that no adaptation may change what a gesture
+     means.
+112. **Gaze needs a per-user calibration, so the wizard gained a fourth step.** Five dots, ~20 s,
+     stored in the profile so it is done once per person. Ridge regression, because five points for
+     seven unknowns is unstable without it; the bias term is never penalised.
+113. **Everything gaze-driven works in regions, never points**, and the heatmap grid is coarse
+     (64x36). Webcam gaze is good to about a hand's width; a finer grid would imply accuracy that
+     does not exist.
+114. **Gaze never selects anything.** Gaze-triggered selection is the textbook Midas-touch failure.
+     A test checks no rule can introduce a selecting effect.
+115. **The heatmap stores a grid, not a recording.** What is saved at the end of a session is the
+     accumulated grid plus per-region and per-part totals - much smaller, and much less intrusive,
+     than where someone looked moment by moment.
+116. **What reaches the teacher is one confusion flag per question**, not a face recording.

@@ -3,6 +3,7 @@ import {
   parseServerMsg,
   type Anchor,
   type AwarenessMsg,
+  type FaceMsg,
   type CalibrationMsg,
   type ClientMsg,
   type FrameMsg,
@@ -34,6 +35,7 @@ export class WsVisionAdapter implements InputAdapter {
   private serviceListeners = new Set<Listener<ServiceState>>();
   private calibrationListeners = new Set<Listener<CalibrationMsg>>();
   private anchorListeners = new Set<Listener<Anchor | null>>();
+  private faceListeners = new Set<Listener<FaceMsg>>();
   private state: ServiceState = {
     connection: 'connecting',
     status: null,
@@ -102,6 +104,12 @@ export class WsVisionAdapter implements InputAdapter {
     return () => this.anchorListeners.delete(cb);
   }
 
+  /** Expression and gaze (items 7 and 8), about ten times a second. */
+  onFace(cb: Listener<FaceMsg>): () => void {
+    this.faceListeners.add(cb);
+    return () => this.faceListeners.delete(cb);
+  }
+
   send(msg: ClientMsg): boolean {
     return this.sendRaw(msg);
   }
@@ -147,6 +155,9 @@ export class WsVisionAdapter implements InputAdapter {
         break;
       case 'action':
         this.emit({ kind: 'action', name: msg.name, source: msg.source, score: msg.score });
+        break;
+      case 'face':
+        for (const cb of this.faceListeners) cb(msg);
         break;
       case 'frame':
         this.handleFrame(msg);

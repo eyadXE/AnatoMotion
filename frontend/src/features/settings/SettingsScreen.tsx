@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { api } from '../../core/api';
+import { useAuth, type PublicUser } from '../../core/auth';
 import { optionLabel, SETTING_DEFS, type Settings } from '../../core/settings';
 import { useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
@@ -18,6 +21,44 @@ export function SettingsScreen() {
   const navigate = useApp((st) => st.navigate);
   const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
+  const user = useAuth((st) => st.user);
+  const setUser = useAuth((st) => st.setUser);
+  const [faceBusy, setFaceBusy] = useState(false);
+
+  /**
+   * Face sign-in (Phase IV item 6), opt-in from here.
+   *
+   * Enrolling takes a few frames, averages them into one template and stores
+   * only that. The copy below is part of the feature, not decoration: people
+   * should know what is kept before they agree to it.
+   */
+  async function enrolFace() {
+    if (!user) return;
+    setFaceBusy(true);
+    try {
+      const res = await api<{ user: PublicUser }>(`/users/${user.id}/face`, { method: 'POST' });
+      setUser(res.user);
+      showToast('Face sign-in is on. Your password still works.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not read your face');
+    } finally {
+      setFaceBusy(false);
+    }
+  }
+
+  async function forgetFace() {
+    if (!user) return;
+    setFaceBusy(true);
+    try {
+      const res = await api<{ user: PublicUser }>(`/users/${user.id}/face`, { method: 'DELETE' });
+      setUser(res.user);
+      showToast('Face data deleted');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not delete it');
+    } finally {
+      setFaceBusy(false);
+    }
+  }
 
   useBindings([B.point(), B.dwell('Choose'), B.tap('Choose now'), B.back(back), B.menu(() => setPaused(true)), B.stroke('sweep_right', 'Back', back)]);
 
@@ -57,6 +98,41 @@ export function SettingsScreen() {
           <section className={s.col}>
             <span className="overline">Display &amp; feedback</span>
             {rows('display')}
+            <div className={s.row}>
+              <div>
+                <b>Face sign-in</b>
+                <small>
+                  {user?.faceEnrolled
+                    ? 'On. Only a set of numbers is stored — not a photograph — and it never leaves this machine.'
+                    : 'Optional. Look at the camera instead of typing your password.'}
+                </small>
+              </div>
+              {user?.faceEnrolled ? (
+                <GestureButton
+                  id="settings:face-forget"
+                  label="Delete face data"
+                  icon="⌫"
+                  variant="destructive"
+                  disabled={faceBusy}
+                  onSelect={() =>
+                    askConfirm({
+                      title: 'Delete your face data?',
+                      body: 'Face sign-in stops working. Your password is unaffected.',
+                      confirmLabel: 'Delete',
+                      onConfirm: () => void forgetFace(),
+                    })
+                  }
+                />
+              ) : (
+                <GestureButton
+                  id="settings:face-enrol"
+                  label={faceBusy ? 'Look at the camera…' : 'Set up face sign-in'}
+                  icon="◉"
+                  disabled={faceBusy}
+                  onSelect={() => void enrolFace()}
+                />
+              )}
+            </div>
             <div className={s.actions}>
               <GestureButton id="settings:recalibrate" label="Recalibrate" icon="◎" onSelect={() => navigate({ name: 'calibration' })} />
               <GestureButton

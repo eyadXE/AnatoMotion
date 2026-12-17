@@ -11,9 +11,9 @@ algorithm behind it), **how to test it** and **how to demo it**.
 | 3 | Display AR object | 2 | [03-ar-object.md](03-ar-object.md) | ✅ built |
 | 4 | Object detection & tracking using YOLO | 1 | [04-yolo-pen.md](04-yolo-pen.md) | ⚙ code built, model to train |
 | 5 | Action recognition using $1 (objects + skeleton) | 1 | [05-dollar-actions.md](05-dollar-actions.md) | ✅ built |
-| 6 | Capture user ID using face identification | 1 | `06-face-id.md` | drafted |
-| 7 | Facial expression monitoring + adaptive interface | 1 | `07-expression.md` | drafted |
-| 8 | Gaze tracking heatmap + adaptive interface | 2 | `08-gaze-heatmap.md` | drafted |
+| 6 | Capture user ID using face identification | 1 | [06-face-id.md](06-face-id.md) | ✅ built |
+| 7 | Facial expression monitoring + adaptive interface | 1 | [07-expression.md](07-expression.md) | ✅ built |
+| 8 | Gaze tracking heatmap + adaptive interface | 2 | [08-gaze-heatmap.md](08-gaze-heatmap.md) | ✅ built |
 | 9 | Record experiments for 5 users | 1 | — | **owned by the team** |
 | 10 | Writing results of the experiments using ANOVA | 2 | — | **owned by the team** |
 | 11 | Analysis of the heuristic evaluation | 1 | — | to be decided |
