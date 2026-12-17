@@ -36,6 +36,24 @@ export interface CalibrationMsg {
   corner?: 'tl' | 'br';
 }
 
+/** Strokes the $1 recognizer knows (Phase IV item 5). */
+export type StrokeName = 'circle' | 'check' | 'cross' | 'question' | 'sweep_right' | 'sweep_left';
+
+/**
+ * A stroke recognised by the $1 recognizer (Phase IV item 5).
+ *
+ * `source` says which trajectory drew it: `pen` is the tracked **object**,
+ * `hand` is the **skeleton**.
+ */
+export interface ActionMsg {
+  v: 1;
+  type: 'action';
+  ts: number;
+  name: StrokeName;
+  source: 'pen' | 'hand';
+  score: number;
+}
+
 /**
  * Context snapshot from the vision service (Phase IV item 2).
  *
@@ -63,14 +81,21 @@ export interface StatusMsg {
   lighting: 'ok' | 'dark';
 }
 
-export type ServerMsg = FrameMsg | GestureMsg | CalibrationMsg | StatusMsg | AwarenessMsg;
+export type ServerMsg = FrameMsg | GestureMsg | CalibrationMsg | StatusMsg | AwarenessMsg | ActionMsg;
 
 export type ClientMsg =
   | { v: 1; type: 'settings'; dominantHand?: 'left' | 'right'; mode?: 'pen_hand' | 'hand_only'; smoothing?: 'low' | 'medium' | 'high'; penDetector?: 'auto' | 'color' | 'yolo' }
   | { v: 1; type: 'calibrate'; action: 'start' | 'corner' | 'reset'; corner?: 'tl' | 'br'; screen?: { x: number; y: number } }
-  | { v: 1; type: 'context'; screen: string; activeBindings: GestureName[] };
+  | {
+      v: 1;
+      type: 'context';
+      screen: string;
+      activeBindings: GestureName[];
+      /** Strokes this screen listens for; empty means the recognizer stays idle. */
+      activeStrokes: StrokeName[];
+    };
 
-const SERVER_TYPES = new Set(['frame', 'gesture', 'calibration', 'status', 'awareness']);
+const SERVER_TYPES = new Set(['frame', 'gesture', 'calibration', 'status', 'awareness', 'action']);
 
 /** Returns the message if it is a v1 server message, otherwise null. */
 export function parseServerMsg(raw: string): ServerMsg | null {

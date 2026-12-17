@@ -37,7 +37,21 @@ export function ConfirmDialog() {
 function ConfirmBody({ title, body, label, onConfirm, onClose }: {
   title: string; body?: string; label: string; onConfirm: () => void; onClose: () => void;
 }) {
-  useBindings([B.point(), B.dwell('Choose'), B.tap('Choose now'), B.confirm('Confirm hovered'), B.back(onClose, 'Cancel')], { modal: true });
+  useBindings(
+    [
+      B.point(),
+      B.dwell('Choose'),
+      B.tap('Choose now'),
+      B.confirm('Confirm hovered'),
+      // item 5: a drawn tick means the same as a thumbs-up here
+      B.stroke('check', 'Confirm', () => {
+        onClose();
+        onConfirm();
+      }),
+      B.back(onClose, 'Cancel'),
+    ],
+    { modal: true },
+  );
   return (
     <div className={s.scrim} role="dialog" aria-modal aria-label={title}>
       <div className={s.dialog}>

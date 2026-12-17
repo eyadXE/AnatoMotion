@@ -21,7 +21,7 @@ export function LibraryScreen() {
   const [organs, setOrgans] = useState<Organ[]>([]);
   const [filter, setFilter] = useState<BodySystem | 'all'>('all');
   useEffect(() => void loadOrgans().then(setOrgans), []);
-  useBindings([B.point(), B.dwell('Open'), B.tap('Open now'), B.back(back), B.menu(() => setPaused(true))]);
+  useBindings([B.point(), B.dwell('Open'), B.tap('Open now'), B.back(back), B.menu(() => setPaused(true)), B.stroke('sweep_right', 'Back', back)]);
 
   const systems = [...new Set(organs.map((o) => o.system))];
   const shown = organs.filter((o) => filter === 'all' || o.system === filter);

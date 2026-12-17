@@ -13,6 +13,9 @@ interface ViewerState {
   autoRotate: boolean;
   inside: boolean;
   panelOpen: boolean;
+  /** Item 5: air-drawn strokes in the viewer, off by default so pinch and fist
+   *  (zoom and rotate) can never be mistaken for drawing. */
+  airCommands: boolean;
   limitFlash: number; // timestamp of the last time a zoom clamp was hit
   reset: { at: number; yaw: number; pitch: number } | null;
   defaults: { yaw: number; pitch: number };
@@ -21,7 +24,11 @@ interface ViewerState {
   rotateBy: (dYaw: number, dPitch: number) => void;
   zoomBy: (factor: number) => void;
   resetView: () => void;
-  set: (patch: Partial<Pick<ViewerState, 'autoRotate' | 'inside' | 'panelOpen' | 'yaw' | 'pitch' | 'reset'>>) => void;
+  set: (
+    patch: Partial<
+      Pick<ViewerState, 'autoRotate' | 'inside' | 'panelOpen' | 'airCommands' | 'yaw' | 'pitch' | 'reset'>
+    >,
+  ) => void;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -33,12 +40,22 @@ export const useViewer = create<ViewerState>((set, get) => ({
   autoRotate: false,
   inside: false,
   panelOpen: true,
+  airCommands: false,
   limitFlash: 0,
   reset: null,
   defaults: { yaw: 0, pitch: 0 },
 
   init: (yaw, pitch) =>
-    set({ yaw, pitch, zoom: 1, autoRotate: false, inside: false, reset: null, defaults: { yaw, pitch } }),
+    set({
+      yaw,
+      pitch,
+      zoom: 1,
+      autoRotate: false,
+      inside: false,
+      airCommands: false,
+      reset: null,
+      defaults: { yaw, pitch },
+    }),
   rotateBy: (dYaw, dPitch) => {
     const s = get();
     set({ yaw: s.yaw + dYaw, pitch: clamp(s.pitch + dPitch, -PITCH_LIMIT, PITCH_LIMIT), reset: null });

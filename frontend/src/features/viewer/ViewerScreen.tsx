@@ -21,6 +21,10 @@ const ROTATE_DEG_PER_FRAME_WIDTH = 360; // grab: a full frame-width of hand trav
 const PITCH_DEG_PER_FRAME_HEIGHT = 180;
 const SCROLL_PX_PER_UNIT = 900;
 
+/** Shown when the "?" stroke is drawn: the air commands this screen understands. */
+const HELP_TEXT =
+  'Air commands: ◯ reset view · ✗ clear selection · ← sweep for the next structure · → sweep to go back';
+
 /** S4 Organ Viewer + S5 Info Panel. */
 export function ViewerScreen() {
   useScreen('viewer');
@@ -35,6 +39,7 @@ export function ViewerScreen() {
   const hoverPart = useApp((st) => st.hoverPart);
   const showToast = useApp((st) => st.showToast);
   const panelOpen = useViewer((v) => v.panelOpen);
+  const airCommands = useViewer((v) => v.airCommands);
   const effects = useEffects();
   const lectureMode = useContext((c) => c.lectureMode);
 
@@ -94,6 +99,15 @@ export function ViewerScreen() {
       live = false;
     };
   }, [assignmentId]);
+
+  /** Move through the organ's structures in order (bound to a left sweep). */
+  const stepPart = (delta: number) => {
+    if (!content) return;
+    const list = content.parts;
+    const at = list.findIndex((p) => p.id === useApp.getState().selectedPart);
+    const next = list[(at + delta + list.length) % list.length];
+    if (next) choose(next.id);
+  };
 
   const choose = (partId: string | null) => {
     selectPart(partId);
@@ -167,12 +181,30 @@ export function ViewerScreen() {
   // read inside the animation loop without restarting it on every context change
   hideLabels.current = effects.hideHoverLabels;
 
+  /**
+   * Item 5: air-drawn strokes, off by default in the viewer.
+   *
+   * Here, and only here, pinch and fist already mean zoom and rotate, so
+   * drawing is behind the ✎ tool: the teacher switches it on to reset the view
+   * mid-lecture without reaching for a button. Everywhere else the strokes are
+   * always on, because nothing can be confused with them.
+   */
+  const strokeBindings = airCommands
+    ? [
+        B.stroke('circle', 'Reset view', () => useViewer.getState().resetView()),
+        B.stroke('cross', 'Clear selection', () => choose(null)),
+        B.stroke('question', 'What can I do?', () => showToast(HELP_TEXT)),
+        B.stroke('sweep_left', 'Next structure', () => stepPart(1)),
+      ]
+    : [];
+
   useBindings([
     B.rotate(),
     { gesture: 'pinch_hold', label: 'Zoom / scroll panel' },
     B.tap('Select part'),
     B.back(back),
     B.menu(() => setPaused(true)),
+    ...strokeBindings,
   ]);
 
   const organ = content?.organ;

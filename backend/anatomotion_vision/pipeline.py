@@ -17,6 +17,8 @@ from typing import Any
 import cv2
 
 from .capture.camera import Camera
+from .interpretation.actions.strokes import ActionEvent, StrokeWatcher
+from .interpretation.actions.templates import hand_templates, pen_templates
 from .interpretation.calibration import CornerCalibration
 from .interpretation.frame_source import FrameState, ServiceStatus
 from .interpretation.gestures.base import Continuous, GestureEvent
@@ -64,6 +66,12 @@ class LivePipeline:
         # L2.5 context awareness (Phase IV item 2): fed from signals this loop
         # already computes, so it costs nothing per frame.
         self.context = ContextService(config.get("context", {}))
+        # Action recognition (Phase IV item 5): $1 over two trajectories - the
+        # tracked object (the pen tip) and the skeleton (the gesture wrist).
+        acfg = config.get("actions", {})
+        self.pen_strokes = StrokeWatcher("pen", pen_templates(), acfg.get("pen", {}))
+        self.hand_strokes = StrokeWatcher("hand", hand_templates(), acfg.get("hand", {}))
+        self._actions: list[ActionEvent] = []
 
         self._lock = threading.Lock()
         self._state = FrameState()
@@ -249,6 +257,7 @@ class LivePipeline:
                 pointer_present=step.pointer is not None,
                 now=now,
             )
+            self._watch_strokes(step, now)
             if now >= next_preview:
                 next_preview = now + self.preview_period
                 self._preview = render_preview(
@@ -270,6 +279,37 @@ class LivePipeline:
             self._events.extend(step.events)
         if self._listener:
             self._listener()
+
+    def _watch_strokes(self, step: Step, now: float) -> None:
+        """Feed both trajectories to the $1 watchers (item 5).
+
+        The object trajectory is the pointer in screen space - already mapped
+        and smoothed, so a stroke means the same thing wherever the interaction
+        box sits. The skeleton trajectory is the gesture hand's wrist in frame
+        space.
+        """
+        pen_point = (step.pointer.x, step.pointer.y) if step.pointer else None
+        event = self.pen_strokes.push(pen_point, now)
+        if event:
+            self._actions.append(event)
+
+        wrist = None
+        if step.ndh_obs is not None:
+            lm = step.ndh_obs.landmarks
+            wrist = (float(lm[0][0]), float(lm[0][1]))
+        event = self.hand_strokes.push(wrist, now)
+        if event:
+            self._actions.append(event)
+
+    def drain_actions(self) -> list[ActionEvent]:
+        with self._lock:
+            actions, self._actions = self._actions, []
+        return actions
+
+    def set_strokes(self, names: list[str] | None) -> None:
+        """Which strokes the current screen listens for (from the `context` message)."""
+        self.pen_strokes.set_enabled(names)
+        self.hand_strokes.set_enabled(names)
 
     def awareness(self) -> dict[str, Any]:
         """The current context snapshot, for the `awareness` message (§item 2)."""

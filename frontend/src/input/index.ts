@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { DEV_INPUT } from '../app.config';
 import { DevMouseAdapter } from './adapters/DevMouseAdapter';
 import { WsVisionAdapter, type ServiceState } from './adapters/WsVisionAdapter';
-import { activeGestureNames, dispatchGesture, subscribeBindings } from './bindings';
+import { activeGestureNames, activeStrokeNames, dispatchAction, dispatchGesture, subscribeBindings } from './bindings';
 import { interaction, type CursorState } from './InteractionManager';
 import type { InputAdapter, InputEvent } from './types';
 
@@ -24,9 +24,12 @@ let lastContext = '';
 
 function sendContext(force = false): void {
   const names = activeGestureNames();
-  const key = `${screen}|${names.join(',')}`;
+  const strokes = activeStrokeNames();
+  const key = `${screen}|${names.join(',')}|${strokes.join(',')}`;
   if (!force && key === lastContext) return; // bindings recompute on renders; only send real changes
-  if (vision.send({ v: 1, type: 'context', screen, activeBindings: names })) lastContext = key;
+  if (vision.send({ v: 1, type: 'context', screen, activeBindings: names, activeStrokes: strokes })) {
+    lastContext = key;
+  }
 }
 
 /**
@@ -41,6 +44,7 @@ export function startInput(): void {
   onInput((e) => {
     if (e.kind === 'pointer') interaction.pointer(e.x * window.innerWidth, e.y * window.innerHeight);
     else if (e.kind === 'pointerLost') interaction.pointerLost();
+    else if (e.kind === 'action') dispatchAction(e.name);
     else if (e.kind === 'gesture' && e.phase === 'end') {
       if (dispatchGesture(e.name)) {
         if (e.name === 'pinch_tap') interaction.pinchTap();

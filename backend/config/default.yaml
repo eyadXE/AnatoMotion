@@ -104,6 +104,27 @@ smoothing:              # One-Euro parameters per level, in normalized screen un
 calibration:
   path: config/calibration.json   # written by the S1 corner step; delete it to go back to the default box
 
+actions:                          # Phase IV item 5: $1 stroke recognition
+  # A stroke ends when the trajectory has travelled far enough, lasted long
+  # enough, and then stopped moving for `settle_s`. Strokes are only looked for
+  # on screens that bind them (the frontend sends `activeStrokes`).
+  pen:                            # the tracked object: the pen tip, in screen space
+    min_travel: 0.25              # fraction of the screen the path must cover
+    min_duration_s: 0.25
+    max_duration_s: 3.0
+    settle_s: 0.25                # stillness that closes a stroke
+    still_speed: 0.25             # screen fractions per second counted as "still"
+    min_score: 0.80               # $1 score below this is ignored
+    refractory_s: 0.8
+  hand:                           # the skeleton: the gesture-hand wrist, in frame space
+    min_travel: 0.30
+    min_duration_s: 0.20
+    max_duration_s: 2.0
+    settle_s: 0.20
+    still_speed: 0.30
+    min_score: 0.80
+    refractory_s: 0.8
+
 context:                          # Phase IV item 2: what situation the session is in
   enabled: true
   clock:                          # hour boundaries for timeOfDay

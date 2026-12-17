@@ -1,0 +1,273 @@
+"""$1 recognizer: the four normalisation steps, matching, and stroke segmentation."""
+
+import math
+
+import pytest
+
+from anatomotion_vision.interpretation.actions.dollar import (
+    DollarRecognizer,
+    HALF_DIAGONAL,
+    N_POINTS,
+    Template,
+    centroid,
+    normalize,
+    path_length,
+    resample,
+    scale_to_square,
+    translate_to_origin,
+)
+from anatomotion_vision.interpretation.actions.strokes import StrokeWatcher
+from anatomotion_vision.interpretation.actions.templates import (
+    CHECK,
+    CIRCLE,
+    CROSS,
+    QUESTION,
+    SWEEP_LEFT,
+    SWEEP_RIGHT,
+    hand_templates,
+    pen_templates,
+)
+
+
+def jitter(points, amount=0.012, seed=7):
+    """A hand-drawn version of a template: noisy, and not evenly sampled."""
+    import random
+
+    rng = random.Random(seed)
+    out = []
+    for i, (x, y) in enumerate(points):
+        if i % 3 == 0 and 0 < i < len(points) - 1:
+            continue  # uneven sampling, like a real 30 Hz capture
+        out.append((x + rng.uniform(-amount, amount), y + rng.uniform(-amount, amount)))
+    return out
+
+
+def scaled(points, factor, dx=0.0, dy=0.0):
+    return [(x * factor + dx, y * factor + dy) for x, y in points]
+
+
+def rotated(points, degrees):
+    c = centroid(points)
+    r = math.radians(degrees)
+    return [
+        (
+            (x - c[0]) * math.cos(r) - (y - c[1]) * math.sin(r) + c[0],
+            (x - c[0]) * math.sin(r) + (y - c[1]) * math.cos(r) + c[1],
+        )
+        for x, y in points
+    ]
+
+
+# ---- step 1: resample -------------------------------------------------------
+
+
+def test_resample_gives_a_fixed_number_of_points():
+    assert len(resample(CIRCLE)) == N_POINTS
+    assert len(resample(CHECK)) == N_POINTS
+    assert len(resample([(0, 0), (1, 1)])) == N_POINTS
+
+
+def test_resample_keeps_the_ends_and_spaces_the_rest_evenly():
+    pts = resample(CHECK)
+    assert pts[0] == pytest.approx(CHECK[0], abs=1e-6)
+    # Points are spaced evenly *along the path*. On a straight stroke that is
+    # also the straight-line distance, so it can be measured directly.
+    line = resample([(0.0, 0.0), (1.0, 0.0)])
+    gaps = [math.dist(line[i - 1], line[i]) for i in range(1, len(line) - 1)]
+    mean = sum(gaps) / len(gaps)
+    assert max(abs(g - mean) for g in gaps) < 0.02 * mean
+    # And the total path length is preserved on a shape with corners.
+    assert path_length(pts) == pytest.approx(path_length(CHECK), rel=0.02)
+
+
+def test_resample_removes_differences_in_drawing_speed():
+    fast = [CIRCLE[i] for i in range(0, len(CIRCLE), 3)]
+    slow = CIRCLE
+    a, b = resample(fast), resample(slow)
+    assert max(math.dist(p, q) for p, q in zip(a, b)) < 0.05
+
+
+# ---- steps 3 and 4: scale and translate ---------------------------------------
+
+
+def test_scale_fits_the_reference_square():
+    pts = scale_to_square(resample(CHECK))
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    assert max(xs) - min(xs) == pytest.approx(250.0, rel=1e-6)
+    assert max(ys) - min(ys) == pytest.approx(250.0, rel=1e-6)
+
+
+def test_scale_does_not_divide_by_zero_on_a_straight_line():
+    pts = scale_to_square(resample([(0.0, 0.5), (1.0, 0.5)]))
+    assert all(math.isfinite(x) and math.isfinite(y) for x, y in pts)
+
+
+def test_a_thin_stroke_is_scaled_uniformly_so_tremor_is_not_magnified():
+    # A long sweep with a 2 % wobble must stay a sweep, not become a zigzag.
+    wobbly = [(i / 23, 0.5 + (0.02 if i % 2 else -0.02)) for i in range(24)]
+    pts = scale_to_square(resample(wobbly))
+    height = max(p[1] for p in pts) - min(p[1] for p in pts)
+    width = max(p[0] for p in pts) - min(p[0] for p in pts)
+    assert width == pytest.approx(250.0, rel=1e-6)
+    assert height < 30.0, "the thin axis was stretched to the full square"
+
+
+def test_translate_puts_the_centroid_at_the_origin():
+    cx, cy = centroid(translate_to_origin(resample(CIRCLE)))
+    assert cx == pytest.approx(0.0, abs=1e-6)
+    assert cy == pytest.approx(0.0, abs=1e-6)
+
+
+# ---- recognition ------------------------------------------------------------------
+
+
+@pytest.fixture
+def pen():
+    return DollarRecognizer(pen_templates())
+
+
+@pytest.fixture
+def hand():
+    return DollarRecognizer(hand_templates())
+
+
+@pytest.mark.parametrize(
+    "name,shape", [("circle", CIRCLE), ("check", CHECK), ("cross", CROSS), ("question", QUESTION)]
+)
+def test_each_pen_stroke_recognises_itself(pen, name, shape):
+    result = pen.recognize(shape)
+    assert result.name == name
+    assert result.score > 0.97
+
+
+@pytest.mark.parametrize(
+    "name,shape", [("circle", CIRCLE), ("check", CHECK), ("cross", CROSS), ("question", QUESTION)]
+)
+def test_a_wobbly_hand_drawn_version_still_matches(pen, name, shape):
+    result = pen.recognize(jitter(shape))
+    assert result.name == name, f"{name} drawn roughly was read as {result.name}"
+    assert result.score > 0.80
+
+
+@pytest.mark.parametrize("factor,dx,dy", [(0.4, 0.0, 0.0), (3.0, 5.0, -2.0), (1.0, 10.0, 10.0)])
+def test_size_and_position_do_not_matter(pen, factor, dx, dy):
+    assert pen.recognize(scaled(CHECK, factor, dx, dy)).name == "check"
+
+
+@pytest.mark.parametrize("degrees", [0, 30, 90, 180, 270])
+def test_a_circle_is_recognised_whatever_angle_it_starts_at(pen, degrees):
+    assert pen.recognize(rotated(CIRCLE, degrees)).name == "circle"
+
+
+def test_direction_separates_the_two_sweeps(hand):
+    right = hand.recognize(SWEEP_RIGHT)
+    left = hand.recognize(SWEEP_LEFT)
+    assert right.name == "sweep_right" and right.score > 0.95
+    assert left.name == "sweep_left" and left.score > 0.95
+
+
+def test_a_wobbly_sweep_keeps_its_direction(hand):
+    assert hand.recognize(jitter(SWEEP_RIGHT, 0.03)).name == "sweep_right"
+    assert hand.recognize(jitter(SWEEP_LEFT, 0.03)).name == "sweep_left"
+
+
+def test_scribble_scores_low_enough_to_reject(pen):
+    scribble = [(0.1, 0.1), (0.9, 0.2), (0.2, 0.8), (0.8, 0.9), (0.15, 0.5), (0.85, 0.45)]
+    assert pen.recognize(scribble).score < 0.80
+
+
+def test_too_few_points_is_not_a_stroke(pen):
+    assert pen.recognize([]) is None
+    assert pen.recognize([(0.0, 0.0)]) is None
+
+
+def test_an_empty_recognizer_returns_nothing():
+    assert DollarRecognizer([]).recognize(CIRCLE) is None
+
+
+def test_score_is_bounded(pen):
+    for shape in (CIRCLE, CHECK, CROSS, QUESTION):
+        s = pen.recognize(shape).score
+        assert 0.0 <= s <= 1.0
+
+
+# ---- segmentation ------------------------------------------------------------------
+
+
+def draw(watcher, shape, *, start=0.0, step=0.03, settle=0.5):
+    """Feed a shape at ~30 Hz, then hold still, as a person would."""
+    t = start
+    event = None
+    for p in shape:
+        event = watcher.push(p, t) or event
+        t += step
+    last = shape[-1]
+    end = t + settle
+    while t <= end:
+        event = watcher.push(last, t) or event
+        t += step
+    return event
+
+
+@pytest.fixture
+def watcher():
+    w = StrokeWatcher("pen", pen_templates(), {"min_travel": 0.5, "refractory_s": 0.0})
+    w.set_enabled(["circle", "check", "cross", "question"])
+    return w
+
+
+def test_a_drawn_stroke_is_reported_after_the_hand_settles(watcher):
+    event = draw(watcher, jitter(CIRCLE))
+    assert event is not None
+    assert event.name == "circle" and event.source == "pen"
+
+
+def test_nothing_fires_while_the_stroke_is_still_being_drawn(watcher):
+    t = 0.0
+    for p in CIRCLE:
+        assert watcher.push(p, t) is None
+        t += 0.03
+
+
+def test_a_screen_that_binds_no_strokes_buffers_nothing(watcher):
+    watcher.set_enabled([])
+    assert not watcher.active
+    assert draw(watcher, CIRCLE) is None
+
+
+def test_only_the_strokes_this_screen_asked_for_can_fire(watcher):
+    watcher.set_enabled(["check"])
+    assert draw(watcher, jitter(CIRCLE)) is None, "circle is not bound here"
+    assert draw(watcher, jitter(CHECK), start=10.0).name == "check"
+
+
+def test_losing_the_pointer_abandons_the_stroke(watcher):
+    t = 0.0
+    for p in CIRCLE[: len(CIRCLE) // 2]:
+        watcher.push(p, t)
+        t += 0.03
+    watcher.push(None, t)
+    assert draw(watcher, jitter(CHECK), start=t + 0.1).name == "check"
+
+
+def test_a_short_twitch_is_not_a_stroke(watcher):
+    assert draw(watcher, [(0.5, 0.5), (0.52, 0.5), (0.53, 0.51)]) is None
+
+
+def test_the_refractory_window_stops_a_double_fire():
+    w = StrokeWatcher("pen", pen_templates(), {"min_travel": 0.5, "refractory_s": 5.0})
+    w.set_enabled(["circle"])
+    assert draw(w, jitter(CIRCLE)) is not None
+    assert draw(w, jitter(CIRCLE), start=2.0) is None, "fired again inside the refractory window"
+
+
+def test_the_hand_watcher_reports_its_own_source():
+    w = StrokeWatcher("hand", hand_templates(), {"min_travel": 0.5, "refractory_s": 0.0})
+    w.set_enabled(["sweep_right", "sweep_left"])
+    event = draw(w, jitter(SWEEP_RIGHT, 0.02))
+    assert event.name == "sweep_right" and event.source == "hand"
+
+
+def test_half_diagonal_matches_the_reference_square():
+    assert HALF_DIAGONAL == pytest.approx(0.5 * math.sqrt(2) * 250.0)

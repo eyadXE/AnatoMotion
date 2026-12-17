@@ -237,3 +237,33 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 74. **Applying a stored profile no longer writes it back.** `withoutSync()` suppresses the
     profile-sync subscriber while `hydrateFromProfile` runs. Found by a flaky end-to-end test: on
     sign-in the half-applied store was being mirrored to the server, overwriting real progress.
+
+## Phase IV — item 5: $1 action recognition (2026-12-17)
+
+75. **$1 is implemented here rather than pulled in as a library.** It is ~120 lines with no
+    dependencies, it is the algorithm the rubric names, and writing it means every step can be
+    unit-tested (and described in the report) instead of trusted.
+76. **Rotation invariance is per template.** $1 normalises rotation, which is exactly wrong for a
+    gesture whose direction *is* its meaning: a sweep right and a sweep left are the same shape.
+    Templates carry `rotation_invariant`; with it off, only the ±45° search applies. The paper
+    raises this case itself.
+77. **One-dimensional gestures are scaled uniformly, not to the square.** Stretching a nearly
+    straight stroke to fill a square magnifies tremor across its thin axis — measured: a realistic
+    wobbly sweep scored 0.71 and was rejected. Below a 0.30 aspect ratio the aspect is preserved.
+78. **The closing pause is cut before classification.** `_settle_start()` returns the index where
+    stillness began; classifying the pause as part of the shape piled a third of the resampled
+    points on one spot and stopped a sweep looking like a line.
+79. **Strokes are ordinary bindings.** A screen declares them with `B.stroke(...)`, the legend
+    renders them, and `activeStrokes` goes to the backend, which only looks for those. On a screen
+    with no stroke bindings nothing is buffered at all — so there is nothing to misfire, and the
+    legend still cannot drift from behaviour.
+80. **In the viewer, strokes are off until the ✎ tool is pressed.** Pinch and fist already mean
+    zoom and rotate there. Everywhere else they are always on, because nothing can be confused
+    with them.
+81. **New `action` server message and a new `kind: 'action'` input event.** Strokes are not
+    gestures: they have a source (`pen` = object, `hand` = skeleton) and a score. Keeping them out
+    of `GestureName` leaves the SPEC §4 vocabulary untouched.
+82. **Dev keys 1–6 emit the six strokes**, so the wiring is testable in a browser with no camera.
+83. **The Playwright suite now runs with `workers: 1`.** Every test talks to the same vision
+    service and the same accounts; in parallel they raced over shared state (two tests signing in
+    as the teacher, one overwriting the other's profile).

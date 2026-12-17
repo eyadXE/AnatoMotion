@@ -149,7 +149,7 @@ export function QuizScreen() {
 
   useBindings(
     done
-      ? [B.point(), B.dwell(), B.tap(), B.back(back)]
+      ? [B.point(), B.dwell(), B.tap(), B.stroke('check', 'Done', back), B.back(back)]
       : [
           B.point(),
           B.dwell(question?.type === 'point' ? 'Answer' : 'Choose'),

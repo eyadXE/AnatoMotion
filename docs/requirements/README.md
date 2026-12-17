@@ -10,7 +10,7 @@ algorithm behind it), **how to test it** and **how to demo it**.
 | 2 | Applying context-awareness service from scenario | 1 | [02-context-awareness.md](02-context-awareness.md) | ✅ built |
 | 3 | Display AR object | 2 | `03-ar-object.md` | drafted |
 | 4 | Object detection & tracking using YOLO | 1 | `04-yolo-pen.md` | drafted |
-| 5 | Action recognition using $1 (objects + skeleton) | 1 | `05-dollar-actions.md` | drafted |
+| 5 | Action recognition using $1 (objects + skeleton) | 1 | [05-dollar-actions.md](05-dollar-actions.md) | ✅ built |
 | 6 | Capture user ID using face identification | 1 | `06-face-id.md` | drafted |
 | 7 | Facial expression monitoring + adaptive interface | 1 | `07-expression.md` | drafted |
 | 8 | Gaze tracking heatmap + adaptive interface | 2 | `08-gaze-heatmap.md` | drafted |

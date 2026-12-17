@@ -19,7 +19,7 @@ export function SettingsScreen() {
   const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
 
-  useBindings([B.point(), B.dwell('Choose'), B.tap('Choose now'), B.back(back), B.menu(() => setPaused(true))]);
+  useBindings([B.point(), B.dwell('Choose'), B.tap('Choose now'), B.back(back), B.menu(() => setPaused(true)), B.stroke('sweep_right', 'Back', back)]);
 
   const change = <K extends keyof Settings>(key: K, label: string, value: Settings[K]) => {
     setSetting(key, value);

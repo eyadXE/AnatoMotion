@@ -14,6 +14,7 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
   const zoom = useViewer((v) => v.zoom);
   const autoRotate = useViewer((v) => v.autoRotate);
   const inside = useViewer((v) => v.inside);
+  const airCommands = useViewer((v) => v.airCommands);
   const limitFlash = useViewer((v) => v.limitFlash);
   const { zoomBy, resetView, set } = useViewer.getState();
   const [flashing, setFlashing] = useState(false);
@@ -34,6 +35,14 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
       <GestureButton id="viewer:zoom-in" className={s.tool} label="+" ariaLabel="Zoom in" disabled={atMax} onSelect={() => zoomBy(STEP)} />
       <GestureButton id="viewer:zoom-out" className={s.tool} label="–" ariaLabel="Zoom out" disabled={atMin} onSelect={() => zoomBy(1 / STEP)} />
       <GestureButton id="viewer:reset" className={s.tool} label="⟲" ariaLabel="Reset view" onSelect={resetView} />
+      <GestureButton
+        id="viewer:air"
+        className={s.tool}
+        label="✎"
+        ariaLabel={airCommands ? 'Air commands on: turn off' : 'Air commands off: turn on'}
+        selected={airCommands}
+        onSelect={() => set({ airCommands: !airCommands })}
+      />
       <GestureButton
         id="viewer:auto-rotate"
         className={s.tool}

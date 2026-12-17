@@ -49,6 +49,7 @@ class VisionServer:
         self.clients: set[web.WebSocketResponse] = set()
         self.settings: dict[str, Any] = {}
         self.active_bindings: list[str] | None = None
+        self.active_strokes: list[str] | None = None
         self.screen: str | None = None
         self._started = time.monotonic()
         self._broadcaster: asyncio.Task[None] | None = None
@@ -188,7 +189,17 @@ class VisionServer:
             bindings = msg.get("activeBindings", [])
             self.active_bindings = [b for b in bindings if isinstance(b, str)]
             self.source.set_bindings(self.active_bindings)
-            log.info("context: screen=%s bindings=%s", self.screen, self.active_bindings)
+            strokes = msg.get("activeStrokes", [])
+            self.active_strokes = [s for s in strokes if isinstance(s, str)]
+            set_strokes = getattr(self.source, "set_strokes", None)
+            if callable(set_strokes):
+                set_strokes(self.active_strokes)
+            log.info(
+                "context: screen=%s bindings=%s strokes=%s",
+                self.screen,
+                self.active_bindings,
+                self.active_strokes,
+            )
         elif kind == "calibrate":
             reply = self.source.calibrate(msg)
             log.info("calibrate %s -> %s", msg.get("action"), reply)
@@ -221,6 +232,9 @@ class VisionServer:
             if awareness is not None:
                 payloads.append(awareness)
             payloads.extend(json.dumps(protocol.gesture_message(e)) for e in self.source.drain_events())
+            drain_actions = getattr(self.source, "drain_actions", None)
+            if callable(drain_actions):
+                payloads.extend(json.dumps(protocol.action_message(a)) for a in drain_actions())
             payloads.append(json.dumps(protocol.frame_message(self.source.take_frame())))
             if self.clients:
                 await asyncio.gather(*(self._safe_send(ws, payloads) for ws in list(self.clients)))

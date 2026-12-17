@@ -12,6 +12,10 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
+  // One worker: every test talks to the same vision service and the same
+  // accounts, so running them in parallel makes them race over shared state
+  // (two tests signing in as the teacher, one overwriting the other's profile).
+  workers: 1,
   use: {
     baseURL: 'http://127.0.0.1:5175',
     channel: 'chrome',

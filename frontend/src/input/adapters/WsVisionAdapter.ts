@@ -131,6 +131,9 @@ export class WsVisionAdapter implements InputAdapter {
       case 'awareness':
         this.setState({ awareness: msg });
         break;
+      case 'action':
+        this.emit({ kind: 'action', name: msg.name, source: msg.source, score: msg.score });
+        break;
       case 'frame':
         this.handleFrame(msg);
         break;

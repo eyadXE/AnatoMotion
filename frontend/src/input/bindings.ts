@@ -4,10 +4,17 @@
  * shows can never drift from what actually works.
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import type { GestureName } from './types';
+import type { GestureName, StrokeName } from './types';
 
-/** `point` and `dwell` are pen inputs (P1/P2): shown in the legend, not sent to the backend. */
-export type LegendInput = GestureName | 'point' | 'dwell';
+const STROKE_NAMES: StrokeName[] = ['circle', 'check', 'cross', 'question', 'sweep_right', 'sweep_left'];
+const isStroke = (name: LegendInput): name is StrokeName => (STROKE_NAMES as string[]).includes(name);
+
+/**
+ * `point` and `dwell` are pen inputs (P1/P2): shown in the legend, not sent to
+ * the backend. Stroke names (item 5) *are* sent, in `activeStrokes`, so the $1
+ * recognizer only looks for the strokes this screen listens for.
+ */
+export type LegendInput = GestureName | StrokeName | 'point' | 'dwell';
 
 export interface GestureBinding {
   gesture: LegendInput;
@@ -51,7 +58,16 @@ export function useActiveBindings(): GestureBinding[] {
 /** Backend gesture names for the `context` message. */
 export function activeGestureNames(): GestureName[] {
   const names = new Set<GestureName>();
-  for (const b of snapshot) if (b.gesture !== 'point' && b.gesture !== 'dwell') names.add(b.gesture);
+  for (const b of snapshot) {
+    if (b.gesture !== 'point' && b.gesture !== 'dwell' && !isStroke(b.gesture)) names.add(b.gesture);
+  }
+  return [...names];
+}
+
+/** Stroke names for the `context` message (item 5). Empty leaves $1 idle. */
+export function activeStrokeNames(): StrokeName[] {
+  const names = new Set<StrokeName>();
+  for (const b of snapshot) if (isStroke(b.gesture)) names.add(b.gesture);
   return [...names];
 }
 
@@ -85,6 +101,14 @@ export function useBindings(bindings: GestureBinding[], opts: { modal?: boolean 
   if (scope.current) scope.current.bindings = bindings;
 }
 
+/** Runs the handler bound to a recognised stroke. Returns false if it isn't bound here. */
+export function dispatchAction(name: StrokeName): boolean {
+  const b = snapshot.find((x) => x.gesture === name && (!x.when || x.when()));
+  if (!b) return false;
+  b.handler?.();
+  return true;
+}
+
 /** Runs the handler bound to a completed gesture. Returns false if the gesture isn't bound here. */
 export function dispatchGesture(name: GestureName): boolean {
   const b = snapshot.find((x) => x.gesture === name && (!x.when || x.when()));
@@ -108,9 +132,22 @@ export const B = {
   confirm: (label = 'Confirm', handler?: () => void): GestureBinding => ({ gesture: 'thumbs_up', label, handler }),
   rotate: (): GestureBinding => ({ gesture: 'grab', label: 'Rotate' }),
   zoom: (label = 'Zoom'): GestureBinding => ({ gesture: 'pinch_hold', label }),
+  /** An air-drawn stroke (item 5). Shown in the legend like everything else. */
+  stroke: (gesture: StrokeName, label: string, handler: () => void): GestureBinding => ({
+    gesture,
+    label,
+    handler,
+  }),
 };
 
 export const LEGEND_NAME: Record<LegendInput, { icon: string; name: string }> = {
+  // $1 strokes (item 5): drawn with the pen, or swept with the gesture hand
+  circle: { icon: '◯', name: 'Draw a circle' },
+  check: { icon: '✓', name: 'Draw a tick' },
+  cross: { icon: '✗', name: 'Draw a cross' },
+  question: { icon: '?', name: 'Draw a question mark' },
+  sweep_right: { icon: '→', name: 'Sweep your hand right' },
+  sweep_left: { icon: '←', name: 'Sweep your hand left' },
   point: { icon: '🖊️', name: 'Point' },
   dwell: { icon: '⏱️', name: 'Hold still' },
   pinch_tap: { icon: '🤏', name: 'Pinch tap' },

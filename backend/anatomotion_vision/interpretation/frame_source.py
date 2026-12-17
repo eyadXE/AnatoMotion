@@ -73,6 +73,14 @@ class FrameSource(Protocol):
         """Context snapshot for the `awareness` message, or None if not sensed."""
         ...
 
+    def drain_actions(self) -> list[Any]:
+        """Strokes recognised since the last call (Phase IV item 5)."""
+        ...
+
+    def set_strokes(self, names: list[str] | None) -> None:
+        """Which strokes the active screen listens for."""
+        ...
+
     def apply_settings(self, settings: dict[str, Any]) -> None: ...
 
     def set_bindings(self, bindings: list[str] | None) -> None: ...
@@ -109,6 +117,12 @@ class IdleFrameSource:
 
     def awareness(self) -> dict[str, Any] | None:
         return None
+
+    def drain_actions(self) -> list[Any]:
+        return []
+
+    def set_strokes(self, names: list[str] | None) -> None:
+        pass
 
     def apply_settings(self, settings: dict[str, Any]) -> None:
         pass

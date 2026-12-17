@@ -64,6 +64,22 @@ def calibration_message(step: str, status: str, detail: str = "", **extra: Any) 
     return {"v": PROTOCOL_VERSION, "type": "calibration", "step": step, "status": status, "detail": detail, **extra}
 
 
+def action_message(event: Any) -> dict[str, Any]:
+    """A stroke recognised by the $1 recognizer (Phase IV item 5).
+
+    `source` says which trajectory drew it: `pen` is the tracked **object**,
+    `hand` is the **skeleton**. The rubric asks for both.
+    """
+    return {
+        "v": PROTOCOL_VERSION,
+        "type": "action",
+        "ts": round(event.ts, 3),
+        "name": event.name,
+        "source": event.source,
+        "score": event.score,
+    }
+
+
 def awareness_message(snapshot: dict[str, Any]) -> dict[str, Any]:
     """Context snapshot (Phase IV item 2).
 

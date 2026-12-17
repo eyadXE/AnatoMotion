@@ -1,3 +1,4 @@
+import type { ClientMsg } from '../protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InputEvent } from '../types';
 import { WsVisionAdapter, type ServiceState } from './WsVisionAdapter';
@@ -145,9 +146,16 @@ describe('WsVisionAdapter', () => {
   });
 
   it('sends client messages only while open', () => {
-    expect(adapter.send({ v: 1, type: 'context', screen: 'home', activeBindings: [] })).toBe(false);
+    expect(adapter.send({ v: 1, type: 'context', screen: 'home', activeBindings: [], activeStrokes: [] })).toBe(false);
     sock().open();
-    expect(adapter.send({ v: 1, type: 'context', screen: 'home', activeBindings: ['palm_hold'] })).toBe(true);
-    expect(JSON.parse(sock().sent[0]!)).toEqual({ v: 1, type: 'context', screen: 'home', activeBindings: ['palm_hold'] });
+    const msg: ClientMsg = {
+      v: 1,
+      type: 'context',
+      screen: 'home',
+      activeBindings: ['palm_hold'],
+      activeStrokes: ['circle'],
+    };
+    expect(adapter.send(msg)).toBe(true);
+    expect(JSON.parse(sock().sent[0]!)).toEqual(msg);
   });
 });

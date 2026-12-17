@@ -34,7 +34,7 @@ export function AboutScreen() {
   useEffect(() => {
     void fetch(contentUrl('credits.json')).then((r) => r.json()).then(setCredits).catch(() => setCredits([]));
   }, []);
-  useBindings([B.point(), B.dwell(), B.tap(), B.back(back), B.menu(() => setPaused(true))]);
+  useBindings([B.point(), B.dwell(), B.tap(), B.back(back), B.menu(() => setPaused(true)), B.stroke('sweep_right', 'Back', back)]);
   // Hidden study panel for the Phase III/IV evaluation: hold the pointer on the logo for 3 s.
   useGestureTarget(logo, { id: 'about:logo', dwellMs: 3000, magnetism: false, onSelect: (m) => m === 'dwell' && setStudy((v) => !v) });
 
