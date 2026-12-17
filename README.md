@@ -90,6 +90,23 @@ wheel = zoom (Shift+wheel = scroll), right-drag = rotate, **M** = palm hold (men
 **Backspace** = swipe right (back), **T** = thumbs-up. Without a camera the start-up check
 continues after 2.5 s.
 
+## Phase IV features
+
+| Item | What you can do | Where |
+|---|---|---|
+| 1 | Sign in / sign up; a teacher adds, edits and removes students, sets assignments with auto-written quizzes, and reads class progress | [01-crud-accounts.md](docs/requirements/01-crud-accounts.md) |
+| 2 | The app adapts to who you are, what you are doing, when work is due, and the room: lecture layout, quiz mode, dim-room hints, auto-pause | [02-context-awareness.md](docs/requirements/02-context-awareness.md) |
+| 3 | **AR view**: hold a marker (or your palm) up and the organ sits on it at life size | [03-ar-object.md](docs/requirements/03-ar-object.md) |
+| 4 | YOLO pen detection — works with **any** pen, no coloured cap (needs a trained model) | [04-yolo-pen.md](docs/requirements/04-yolo-pen.md) |
+| 5 | **Air-drawn commands**: ◯ reset · ✓ confirm · ✗ clear · ? help · → back · ← next | [05-dollar-actions.md](docs/requirements/05-dollar-actions.md) |
+| 6 | Sign in by looking at the camera | [06-face-id.md](docs/requirements/06-face-id.md) |
+| 7 | The app notices when you look stuck or tired, and the teacher sees which quiz question confused the class | [07-expression.md](docs/requirements/07-expression.md) |
+| 8 | **Attention heatmap**: where you looked, as a picture and as percentages | [08-gaze-heatmap.md](docs/requirements/08-gaze-heatmap.md) |
+
+For the AR view, print or open [`docs/ar-marker.png`](docs/ar-marker.png) on a phone, measure the
+black square and set `ar.marker_mm` in `backend/config/default.yaml` — that measurement is what
+makes the organ appear at life size.
+
 ## What's in v1
 
 | Screen | |
@@ -103,7 +120,9 @@ continues after 2.5 s.
 | S6 Tutorial | 6 interactive lessons |
 | S7 Settings | pen hand, mode, dwell time, smoothing, pen detector, camera preview, sound, text size, high contrast, recalibrate, reset |
 | S8 About | purpose, team, model credits; hold the pointer 3 s on the logo for the study participant panel |
-| Overlays | pause (palm hold), confirm, tracking-lost banner, toasts |
+| S9 Quiz | assigned questions answered by pointing; names hidden while it runs |
+| Desk stage | sign in, sign up, teacher console (students · assignments · class progress) |
+| Overlays | pause (palm hold), confirm, tracking-lost banner, toasts, adaptation banner |
 
 3D models: HRA (HuBMAP) reference organs, CC BY 4.0, see [`frontend/public/content/CREDITS.md`](frontend/public/content/CREDITS.md).
 The arm is a placeholder until the Z-Anatomy model is exported ([`scripts/assets/README.md`](scripts/assets/README.md)).
@@ -130,10 +149,13 @@ smoothing, camera). Override with `uv run anatomotion-vision --config my.yaml`. 
 ## Tests
 
 ```bash
-cd backend  && uv run pytest                 # gestures, pen, pointer, calibration, transport, logs
-cd frontend && npm test && npm run typecheck # InteractionManager, adapters
-cd frontend && npm run test:e2e              # Playwright smoke test (uses installed Chrome)
+cd backend  && uv run pytest                 # 318 tests
+cd frontend && npm test && npm run typecheck # 105 tests
+cd frontend && npm run test:e2e              # 16 Playwright tests (starts both servers)
 ```
+
+The end-to-end suite starts the vision service with `--no-camera` and its own account data
+(`backend/config/e2e.yaml`), so it never touches a real session's users.
 
 ## Interaction logs (Phase III/IV)
 
@@ -154,8 +176,14 @@ uv run python tools/record_session.py tests/fixtures/recorded/palm_hold_1.jsonl 
 uv run python tools/replay_session.py tests/fixtures/recorded/palm_hold_1.jsonl --all-phases
 ```
 
-## Not in v1
+## Still to do
 
-- **YOLO pen detector (M7):** needs 300–600 labelled photos of your pen (SPEC §7.2). Until then
-  every pen-detector setting uses colour mode.
-- Chatbot, quizzes, dissection (later phases; the info-tab slot is ready for "Ask AI").
+- **The trained YOLO pen model.** The detector, the tracking, the tip geometry and the capture and
+  training tools are written and tested; what is missing is the model file, which needs the
+  physical pen, labelled photos and a GPU run. See
+  [04-yolo-pen.md §4](docs/requirements/04-yolo-pen.md). Until it exists, `auto` uses colour mode
+  and says so on the boot screen.
+- **Items 9–11** (the five-user experiment, the ANOVA, the heuristic evaluation) are the team's.
+  The app already logs everything they need: `backend/logs/session-*.jsonl`, exported with
+  `tools/export_logs.py`.
+- Chatbot and dissection (the info-tab slot is ready for "Ask AI").

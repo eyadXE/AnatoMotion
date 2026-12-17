@@ -32,8 +32,9 @@ cannot break the 3D viewer.
 | Layer | Lives in | Job |
 |---|---|---|
 | **L0 Capture** | `backend/anatomotion_vision/capture/` | Open the camera, keep only the newest frame, survive unplugging |
-| **L1 Perception** | `backend/.../perception/` | Find things in a frame: hand landmarks, the pen tip |
-| **L2 Interpretation** | `backend/.../interpretation/` | Turn positions into *meaning*: pointer coordinates, gestures with start/progress/end |
+| **L1 Perception** | `backend/.../perception/` | Find things in a frame: hand landmarks, the pen tip, the AR marker, the face |
+| **L2 Interpretation** | `backend/.../interpretation/` | Turn positions into *meaning*: pointer coordinates, gestures, air-drawn strokes, expression, gaze |
+| **L2.5 Services** | `backend/.../services/` | Context awareness, attention analytics |
 | **L3 Transport** | `backend/.../transport/` | `/ws`, `/health`, `/preview`, and `/api` for accounts |
 | **L4 Input** | `frontend/src/input/` | Receive those messages; dwell, cooldown, hit-testing |
 | **L5 Shell** | `frontend/src/core/`, `frontend/src/ui/` | Routing, state, design-system components |
@@ -95,6 +96,11 @@ Trace what happens when you point at a button and hold still:
 
 | I want to change… | Look in |
 |---|---|
+| A context rule (what the app does about a dim room, a quiz, a tired face) | `frontend/src/core/context.ts` — one readable table |
+| What an air-drawn stroke does | the screen's `useBindings`, via `B.stroke(...)` |
+| A stroke's shape | `backend/.../interpretation/actions/templates.py` |
+| AR marker size, camera field of view | `backend/config/default.yaml` → `ar:` |
+| Expression or gaze thresholds | `backend/config/default.yaml` → `face:` |
 | A gesture threshold, pen colour, dwell default | `backend/config/default.yaml` — **all tunables live here**, never hard-coded |
 | What a gesture *does* on a screen | That screen's `useBindings([...])` call |
 | The gesture legend text | Nowhere: it is generated from the bindings |
@@ -129,7 +135,11 @@ interface, latency is the whole experience.
 **4. Config over constants.** Thresholds live in `default.yaml` so they can be
 tuned without touching code, and so the report can state the exact numbers used.
 
-**5. Two stages, two input modes.** The keyboard belongs to sign-in, sign-up and
+**5. One face pipeline, three features.** Identification, expression and gaze all read the same
+face thread at 10 fps (`pipeline.py → _run_face`). Built separately they would cost three face
+passes; built once they cost one.
+
+**6. Two stages, two input modes.** The keyboard belongs to sign-in, sign-up and
 the teacher console; the camera belongs to studying, and does not even open until
 a study session starts. See
 [`requirements/01-crud-accounts.md`](requirements/01-crud-accounts.md).
@@ -148,9 +158,9 @@ With `--dev`: mouse = pen, left click = pinch-tap, wheel = zoom, right-drag =
 rotate, **M** = palm hold, **Backspace** = swipe right, **T** = thumbs-up.
 
 ```bash
-cd backend  && uv run pytest                      # 130 tests
-cd frontend && npm test && npm run typecheck      # 52 tests
-cd frontend && npm run test:e2e                   # 7 browser tests
+cd backend  && uv run pytest                      # 318 tests
+cd frontend && npm test && npm run typecheck      # 105 tests
+cd frontend && npm run test:e2e                   # 16 browser tests
 ```
 
 The tests are also the best documentation of the rules: `test_accounts.py` states
