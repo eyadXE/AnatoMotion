@@ -3,11 +3,14 @@ import { defineConfig } from '@playwright/test';
 /**
  * End-to-end smoke tests with the dev mouse adapter (SPEC §11).
  *
- * Two servers: the vision service (for `/api` - sign-in, accounts, assignments)
- * and the app. The service runs with `--no-camera`, so there is no webcam and
- * the dev mouse simulator stands in for the pen and gestures. Its account data
- * goes to `backend/data/e2e/` via `config/e2e.yaml`, so tests never touch a real
- * session's users.
+ * Two servers of its own: a vision service on **port 8766** with its own
+ * account data (`config/e2e.yaml`), and the app pointed at it through
+ * `VITE_VISION_HOST`. Both matter - an earlier version reused whatever service
+ * was already running on 8765, so a test run edited real accounts and deleted
+ * real assignments.
+ *
+ * The service runs with `--no-camera`, so there is no webcam and the dev mouse
+ * simulator stands in for the pen and gestures.
  */
 export default defineConfig({
   testDir: 'e2e',
@@ -26,12 +29,12 @@ export default defineConfig({
     {
       command: 'uv run anatomotion-vision --no-camera --dev --config config/e2e.yaml',
       cwd: '../backend',
-      url: 'http://127.0.0.1:8765/health',
-      reuseExistingServer: true,
+      url: 'http://127.0.0.1:8766/health',
+      reuseExistingServer: false,
       timeout: 60_000,
     },
     {
-      command: 'VITE_DEV_INPUT=1 npx vite --port 5175 --strictPort',
+      command: 'VITE_DEV_INPUT=1 VITE_VISION_HOST=127.0.0.1:8766 npx vite --port 5175 --strictPort',
       url: 'http://127.0.0.1:5175',
       reuseExistingServer: false,
       timeout: 60_000,

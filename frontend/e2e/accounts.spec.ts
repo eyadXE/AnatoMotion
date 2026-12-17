@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, LOCAL, apiLogin, resetAssignments, tap, uiLogin } from './helpers';
+import { API, LOCAL, apiLogin, resetAssignments, resetQuestions, tap, uiLogin } from './helpers';
 
 /**
  * Item 1 end to end: the scenario loop.
@@ -78,15 +78,25 @@ test('teacher: add a student, assign work with a quiz, then read the class view'
   await row.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Renamed Student')).toBeVisible();
 
-  // --- Assign study material + an auto-written quiz
+  // --- Assign study material and a quiz from the ready-made bank
   await page.getByRole('tab', { name: 'Assignments' }).click();
   await page.getByLabel('Organ').selectOption('heart');
-  await page.getByRole('checkbox', { name: 'Mitral valve' }).check();
-  await page.getByRole('checkbox', { name: 'Aortic valve' }).check();
+  await page.getByRole('checkbox', { name: 'Mitral valve', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Aortic valve', exact: true }).check();
   await page.getByLabel('Title (optional)').fill(`Valves ${STAMP}`);
-  // The quiz writes itself from the ticked structures.
-  await expect(page.getByText(/Quiz preview/)).toBeVisible();
-  await expect(page.getByText('Point at the mitral valve')).toBeVisible();
+
+  // The bank is ready-made: a quiz can be set without writing anything.
+  await expect(page.getByRole('tab', { name: /Ready-made \(\d+\)/ })).toBeVisible();
+  const first = page.getByRole('checkbox', { name: /Which valve sits between the left atrium/ });
+  await expect(first).toBeVisible();
+  await first.check();
+  await expect(page.getByText(/Quiz — 1 question chosen/)).toBeVisible();
+
+  // And "point at it" questions come from the ticked structures.
+  await page.getByRole('tab', { name: /Point at it/ }).click();
+  await page.getByRole('checkbox', { name: /Point at the mitral valve/ }).check();
+  await expect(page.getByText(/Quiz — 2 questions chosen/)).toBeVisible();
+
   await page.getByRole('button', { name: 'Assign to class' }).click();
   await expect(page.locator('tr', { hasText: `Valves ${STAMP}` })).toBeVisible();
 
@@ -109,6 +119,67 @@ test('teacher: add a student, assign work with a quiz, then read the class view'
   for (const a of assignments as { id: string; title: string }[]) {
     if (a.title.startsWith('Valves ')) await request.delete(`${API}/assignments/${a.id}`, { headers: auth });
   }
+});
+
+test('teacher: write a multiple-choice question, assign it, and see the grade', async ({ page, request }) => {
+  await resetAssignments(request);
+  await resetQuestions(request, 'kidney');
+  await uiLogin(page, 'hani', 'teach123');
+  await page.getByRole('tab', { name: 'Assignments' }).click();
+  await page.getByLabel('Organ').selectOption('kidney');
+
+  // Write one.
+  const prompt = `Which part filters the blood? ${STAMP}`;
+  await page.getByText('Add your own multiple-choice question').click();
+  await page.getByLabel('Question', { exact: true }).fill(prompt);
+  await page.getByLabel('Option 1', { exact: true }).fill('The glomerulus');
+  await page.getByLabel('Option 2', { exact: true }).fill('The renal capsule');
+  await page.getByLabel('Option 1 is correct').check();
+  await page.getByLabel('Topic', { exact: true }).fill('Function');
+  await page.getByRole('button', { name: 'Save question' }).click();
+
+  // It lands in "Your questions", already ticked.
+  await expect(page.getByRole('tab', { name: /Your questions \(\d+\)/ })).toBeVisible();
+  await expect(page.getByText(prompt)).toBeVisible();
+  await expect(page.getByText(/Quiz — \d+ questions? chosen/)).toBeVisible();
+
+  // Assign it to one student, who then sits it.
+  const teacher = await apiLogin(request, 'hani', 'teach123');
+  const auth = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
+  const roster = await (await request.get(`${API}/users`, { headers: auth })).json();
+  const karim = roster.users.find((u: { username: string }) => u.username === 'karim');
+
+  await page.getByLabel('Title (optional)').fill(`Kidney quiz ${STAMP}`);
+  // Assign to Karim alone: untick everyone, then tick him. Naming the others
+  // would break the moment another student exists.
+  const assignTo = page.locator('label', { has: page.locator('input[type=checkbox]') }).filter({
+    hasText: /Nabil|Adel|Fathy|Hegazy|Mostafa|Student/,
+  });
+  for (const box of await assignTo.locator('input[type=checkbox]').all()) {
+    if (await box.isChecked()) await box.uncheck();
+  }
+  await page.getByRole('checkbox', { name: 'Karim Nabil' }).check();
+  await page.getByRole('button', { name: 'Assign to class' }).click();
+  await expect(page.locator('tr', { hasText: `Kidney quiz ${STAMP}` })).toBeVisible();
+
+  const assignments = await (await request.get(`${API}/assignments`, { headers: auth })).json();
+  const mine = assignments.assignments.find((a: { title: string }) => a.title === `Kidney quiz ${STAMP}`);
+  expect(mine.quiz[0].prompt).toBe(prompt);
+  expect(mine.assignedTo).toEqual([karim.id]);
+
+  // The student answers it; the grade reaches the teacher's dashboard.
+  const student = await apiLogin(request, 'karim', 'study123');
+  await request.post(`${API}/assignments/${mine.id}/submit`, {
+    headers: { ...LOCAL, Authorization: `Bearer ${student.token}` },
+    data: { score: 1, total: 1, durationS: 12 },
+  });
+
+  await page.getByRole('tab', { name: 'Class progress' }).click();
+  const row = page.locator('tr', { hasText: 'Karim Nabil' });
+  await expect(row.getByText('1/1')).toBeVisible();
+
+  await request.delete(`${API}/assignments/${mine.id}`, { headers: auth });
+  await resetQuestions(request, 'kidney');
 });
 
 test('student: assigned work is the first thing on the home screen', async ({ page, request }) => {

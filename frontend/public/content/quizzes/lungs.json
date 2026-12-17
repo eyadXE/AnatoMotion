@@ -1,0 +1,117 @@
+{
+  "organ": "lungs",
+  "questions": [
+    {
+      "id": "lungs-right-lobes",
+      "type": "choice",
+      "prompt": "How many lobes does the right lung have?",
+      "options": [
+        "Three",
+        "Two",
+        "Four",
+        "Five"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "right_upper_lobe"
+    },
+    {
+      "id": "lungs-left-lobes",
+      "type": "choice",
+      "prompt": "How many lobes does the left lung have?",
+      "options": [
+        "Two",
+        "Three",
+        "One",
+        "Four"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "left_upper_lobe"
+    },
+    {
+      "id": "lungs-lingula",
+      "type": "choice",
+      "prompt": "The lingula is part of which structure?",
+      "options": [
+        "The left upper lobe",
+        "The right middle lobe",
+        "The left lower lobe",
+        "The right upper lobe"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "left_upper_lobe"
+    },
+    {
+      "id": "lungs-missing-lobe",
+      "type": "choice",
+      "prompt": "Which lobe has no counterpart on the left side?",
+      "options": [
+        "The middle lobe",
+        "The upper lobe",
+        "The lower lobe",
+        "The apical segment"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "right_middle_lobe"
+    },
+    {
+      "id": "lungs-hilum",
+      "type": "choice",
+      "prompt": "Where do the bronchi and pulmonary vessels enter the lung?",
+      "options": [
+        "The hilum",
+        "The apex",
+        "The costophrenic angle",
+        "The carina"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "pulmonary_hila"
+    },
+    {
+      "id": "lungs-carina",
+      "type": "choice",
+      "prompt": "The trachea divides into the two main bronchi at the:",
+      "options": [
+        "Carina",
+        "Hilum",
+        "Lingula",
+        "Pleural reflection"
+      ],
+      "answer": 0,
+      "topic": "Airways",
+      "partId": "bronchial_tree"
+    },
+    {
+      "id": "lungs-right-bronchus",
+      "type": "choice",
+      "prompt": "Compared with the left, the right main bronchus is:",
+      "options": [
+        "Wider, shorter and more vertical",
+        "Narrower, longer and more vertical",
+        "Wider, longer and more horizontal",
+        "Identical in shape"
+      ],
+      "answer": 0,
+      "topic": "Airways",
+      "partId": "bronchial_tree"
+    },
+    {
+      "id": "lungs-aspiration",
+      "type": "choice",
+      "prompt": "An inhaled foreign body most often lodges in:",
+      "options": [
+        "The right lung",
+        "The left lung",
+        "The trachea",
+        "The lingula"
+      ],
+      "answer": 0,
+      "topic": "Clinical",
+      "partId": "bronchial_tree"
+    }
+  ]
+}

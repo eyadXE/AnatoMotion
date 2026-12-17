@@ -1,7 +1,14 @@
 /** Single place to rename the app and point it at the vision service. */
 export const APP_NAME = 'AnatoMotion';
 
-export const VISION_HOST = '127.0.0.1:8765';
+/**
+ * Where the vision service lives.
+ *
+ * Overridable so the end-to-end suite can run against its own service on
+ * another port: without that it reuses whichever one is already running, which
+ * means tests write to real account data.
+ */
+export const VISION_HOST = import.meta.env.VITE_VISION_HOST ?? '127.0.0.1:8765';
 export const WS_URL = `ws://${VISION_HOST}/ws`;
 export const HEALTH_URL = `http://${VISION_HOST}/health`;
 export const PREVIEW_URL = `http://${VISION_HOST}/preview`;

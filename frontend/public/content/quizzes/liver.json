@@ -1,0 +1,117 @@
+{
+  "organ": "liver",
+  "questions": [
+    {
+      "id": "liver-segments",
+      "type": "choice",
+      "prompt": "How many functional segments does the liver have in the Couinaud system?",
+      "options": [
+        "Eight",
+        "Four",
+        "Six",
+        "Ten"
+      ],
+      "answer": 0,
+      "topic": "Segments",
+      "partId": "right_anterior_section"
+    },
+    {
+      "id": "liver-portal-triad",
+      "type": "choice",
+      "prompt": "The portal triad in the porta hepatis contains:",
+      "options": [
+        "The portal vein, hepatic artery and bile duct",
+        "The hepatic veins, portal vein and inferior vena cava",
+        "The hepatic artery, hepatic vein and lymphatics",
+        "The bile duct, gallbladder and cystic artery"
+      ],
+      "answer": 0,
+      "topic": "Structures",
+      "partId": "porta_hepatis"
+    },
+    {
+      "id": "liver-blood-supply",
+      "type": "choice",
+      "prompt": "Most of the blood reaching the liver arrives through:",
+      "options": [
+        "The portal vein",
+        "The hepatic artery",
+        "The hepatic veins",
+        "The inferior vena cava"
+      ],
+      "answer": 0,
+      "topic": "Structures",
+      "partId": "porta_hepatis"
+    },
+    {
+      "id": "liver-falciform",
+      "type": "choice",
+      "prompt": "The falciform ligament lies between:",
+      "options": [
+        "The left lateral and left medial sections",
+        "The right and left lobes at the portal fissure",
+        "The caudate and quadrate lobes",
+        "The bare area and the diaphragm"
+      ],
+      "answer": 0,
+      "topic": "Ligaments",
+      "partId": "falciform_round_ligament"
+    },
+    {
+      "id": "liver-round-ligament",
+      "type": "choice",
+      "prompt": "The round ligament (ligamentum teres) is the remnant of:",
+      "options": [
+        "The umbilical vein",
+        "The ductus arteriosus",
+        "The urachus",
+        "The vitelline duct"
+      ],
+      "answer": 0,
+      "topic": "Ligaments",
+      "partId": "falciform_round_ligament"
+    },
+    {
+      "id": "liver-caudate",
+      "type": "choice",
+      "prompt": "The caudate lobe is which Couinaud segment?",
+      "options": [
+        "Segment I",
+        "Segment IV",
+        "Segment V",
+        "Segment VIII"
+      ],
+      "answer": 0,
+      "topic": "Segments",
+      "partId": "caudate_lobe"
+    },
+    {
+      "id": "liver-quadrate",
+      "type": "choice",
+      "prompt": "The quadrate lobe corresponds to:",
+      "options": [
+        "Segment IV",
+        "Segment I",
+        "Segment II",
+        "Segment VI"
+      ],
+      "answer": 0,
+      "topic": "Segments",
+      "partId": "quadrate_lobe"
+    },
+    {
+      "id": "liver-bare-area",
+      "type": "choice",
+      "prompt": "The bare area of the liver is:",
+      "options": [
+        "The part in direct contact with the diaphragm, without peritoneum",
+        "The surface facing the stomach",
+        "The fissure holding the round ligament",
+        "The area drained by the cystic duct"
+      ],
+      "answer": 0,
+      "topic": "Structures",
+      "partId": "bare_area_ligaments"
+    }
+  ]
+}

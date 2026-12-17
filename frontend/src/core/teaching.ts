@@ -83,6 +83,29 @@ export const updateAssignment = (id: string, patch: Record<string, unknown>) =>
 export const submitQuiz = (id: string, result: Record<string, unknown>) =>
   api<{ submission: Submission }>(`/assignments/${id}/submit`, { body: result }).then((r) => r.submission);
 
+export interface BankEntry {
+  id: string;
+  organ: string;
+  type: 'point' | 'choice';
+  prompt: string;
+  options?: string[];
+  answer?: number;
+  partId?: string;
+  topic?: string;
+  authorId: string;
+  createdAt: number;
+}
+
+export const listQuestions = (organ?: string) =>
+  api<{ questions: BankEntry[] }>(`/questions${organ ? `?organ=${encodeURIComponent(organ)}` : ''}`).then(
+    (r) => r.questions,
+  );
+
+export const createQuestion = (input: Record<string, unknown>) =>
+  api<{ question: BankEntry }>('/questions', { body: input }).then((r) => r.question);
+
+export const deleteQuestion = (id: string) => api(`/questions/${id}`, { method: 'DELETE' });
+
 export const classView = () =>
   api<{ assignments: Assignment[]; students: ClassRow[] }>('/class').then((r) => ({
     assignments: r.assignments,

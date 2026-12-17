@@ -372,3 +372,26 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      accumulated grid plus per-region and per-part totals - much smaller, and much less intrusive,
      than where someone looked moment by moment.
 116. **What reaches the teacher is one confusion flag per question**, not a face recording.
+
+## Phase IV — quiz banks, face at sign-up, test isolation (2026-12-17)
+
+117. **Face enrolment moved into sign-up**, as a second step after the account exists. It was only
+     reachable from Settings, which meant nobody set it up. The step shows a **live preview**:
+     asking someone to "look at the camera" without showing them what it sees gives them no way to
+     tell whether they are framed or lit. `ui/FaceEnrol.tsx` is shared with Settings.
+118. **Quizzes come from three sources, not one.** A ready-made bank shipped with the content
+     (`public/content/quizzes/<organ>.json`, 49 questions over six organs), questions the teacher
+     writes (`backend/data/questions.json`, so they survive to next term), and "point at it"
+     questions generated from the structures ticked for study. A teacher can set a quiz without
+     writing anything, which is the difference between a feature that gets used and one that does
+     not.
+119. **Questions are copied into an assignment, never referenced.** Editing or deleting a question
+     afterwards must not change a quiz a student has already sat, or their score means nothing.
+     There is a test for exactly that.
+120. **One validator for a question** (`questions.validate_question`), shared by the bank and by
+     assignment creation, so a question cannot enter the system one way that the other would reject.
+121. **The end-to-end suite now runs its own vision service on port 8766**, with its own account
+     data. It previously had `reuseExistingServer: true` on 8765, so when a dev service was running
+     the tests edited **real accounts** - two test accounts leaked into live data and a cleanup
+     helper deleted the seeded demo assignment. The app's `VISION_HOST` is overridable through
+     `VITE_VISION_HOST` to make the separation possible.

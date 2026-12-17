@@ -1,0 +1,117 @@
+{
+  "organ": "kidney",
+  "questions": [
+    {
+      "id": "kidney-cortex",
+      "type": "choice",
+      "prompt": "The outer region of the kidney is the:",
+      "options": [
+        "Renal cortex",
+        "Renal medulla",
+        "Renal pelvis",
+        "Renal capsule"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "renal_cortex"
+    },
+    {
+      "id": "kidney-pyramids",
+      "type": "choice",
+      "prompt": "The renal pyramids are found in the:",
+      "options": [
+        "Medulla",
+        "Cortex",
+        "Capsule",
+        "Hilum"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "renal_pyramids"
+    },
+    {
+      "id": "kidney-papilla",
+      "type": "choice",
+      "prompt": "The tip of a renal pyramid is called the:",
+      "options": [
+        "Renal papilla",
+        "Renal column",
+        "Renal hilum",
+        "Renal pelvis"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "renal_papillae"
+    },
+    {
+      "id": "kidney-drain",
+      "type": "choice",
+      "prompt": "Urine leaving a renal papilla drains first into:",
+      "options": [
+        "A minor calyx",
+        "The renal pelvis",
+        "The ureter",
+        "The renal vein"
+      ],
+      "answer": 0,
+      "topic": "Function",
+      "partId": "renal_papillae"
+    },
+    {
+      "id": "kidney-columns",
+      "type": "choice",
+      "prompt": "The renal columns are:",
+      "options": [
+        "Cortical tissue extending between the pyramids",
+        "Collecting ducts inside the pyramids",
+        "Blood vessels within the hilum",
+        "The fibrous outer covering"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "renal_columns"
+    },
+    {
+      "id": "kidney-hilum",
+      "type": "choice",
+      "prompt": "Which structures pass through the renal hilum?",
+      "options": [
+        "The renal artery, renal vein and ureter",
+        "The ureter and adrenal gland only",
+        "The renal artery and lymphatics only",
+        "The renal vein and the aorta"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "renal_hilum"
+    },
+    {
+      "id": "kidney-capsule",
+      "type": "choice",
+      "prompt": "The tough fibrous covering of the kidney is the:",
+      "options": [
+        "Renal capsule",
+        "Renal fascia",
+        "Renal cortex",
+        "Perirenal fat"
+      ],
+      "answer": 0,
+      "topic": "Anatomy",
+      "partId": "renal_capsule"
+    },
+    {
+      "id": "kidney-glomeruli",
+      "type": "choice",
+      "prompt": "Where do the glomeruli of most nephrons lie?",
+      "options": [
+        "In the cortex",
+        "In the medulla",
+        "In the renal pelvis",
+        "In the renal columns"
+      ],
+      "answer": 0,
+      "topic": "Function",
+      "partId": "renal_cortex"
+    }
+  ]
+}

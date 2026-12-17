@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError } from '../../core/api';
 import type { PublicUser } from '../../core/auth';
 import { loadOrgan, loadOrgans, type Organ, type OrganContent } from '../../core/content';
-import { buildQuiz } from '../../core/quiz';
+import type { QuizQuestion } from '../../core/quiz';
+import { QuizBuilder } from './QuizBuilder';
 import { createAssignment, deleteAssignment, listAssignments, listUsers, type Assignment } from '../../core/teaching';
 import s from '../../ui/desk.module.css';
 
@@ -34,7 +35,7 @@ export function AssignmentsTab() {
   const [who, setWho] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [due, setDue] = useState(defaultDue);
-  const [questionCount, setQuestionCount] = useState(5);
+  const [quiz, setQuiz] = useState<QuizQuestion[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -70,13 +71,9 @@ export function AssignmentsTab() {
     };
   }, [organId]);
 
-  const quiz = useMemo(
-    () => (content && parts.length ? buildQuiz(content, parts, questionCount) : []),
-    [content, parts, questionCount],
-  );
-
   const organName = organs.find((o) => o.id === organId)?.name ?? organId;
-  const ready = parts.length > 0 && who.length > 0 && !busy;
+  // An assignment is either structures to study, a quiz, or both.
+  const ready = (parts.length > 0 || quiz.length > 0) && who.length > 0 && !busy;
 
   function toggle(list: string[], id: string): string[] {
     return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
@@ -87,7 +84,11 @@ export function AssignmentsTab() {
     setError(null);
     try {
       await createAssignment({
-        title: title.trim() || `${organName}: ${parts.length} structure${parts.length === 1 ? '' : 's'}`,
+        title:
+          title.trim() ||
+          (parts.length
+            ? `${organName}: ${parts.length} structure${parts.length === 1 ? '' : 's'}`
+            : `${organName} quiz`),
         organ: organId,
         parts,
         quiz,
@@ -96,6 +97,7 @@ export function AssignmentsTab() {
       });
       setTitle('');
       setParts([]);
+      setQuiz([]);
       await refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not create the assignment.');
@@ -160,24 +162,6 @@ export function AssignmentsTab() {
         </div>
 
         <div className={s.field}>
-          <label className={s.label} htmlFor="as-count">
-            Quiz length
-          </label>
-          <select
-            id="as-count"
-            className={s.input}
-            value={questionCount}
-            onChange={(e) => setQuestionCount(Number(e.target.value))}
-          >
-            {[3, 5, 8, 10].map((n) => (
-              <option key={n} value={n}>
-                {n} questions
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className={s.field}>
           <span className={s.label}>Assign to ({who.length} of {students.length})</span>
           <div className={s.checkGrid}>
             {students.map((u) => (
@@ -189,19 +173,14 @@ export function AssignmentsTab() {
           </div>
         </div>
 
-        {quiz.length > 0 && (
-          <div className={s.notice}>
-            <b>Quiz preview ({quiz.length})</b>
-            <ol style={{ margin: '8px 0 0', paddingLeft: '20px' }}>
-              {quiz.map((q) => (
-                <li key={q.id} style={{ marginBottom: 4 }}>
-                  {q.prompt}
-                  {q.type === 'choice' && q.options ? ` — ${q.options.join(' / ')}` : ' — point at it on the model'}
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
+        <QuizBuilder
+          organId={organId}
+          organName={organName}
+          content={content}
+          parts={parts}
+          value={quiz}
+          onChange={setQuiz}
+        />
 
         {error && (
           <p className={s.error} role="alert">

@@ -1,0 +1,75 @@
+{
+  "organ": "arm",
+  "questions": [
+    {
+      "id": "arm-biceps",
+      "type": "choice",
+      "prompt": "Which muscle flexes the elbow and supinates the forearm?",
+      "options": [
+        "Biceps brachii",
+        "Triceps brachii",
+        "Deltoid",
+        "Brachialis"
+      ],
+      "answer": 0,
+      "topic": "Muscles",
+      "partId": "biceps_brachii"
+    },
+    {
+      "id": "arm-triceps",
+      "type": "choice",
+      "prompt": "Which muscle extends the elbow?",
+      "options": [
+        "Triceps brachii",
+        "Biceps brachii",
+        "Brachialis",
+        "Deltoid"
+      ],
+      "answer": 0,
+      "topic": "Muscles",
+      "partId": "triceps_brachii"
+    },
+    {
+      "id": "arm-deltoid",
+      "type": "choice",
+      "prompt": "Which muscle abducts the arm at the shoulder?",
+      "options": [
+        "Deltoid",
+        "Biceps brachii",
+        "Triceps brachii",
+        "Brachialis"
+      ],
+      "answer": 0,
+      "topic": "Muscles",
+      "partId": "deltoid"
+    },
+    {
+      "id": "arm-brachialis",
+      "type": "choice",
+      "prompt": "The brachialis acts mainly as:",
+      "options": [
+        "An elbow flexor",
+        "An elbow extensor",
+        "A shoulder abductor",
+        "A forearm pronator"
+      ],
+      "answer": 0,
+      "topic": "Muscles",
+      "partId": "brachialis"
+    },
+    {
+      "id": "arm-humerus",
+      "type": "choice",
+      "prompt": "The humerus is the bone of:",
+      "options": [
+        "The upper arm",
+        "The forearm",
+        "The shoulder blade",
+        "The wrist"
+      ],
+      "answer": 0,
+      "topic": "Bones",
+      "partId": "humerus"
+    }
+  ]
+}

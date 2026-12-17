@@ -428,3 +428,94 @@ def test_a_teacher_may_remove_a_students_face_but_a_student_may_not_touch_anothe
     other = users.create_by_teacher(teacher, "omar", "Omar Fathy", "study123")
     with pytest.raises(AccountError):
         users.update(student, other.id, {"faceTemplate": [0.5] * 128})
+
+
+# ---- the teacher's question bank (Phase IV item 1) ---------------------------------
+
+
+@pytest.fixture
+def bank(tmp_path):
+    from anatomotion_vision.accounts.questions import QuestionBank
+
+    return QuestionBank(tmp_path / "questions.json")
+
+
+def mcq(**patch):
+    base = {
+        "organ": "heart",
+        "type": "choice",
+        "prompt": "Which valve sits between the left atrium and the left ventricle?",
+        "options": ["Mitral valve", "Aortic valve", "Tricuspid valve", "Pulmonary valve"],
+        "answer": 0,
+    }
+    return {**base, **patch}
+
+
+def test_a_teacher_writes_a_question_and_reads_it_back(bank, teacher):
+    created = bank.create(teacher, mcq(topic="Valves"))
+    assert created["id"].startswith("q_")
+    assert created["authorId"] == teacher.id
+    listed = bank.list_for("heart")
+    assert [q["id"] for q in listed] == [created["id"]]
+    assert bank.list_for("brain") == []
+
+
+def test_a_student_cannot_write_questions(bank, student):
+    with pytest.raises(AccountError) as exc:
+        bank.create(student, mcq())
+    assert exc.value.code == "forbidden"
+
+
+def test_only_the_author_can_remove_a_question(bank, users, teacher):
+    created = bank.create(teacher, mcq())
+    other = users.signup("sara", "Sara Kamel", "teach123", role="teacher", teacher_code="TEACH-2026")
+    with pytest.raises(AccountError):
+        bank.delete(other, created["id"])
+    bank.delete(teacher, created["id"])
+    assert bank.list_for() == []
+
+
+@pytest.mark.parametrize(
+    "patch,expected",
+    [
+        ({"prompt": "   "}, "no text"),
+        ({"options": ["Only one"]}, "between 2 and 4"),
+        ({"options": ["A", "B", "C", "D", "E"]}, "between 2 and 4"),
+        ({"options": ["Same", "Same", "Other"]}, "the same"),
+        ({"answer": 9}, "mark which option"),
+        ({"answer": None}, "mark which option"),
+        ({"type": "essay"}, "point' or 'choice'"),
+        ({"organ": ""}, "which organ"),
+        ({"prompt": "x" * 400}, "too long"),
+    ],
+)
+def test_a_badly_written_question_is_refused_with_a_reason(bank, teacher, patch, expected):
+    with pytest.raises(AccountError) as exc:
+        bank.create(teacher, mcq(**patch))
+    assert expected in exc.value.message
+
+
+def test_a_point_at_it_question_needs_a_structure(bank, teacher):
+    with pytest.raises(AccountError) as exc:
+        bank.create(teacher, {"organ": "heart", "type": "point", "prompt": "Point at it"})
+    assert "needs a structure" in exc.value.message
+    created = bank.create(
+        teacher, {"organ": "heart", "type": "point", "prompt": "Point at the mitral valve", "partId": "mitral_valve"}
+    )
+    assert created["partId"] == "mitral_valve"
+
+
+def test_options_are_trimmed_and_blank_ones_dropped(bank, teacher):
+    created = bank.create(teacher, mcq(options=["  Mitral valve  ", "Aortic valve", "   ", "Tricuspid valve"]))
+    assert created["options"] == ["Mitral valve", "Aortic valve", "Tricuspid valve"]
+
+
+def test_questions_are_copied_into_an_assignment_not_referenced(bank, assignments, teacher, student):
+    created = bank.create(teacher, mcq())
+    item = assignments.create(
+        teacher,
+        {"title": "Valves", "organ": "heart", "quiz": [created], "assignedTo": [student.id]},
+    )
+    bank.delete(teacher, created["id"])
+    # Deleting the question must not change a quiz a student may already have sat.
+    assert assignments.require(item["id"])["quiz"][0]["prompt"] == created["prompt"]

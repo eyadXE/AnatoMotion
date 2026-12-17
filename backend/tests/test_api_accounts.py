@@ -275,7 +275,8 @@ async def test_invalid_quiz_is_rejected_with_a_reason(client, teacher):
         headers=auth(teacher["token"]),
     )
     assert resp.status == 400
-    assert "partId" in (await resp.json())["error"]["message"]
+    # The message has to name what is wrong, in words a teacher can act on.
+    assert "needs a structure" in (await resp.json())["error"]["message"]
 
 
 # ---- study session: the camera opens only while somebody studies -------------------

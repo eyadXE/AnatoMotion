@@ -27,7 +27,7 @@ from typing import Any, Awaitable, Callable
 
 from aiohttp import web
 
-from ..accounts import AccountError, ProfileStore, SessionStore, UserStore
+from ..accounts import AccountError, ProfileStore, QuestionBank, SessionStore, UserStore
 from ..accounts.assignments import AssignmentStore
 from ..accounts.store import User
 from ..interpretation.frame_source import FrameSource
@@ -106,6 +106,7 @@ class AccountsApi:
         sessions: SessionStore,
         source: FrameSource | None = None,
         *,
+        questions: QuestionBank | None = None,
         avatars_dir: Path | None = None,
         face_frames: int = 4,
         enrol_frames: int = 6,
@@ -115,6 +116,8 @@ class AccountsApi:
         self.profiles = profiles
         self.assignments = assignments
         self.sessions = sessions
+        # Teacher-written quiz questions, kept so they can be reused (item 1).
+        self.questions = questions or QuestionBank(profiles.directory.parent / "questions.json")
         # The camera pipeline, so a study session can open and release the device.
         self.source = source
         # Face identification (item 6).
@@ -143,6 +146,10 @@ class AccountsApi:
         r.add_delete("/api/assignments/{id}", self.delete_assignment)
         r.add_post("/api/assignments/{id}/submit", self.submit_assignment)
         r.add_get("/api/class", self.class_view)
+        # Teacher-written quiz questions
+        r.add_get("/api/questions", self.list_questions)
+        r.add_post("/api/questions", self.create_question)
+        r.add_delete("/api/questions/{id}", self.delete_question)
         r.add_post("/api/session/start", self.session_start)
         r.add_post("/api/session/stop", self.session_stop)
         # Face identification (Phase IV item 6)
@@ -455,6 +462,33 @@ class AccountsApi:
         if self.source is not None:
             await asyncio.to_thread(self.source.stop)
         return self._ok(request, camera="stopped")
+
+    # ---- the question bank ------------------------------------------------------------
+
+    @api_route
+    async def list_questions(self, request: web.Request) -> web.Response:
+        """Questions teachers have written, optionally for one organ.
+
+        The ready-made bank lives with the content in the frontend; this is only
+        what the teachers here have added.
+        """
+        await self._actor(request)
+        organ = request.query.get("organ") or None
+        items = await asyncio.to_thread(self.questions.list_for, organ)
+        return self._ok(request, questions=items)
+
+    @api_route
+    async def create_question(self, request: web.Request) -> web.Response:
+        actor = await self._teacher(request)
+        body = await self._body(request)
+        item = await asyncio.to_thread(self.questions.create, actor, body)
+        return self._ok(request, question=item)
+
+    @api_route
+    async def delete_question(self, request: web.Request) -> web.Response:
+        actor = await self._teacher(request)
+        item = await asyncio.to_thread(self.questions.delete, actor, request.match_info["id"])
+        return self._ok(request, question=item)
 
     # ---- class view ----------------------------------------------------------------------
 

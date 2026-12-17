@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
-export const API = 'http://127.0.0.1:8765/api';
+/** The e2e vision service, deliberately not the dev one on 8765. */
+export const API = 'http://127.0.0.1:8766/api';
 export const LOCAL = { Origin: 'http://127.0.0.1:5175' };
 
 /** Moves the simulated pen onto an element and pinch-taps it (left click = pinch-tap in dev mode). */
@@ -65,5 +66,16 @@ export async function resetAssignments(request: APIRequestContext): Promise<void
   const { assignments } = await (await request.get(`${API}/assignments`, { headers })).json();
   for (const a of assignments as { id: string }[]) {
     await request.delete(`${API}/assignments/${a.id}`, { headers });
+  }
+}
+
+/** Remove every question the teacher has written, for a known starting point. */
+export async function resetQuestions(request: APIRequestContext, organ?: string): Promise<void> {
+  const teacher = await apiLogin(request, 'hani', 'teach123');
+  const headers = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
+  const url = `${API}/questions${organ ? `?organ=${organ}` : ''}`;
+  const { questions } = await (await request.get(url, { headers })).json();
+  for (const q of questions as { id: string }[]) {
+    await request.delete(`${API}/questions/${q.id}`, { headers });
   }
 }

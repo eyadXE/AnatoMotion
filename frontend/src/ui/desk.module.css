@@ -242,3 +242,29 @@
   font-size: var(--fs-h2);
   font-weight: 800;
 }
+
+/* Quiz builder: the ready-made bank, the teacher's own questions, and the form */
+.bankList { display: grid; gap: var(--space-2); max-height: 44vh; overflow-y: auto; padding-right: 6px; }
+.bankGroup { display: grid; gap: 2px; }
+.bankGroupHead {
+  display: flex; align-items: baseline; justify-content: space-between;
+  color: var(--accent); font-size: var(--fs-caption); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; padding: 6px 0 2px;
+}
+.bankItem {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 12px;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  border: var(--bw) solid var(--border); background: var(--surface-2);
+  font-size: var(--fs-caption); line-height: 1.4; cursor: pointer;
+}
+.bankItem input[type='checkbox'] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+.bankItem small { display: block; color: var(--text-muted); margin-top: 4px; }
+.bankItem:hover { border-color: var(--accent); }
+
+.addQuestion {
+  border: var(--bw) solid var(--border); border-radius: var(--radius-sm);
+  padding: 12px 14px; background: var(--surface-2);
+}
+.addQuestion summary { cursor: pointer; font-weight: 700; font-size: var(--fs-caption); }
+.optionRow { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.optionRow input[type='radio'] { width: 22px; height: 22px; accent-color: var(--accent); }

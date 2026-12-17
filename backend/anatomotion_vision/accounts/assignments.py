@@ -37,42 +37,26 @@ from typing import Any
 
 from .errors import AccountError
 from .jsonfile import lock_for, read_json, write_json
+from .questions import validate_question
 from .store import User
-
-QUESTION_TYPES = ("point", "choice")
 
 
 def _validate_quiz(raw: Any) -> list[dict[str, Any]]:
-    """Accept only well-formed questions; reject the rest loudly."""
+    """Accept only well-formed questions; reject the rest loudly.
+
+    One question is checked by `questions.validate_question`, so a question
+    cannot enter an assignment in a shape the question bank would refuse.
+    """
     if raw in (None, []):
         return []
     if not isinstance(raw, list):
         raise AccountError("invalid", "Quiz must be a list of questions.")
     out: list[dict[str, Any]] = []
     for i, q in enumerate(raw, start=1):
-        if not isinstance(q, dict):
-            raise AccountError("invalid", f"Question {i} is not an object.")
-        qtype = q.get("type")
-        if qtype not in QUESTION_TYPES:
-            raise AccountError("invalid", f"Question {i}: type must be 'point' or 'choice'.")
-        prompt = str(q.get("prompt", "")).strip()
-        if not prompt:
-            raise AccountError("invalid", f"Question {i} has no prompt.")
-        item: dict[str, Any] = {"id": str(q.get("id") or f"q{i}"), "type": qtype, "prompt": prompt}
-        if qtype == "point":
-            part = str(q.get("partId", "")).strip()
-            if not part:
-                raise AccountError("invalid", f"Question {i}: a 'point' question needs a partId.")
-            item["partId"] = part
-        else:
-            options = q.get("options")
-            if not isinstance(options, list) or not 2 <= len(options) <= 4:
-                raise AccountError("invalid", f"Question {i}: give 2-4 options.")
-            answer = q.get("answer")
-            if not isinstance(answer, int) or not 0 <= answer < len(options):
-                raise AccountError("invalid", f"Question {i}: 'answer' must index one of the options.")
-            item["options"] = [str(o) for o in options]
-            item["answer"] = answer
+        item = validate_question(q, i)
+        # Questions are copied into the assignment, so they keep their own id
+        # when they came from a bank and get a positional one otherwise.
+        item["id"] = str((q or {}).get("id") or f"q{i}")
         out.append(item)
     return out
 

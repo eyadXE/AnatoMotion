@@ -1,4 +1,11 @@
-# Config for the Playwright end-to-end run: same app, separate account data, so
-# a test that adds or removes a student never touches a real session's files.
+# Config for the Playwright end-to-end run.
+#
+# Its own port AND its own account data, so a test run can never reuse - or
+# write into - a vision service someone is actually using. Without the separate
+# port, Playwright's `reuseExistingServer` picks up a running dev service and
+# the tests edit real accounts.
+server:
+  port: 8766
+
 accounts:
   dir: data/e2e

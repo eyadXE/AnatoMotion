@@ -1,0 +1,145 @@
+{
+  "organ": "heart",
+  "questions": [
+    {
+      "id": "heart-mitral-position",
+      "type": "choice",
+      "prompt": "Which valve sits between the left atrium and the left ventricle?",
+      "options": [
+        "Mitral valve",
+        "Aortic valve",
+        "Tricuspid valve",
+        "Pulmonary valve"
+      ],
+      "answer": 0,
+      "topic": "Valves",
+      "partId": "mitral_valve"
+    },
+    {
+      "id": "heart-mitral-cusps",
+      "type": "choice",
+      "prompt": "How many cusps does the mitral valve have?",
+      "options": [
+        "One",
+        "Two",
+        "Three",
+        "Four"
+      ],
+      "answer": 1,
+      "topic": "Valves",
+      "partId": "mitral_valve"
+    },
+    {
+      "id": "heart-aortic-guard",
+      "type": "choice",
+      "prompt": "Which valve guards the opening into the aorta?",
+      "options": [
+        "Aortic valve",
+        "Mitral valve",
+        "Pulmonary valve",
+        "Tricuspid valve"
+      ],
+      "answer": 0,
+      "topic": "Valves",
+      "partId": "aortic_valve"
+    },
+    {
+      "id": "heart-tricuspid-side",
+      "type": "choice",
+      "prompt": "The tricuspid valve lies between which two chambers?",
+      "options": [
+        "Right atrium and right ventricle",
+        "Left atrium and left ventricle",
+        "Right ventricle and pulmonary trunk",
+        "Left ventricle and aorta"
+      ],
+      "answer": 0,
+      "topic": "Valves",
+      "partId": "tricuspid_valve"
+    },
+    {
+      "id": "heart-thickest-wall",
+      "type": "choice",
+      "prompt": "Which chamber has the thickest muscular wall?",
+      "options": [
+        "Left ventricle",
+        "Right ventricle",
+        "Left atrium",
+        "Right atrium"
+      ],
+      "answer": 0,
+      "topic": "Chambers",
+      "partId": "left_ventricle"
+    },
+    {
+      "id": "heart-venae-cavae",
+      "type": "choice",
+      "prompt": "Which chamber receives blood returning from the body through the venae cavae?",
+      "options": [
+        "Right atrium",
+        "Left atrium",
+        "Right ventricle",
+        "Left ventricle"
+      ],
+      "answer": 0,
+      "topic": "Chambers",
+      "partId": "right_atrium"
+    },
+    {
+      "id": "heart-septum",
+      "type": "choice",
+      "prompt": "What does the interventricular septum separate?",
+      "options": [
+        "The two ventricles",
+        "The two atria",
+        "An atrium from a ventricle",
+        "The aorta from the pulmonary trunk"
+      ],
+      "answer": 0,
+      "topic": "Chambers",
+      "partId": "interventricular_septum"
+    },
+    {
+      "id": "heart-chordae",
+      "type": "choice",
+      "prompt": "What anchors the cusps of the atrioventricular valves?",
+      "options": [
+        "Chordae tendineae from the papillary muscles",
+        "The fibrous pericardium",
+        "The coronary arteries",
+        "The moderator band"
+      ],
+      "answer": 0,
+      "topic": "Valves",
+      "partId": "papillary_muscles"
+    },
+    {
+      "id": "heart-auscultation",
+      "type": "choice",
+      "prompt": "Where is the mitral valve best heard?",
+      "options": [
+        "At the apex, 5th intercostal space in the midclavicular line",
+        "Right 2nd intercostal space",
+        "Left 2nd intercostal space",
+        "Left lower sternal border"
+      ],
+      "answer": 0,
+      "topic": "Clinical",
+      "partId": "mitral_valve"
+    },
+    {
+      "id": "heart-pulmonary-valve",
+      "type": "choice",
+      "prompt": "Blood leaving the right ventricle passes through which valve?",
+      "options": [
+        "Pulmonary valve",
+        "Aortic valve",
+        "Mitral valve",
+        "Tricuspid valve"
+      ],
+      "answer": 0,
+      "topic": "Valves",
+      "partId": "pulmonary_valve"
+    }
+  ]
+}

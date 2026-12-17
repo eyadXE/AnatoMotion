@@ -12,12 +12,14 @@
  * produce the same questions in the same order, seeded from those inputs. That
  * matters for the experiments - every participant must see an identical quiz.
  */
-import type { OrganContent, Part } from './content';
+import { contentUrl, type OrganContent, type Part } from './content';
 
 export interface QuizQuestion {
   id: string;
   type: 'point' | 'choice';
   prompt: string;
+  /** Grouping shown in the teacher's bank, e.g. "Valves". */
+  topic?: string;
   /** `point` only: the part whose meshes count as correct. */
   partId?: string;
   /** `choice` only. */
@@ -109,4 +111,45 @@ export function isCorrect(question: QuizQuestion, given: string | number | null)
   if (given === null) return false;
   if (question.type === 'point') return given === question.partId;
   return given === question.answer;
+}
+
+
+// ---- the ready-made question bank ------------------------------------------------
+
+/**
+ * Questions shipped with the content, one file per organ
+ * (`public/content/quizzes/<organ>.json`).
+ *
+ * A teacher can set a quiz without writing anything, which is the difference
+ * between a feature that gets used and one that does not. Their own questions
+ * live in the backend (`/api/questions`) so they survive to the next term.
+ */
+export interface BankQuestion extends QuizQuestion {
+  partId?: string;
+}
+
+const bankCache = new Map<string, Promise<BankQuestion[]>>();
+
+export function loadQuestionBank(organ: string): Promise<BankQuestion[]> {
+  let pending = bankCache.get(organ);
+  if (!pending) {
+    pending = fetch(`${contentUrl(`quizzes/${organ}.json`)}`)
+      .then((res) => (res.ok ? res.json() : { questions: [] }))
+      .then((data: { questions?: BankQuestion[] }) => data.questions ?? [])
+      .catch(() => []);
+    bankCache.set(organ, pending);
+  }
+  return pending;
+}
+
+/** Group questions by their topic, for a readable list. */
+export function byTopic<T extends { topic?: string }>(questions: T[]): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const q of questions) {
+    const key = q.topic ?? 'Other';
+    const list = groups.get(key);
+    if (list) list.push(q);
+    else groups.set(key, [q]);
+  }
+  return [...groups.entries()];
 }

@@ -26,9 +26,12 @@ test('capture the desk stage and the student home screen', async ({ page, reques
   await page.screenshot({ path: `${DIR}/03-console-students.png` });
 
   await page.getByRole('tab', { name: 'Assignments' }).click();
-  await page.getByRole('checkbox', { name: 'Mitral valve' }).check();
-  await page.getByRole('checkbox', { name: 'Aortic valve' }).check();
-  await expect(page.getByText(/Quiz preview/)).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Mitral valve', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Aortic valve', exact: true }).check();
+  await expect(page.getByRole('tab', { name: /Ready-made/ })).toBeVisible();
+  await page.getByRole('checkbox', { name: /Which valve sits between the left atrium/ }).check();
+  await page.getByRole('checkbox', { name: /How many cusps does the mitral valve/ }).check();
+  await expect(page.getByText(/Quiz — 2 questions chosen/)).toBeVisible();
   await page.screenshot({ path: `${DIR}/04-console-assign.png`, fullPage: true });
 
   await page.getByRole('tab', { name: 'Class progress' }).click();

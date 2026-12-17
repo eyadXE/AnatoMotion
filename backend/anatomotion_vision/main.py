@@ -8,7 +8,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from .accounts import ProfileStore, SessionStore, UserStore
+from .accounts import ProfileStore, QuestionBank, SessionStore, UserStore
 from .accounts.assignments import AssignmentStore
 from .accounts.seed import seed_demo_data
 from .config import load_config
@@ -33,6 +33,7 @@ def build_accounts(config: dict, root: Path, source: FrameSource) -> AccountsApi
     )
     profiles = ProfileStore(data_dir / "profiles")
     assignments = AssignmentStore(data_dir / "assignments.json")
+    questions = QuestionBank(data_dir / "questions.json")
     if cfg.get("seed_demo", True):
         seed_demo_data(users, profiles, assignments)
     face_cfg = config.get("face", {}).get("identify", {})
@@ -42,6 +43,7 @@ def build_accounts(config: dict, root: Path, source: FrameSource) -> AccountsApi
         assignments,
         SessionStore(cfg.get("token_ttl_s", 12 * 3600)),
         source,
+        questions=questions,
         avatars_dir=data_dir / "avatars",
         require_blink=face_cfg.get("require_blink", True),
     )

@@ -1,0 +1,145 @@
+{
+  "organ": "brain",
+  "questions": [
+    {
+      "id": "brain-visual",
+      "type": "choice",
+      "prompt": "Which lobe contains the primary visual cortex?",
+      "options": [
+        "Occipital lobe",
+        "Frontal lobe",
+        "Parietal lobe",
+        "Temporal lobe"
+      ],
+      "answer": 0,
+      "topic": "Lobes",
+      "partId": "occipital_lobe"
+    },
+    {
+      "id": "brain-motor",
+      "type": "choice",
+      "prompt": "The primary motor cortex lies in which lobe?",
+      "options": [
+        "Frontal lobe",
+        "Parietal lobe",
+        "Occipital lobe",
+        "Temporal lobe"
+      ],
+      "answer": 0,
+      "topic": "Lobes",
+      "partId": "frontal_lobe"
+    },
+    {
+      "id": "brain-auditory",
+      "type": "choice",
+      "prompt": "Which lobe contains the primary auditory cortex?",
+      "options": [
+        "Temporal lobe",
+        "Occipital lobe",
+        "Frontal lobe",
+        "Parietal lobe"
+      ],
+      "answer": 0,
+      "topic": "Lobes",
+      "partId": "temporal_lobe"
+    },
+    {
+      "id": "brain-somatosensory",
+      "type": "choice",
+      "prompt": "Which lobe processes touch and body position?",
+      "options": [
+        "Parietal lobe",
+        "Frontal lobe",
+        "Temporal lobe",
+        "Occipital lobe"
+      ],
+      "answer": 0,
+      "topic": "Lobes",
+      "partId": "parietal_lobe"
+    },
+    {
+      "id": "brain-cerebellum",
+      "type": "choice",
+      "prompt": "Which structure coordinates balance and fine movement?",
+      "options": [
+        "Cerebellum",
+        "Basal ganglia",
+        "Thalamus",
+        "Hippocampus"
+      ],
+      "answer": 0,
+      "topic": "Structures",
+      "partId": "cerebellum"
+    },
+    {
+      "id": "brain-memory",
+      "type": "choice",
+      "prompt": "Which structure is essential for forming new memories?",
+      "options": [
+        "Hippocampus",
+        "Cerebellum",
+        "Occipital cortex",
+        "Pons"
+      ],
+      "answer": 0,
+      "topic": "Structures",
+      "partId": "hippocampus_amygdala"
+    },
+    {
+      "id": "brain-thalamus",
+      "type": "choice",
+      "prompt": "The thalamus is best described as:",
+      "options": [
+        "The relay station for sensory information on its way to the cortex",
+        "The main centre for balance",
+        "The origin of the optic nerve",
+        "The site of cerebrospinal fluid absorption"
+      ],
+      "answer": 0,
+      "topic": "Structures",
+      "partId": "diencephalon"
+    },
+    {
+      "id": "brain-brainstem",
+      "type": "choice",
+      "prompt": "Which part of the brain contains the midbrain, pons and medulla?",
+      "options": [
+        "Brainstem",
+        "Cerebellum",
+        "Diencephalon",
+        "Basal ganglia"
+      ],
+      "answer": 0,
+      "topic": "Structures",
+      "partId": "brainstem"
+    },
+    {
+      "id": "brain-csf",
+      "type": "choice",
+      "prompt": "Cerebrospinal fluid is produced by the choroid plexus within:",
+      "options": [
+        "The ventricular system",
+        "The subarachnoid space",
+        "The white matter",
+        "The basal ganglia"
+      ],
+      "answer": 0,
+      "topic": "Structures",
+      "partId": "ventricles"
+    },
+    {
+      "id": "brain-corpus-callosum",
+      "type": "choice",
+      "prompt": "The corpus callosum is a large bundle of:",
+      "options": [
+        "White matter connecting the two hemispheres",
+        "Grey matter forming the cortex",
+        "Cerebrospinal fluid",
+        "Blood vessels supplying the cortex"
+      ],
+      "answer": 0,
+      "topic": "Structures",
+      "partId": "white_matter"
+    }
+  ]
+}
