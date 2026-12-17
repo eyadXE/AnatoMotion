@@ -33,6 +33,10 @@ test('the AR view can be switched on and off from the view tools', async ({ page
   await expect(page.getByText(/Point at a structure to name it/)).toBeHidden();
   expect(requests.some((p) => p.includes('"ar":true'))).toBe(true);
 
+  // No webcam here, so the stream never sends a frame. It must say so rather
+  // than leaving a black rectangle with no explanation.
+  await expect(page.getByText(/No camera picture/)).toBeVisible({ timeout: 10_000 });
+
   await tap(page, /AR view on/);
   await expect(page.getByText(/hold the marker up to the camera/)).toBeHidden();
   await expect(page.getByText(/Point at a structure to name it/)).toBeVisible();
