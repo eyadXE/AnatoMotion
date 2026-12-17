@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, LOCAL, apiLogin, resetAssignments, tap, uiLogin } from './helpers';
+import { API, LOCAL, apiLogin, resetAssignments, tap, signInAs } from './helpers';
 
 /**
  * Item 2 end to end: the app behaves differently depending on the situation.
@@ -60,7 +60,7 @@ test('student: assigned work, then a quiz that hides the answers', async ({ page
   await resetAssignments(request);
   const { assignment, student, auth } = await assignTo(request, 'laila', `Valve quiz ${STAMP}`);
 
-  await uiLogin(page, 'laila', 'study123');
+  await signInAs(page, request, 'laila', 'study123');
   await tap(page, /Open assigned work/);
 
   // The viewer shows what was assigned and how much of it has been studied.
@@ -106,7 +106,7 @@ test('teacher: Start lecture gives the presentation layout', async ({ page, requ
     data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true } },
   });
 
-  await uiLogin(page, 'hani', 'teach123');
+  await signInAs(page, request, 'hani', 'teach123');
   await expect(page.getByRole('tab', { name: 'Students' })).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: /Start lecture/ }).click();
 

@@ -196,12 +196,13 @@ context:                          # Phase IV item 2: what situation the session 
 
 accounts:                         # Phase IV item 1: users, roles, assignments (JSON files, no database)
   dir: data                       # backend/data/: users.json, assignments.json, profiles/<id>.json
-  teacher_code: TEACH-2026        # required to claim the "teacher" role at sign-up; null = anyone may
   token_ttl_s: 43200              # 12 h; sessions are in memory, so a restart signs everyone out
   max_attempts: 5                 # wrong passwords before the account locks
   lock_s: 60                      # how long it stays locked
   min_password: 4
-  seed_demo: true                 # on an empty users.json, create the demo teacher + 5 students
+  seed_demo: false                # Phase IV: everyone signs up by face, so there is nobody to seed.
+                                  # The end-to-end suite turns it back on (config/e2e.yaml) because
+                                  # a browser with no camera cannot sign itself up.
 
 logging:
   dir: logs                       # interaction logs: logs/session-<id>.jsonl (SPEC §10)

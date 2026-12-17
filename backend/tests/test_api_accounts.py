@@ -323,9 +323,18 @@ async def test_camera_stays_closed_until_a_session_starts(session_client):
     assert source.calls == ["start", "stop"]
 
 
-async def test_a_stranger_cannot_switch_the_camera_on(session_client):
+async def test_the_camera_can_be_opened_before_anyone_signs_in(session_client):
+    # The face *is* the sign-in, so the welcome screen has to be able to show a
+    # camera preview before there is an account to authenticate with.
     client, source = session_client
-    assert (await client.post("/api/session/start", headers=LOCAL)).status == 401
+    assert (await client.post("/api/session/start", headers=LOCAL)).status == 200
+    assert source.calls == ["start"]
+
+
+async def test_a_foreign_page_still_cannot_touch_the_camera(session_client):
+    client, source = session_client
+    resp = await client.post("/api/session/start", headers={"Origin": "https://evil.example"})
+    assert resp.status == 403
     assert source.calls == []
 
 
@@ -395,7 +404,7 @@ async def test_enrol_a_face_then_sign_in_with_it(face_setup):
     assert signed["token"] and signed["token"] != token
 
 
-async def test_a_stranger_is_told_to_use_their_password(face_setup):
+async def test_a_stranger_is_not_signed_in_as_somebody_else(face_setup):
     client, source = await face_setup()
     _, body = await signup(client, "nour", "Nour Adel", "study123")
     await client.post(f"/api/users/{body['user']['id']}/face", headers=auth(body["token"]))
@@ -403,7 +412,7 @@ async def test_a_stranger_is_told_to_use_their_password(face_setup):
     source.embedding = [(-1.0) ** i for i in range(128)]  # a different person
     resp = await client.post("/api/auth/login-face", headers=LOCAL)
     assert resp.status == 401
-    assert "password" in (await resp.json())["error"]["message"].lower()
+    assert "not recognised" in (await resp.json())["error"]["message"].lower()
 
 
 async def test_nobody_enrolled_means_no_face_login(face_setup):
@@ -478,3 +487,89 @@ async def test_face_data_goes_when_the_account_does(face_setup):
 
     await client.delete(f"/api/users/{student_id}", headers=auth(teacher_body["token"]))
     assert (await client.get(f"/api/users/{student_id}/avatar", headers=LOCAL)).status == 404
+
+
+# ---- face-only sign-up: no keyboard anywhere (Phase IV) -----------------------------
+
+
+async def test_signing_up_with_a_face_issues_a_name_and_a_role(face_setup):
+    client, _ = await face_setup()
+    resp = await client.post("/api/auth/face-signup", json={"role": "student"}, headers=LOCAL)
+    assert resp.status == 200
+    body = await resp.json()
+    assert body["user"]["name"] == "Student 01"
+    assert body["user"]["role"] == "student"
+    assert body["user"]["faceEnrolled"] is True
+    assert body["token"]
+
+
+def different_face(seed: int) -> list[float]:
+    """A distinct pseudo-face.
+
+    Not a scalar multiple of another one: cosine similarity ignores magnitude,
+    so `[k*x]` and `[x]` are the *same* person as far as the recogniser is
+    concerned - which is correct, and caught this test out.
+    """
+    import numpy as np
+
+    return [float(v) for v in np.random.default_rng(seed).normal(size=128)]
+
+
+async def test_names_count_up_within_a_role(face_setup):
+    client, source = await face_setup()
+    names = []
+    for i in range(3):
+        source.embedding = different_face(i)
+        resp = await client.post("/api/auth/face-signup", json={"role": "student"}, headers=LOCAL)
+        names.append((await resp.json())["user"]["name"])
+    source.embedding = different_face(99)
+    teacher = await client.post("/api/auth/face-signup", json={"role": "teacher"}, headers=LOCAL)
+    assert names == ["Student 01", "Student 02", "Student 03"]
+    assert (await teacher.json())["user"]["name"] == "Teacher 01"
+
+
+async def test_the_same_face_cannot_make_a_second_account(face_setup):
+    client, _ = await face_setup()
+    await client.post("/api/auth/face-signup", json={"role": "student"}, headers=LOCAL)
+    again = await client.post("/api/auth/face-signup", json={"role": "student"}, headers=LOCAL)
+    assert again.status == 409
+    assert "already have an account" in (await again.json())["error"]["message"]
+
+
+async def test_signing_up_needs_a_role(face_setup):
+    client, _ = await face_setup()
+    resp = await client.post("/api/auth/face-signup", json={}, headers=LOCAL)
+    assert resp.status == 400
+    assert "student or teacher" in (await resp.json())["error"]["message"]
+
+
+async def test_a_photograph_cannot_create_an_account(face_setup):
+    client, _ = await face_setup(live=False)
+    resp = await client.post("/api/auth/face-signup", json={"role": "student"}, headers=LOCAL)
+    assert resp.status == 400
+    assert "blink" in (await resp.json())["error"]["message"].lower()
+
+
+async def test_signing_in_searches_only_the_chosen_role(face_setup):
+    client, source = await face_setup()
+    student = await client.post("/api/auth/face-signup", json={"role": "student"}, headers=LOCAL)
+    student_id = (await student.json())["user"]["id"]
+
+    # The same person, asked for as a teacher, must not be found.
+    as_teacher = await client.post("/api/auth/login-face", json={"role": "teacher"}, headers=LOCAL)
+    assert as_teacher.status == 401
+
+    as_student = await client.post("/api/auth/login-face", json={"role": "student"}, headers=LOCAL)
+    assert as_student.status == 200
+    assert (await as_student.json())["user"]["id"] == student_id
+
+
+async def test_a_face_account_has_no_password_to_guess(face_setup):
+    client, _ = await face_setup()
+    signed = await client.post("/api/auth/face-signup", json={"role": "teacher"}, headers=LOCAL)
+    username = (await signed.json())["user"]["username"]
+    resp = await client.post(
+        "/api/auth/login", json={"username": username, "password": "anything"}, headers=LOCAL
+    )
+    assert resp.status == 401
+    assert "signs in with a face" in (await resp.json())["error"]["message"]

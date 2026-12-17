@@ -152,7 +152,9 @@ class AccountsApi:
         r.add_delete("/api/questions/{id}", self.delete_question)
         r.add_post("/api/session/start", self.session_start)
         r.add_post("/api/session/stop", self.session_stop)
-        # Face identification (Phase IV item 6)
+        # Face identification (Phase IV item 6). `face-signup` and `face-login`
+        # are the product flow: there is no keyboard, so a face is the account.
+        r.add_post("/api/auth/face-signup", self.face_signup)
         r.add_post("/api/auth/login-face", self.login_face)
         r.add_post("/api/users/{id}/face", self.enrol_face)
         r.add_delete("/api/users/{id}/face", self.forget_face)
@@ -369,13 +371,63 @@ class AccountsApi:
             raise AccountError("invalid", str(result.get("reason", "Could not read a face.")))
         return result
 
+    def _role_of(self, body: dict[str, Any]) -> str:
+        role = str(body.get("role", "")).strip().lower()
+        if role not in ("student", "teacher"):
+            raise AccountError("invalid", "Choose student or teacher first.")
+        return role
+
+    async def _save_avatar(self, user_id: str, data: bytes | None) -> str | None:
+        if not data:
+            return None
+        path = self._avatar_path(user_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(path.write_bytes, data)
+        return f"/api/users/{user_id}/avatar"
+
+    @api_route
+    async def face_signup(self, request: web.Request) -> web.Response:
+        """Create an account from a face and a role, with nothing typed.
+
+        The person picks student or teacher by pointing at it, looks at the
+        camera, and the system issues them a name ("Student 07"). There is no
+        username and no password, because there is no keyboard to enter one
+        with - see `docs/requirements/01-crud-accounts.md`.
+        """
+        body = await self._body(request)
+        role = self._role_of(body)
+        result = await self._capture(self.enrol_frames)
+        if self.require_blink and not result.get("live"):
+            raise AccountError("invalid", "Please blink so we know you are really there.")
+
+        # Refuse to make a second account for a face we already know, or one
+        # person could quietly accumulate profiles and lose their own work.
+        identify = getattr(self.source, "identifier", None)
+        identifier = identify() if callable(identify) else None
+        if identifier is not None:
+            enrolled = await asyncio.to_thread(self.users.face_templates)
+            if identifier.match(result["embedding"], enrolled) is not None:
+                raise AccountError("conflict", "You already have an account. Choose Sign in instead.")
+
+        user = await asyncio.to_thread(self.users.create_by_face, role, result["embedding"])
+        photo = await self._save_avatar(user.id, result.get("avatar"))
+        if photo:
+            user = await asyncio.to_thread(self.users.update, user, user.id, {"avatarPhoto": photo})
+        log.info("face signup: %s (%s)", user.name, user.role)
+        return await self._session_payload(request, user)
+
     @api_route
     async def login_face(self, request: web.Request) -> web.Response:
         """Sign in by looking at the camera.
 
-        Never the only way in: a password always works, so a dark room or a bad
-        angle cannot lock anybody out.
+        The role is chosen first, by pointing, which narrows the search to that
+        group: fewer candidates, fewer ways to be mistaken for someone else.
         """
+        body = await self._body(request)
+        role = str(body.get("role", "")).strip().lower() or None
+        if role is not None and role not in ("student", "teacher"):
+            raise AccountError("invalid", "Choose student or teacher first.")
+
         result = await self._capture(self.face_frames)
         if self.require_blink and not result.get("live"):
             raise AccountError("auth", "Please blink so we know you are really there.")
@@ -385,14 +437,16 @@ class AccountsApi:
         if identifier is None:
             raise AccountError("invalid", "Face recognition is not available on this machine.")
 
-        enrolled = await asyncio.to_thread(self.users.face_templates)
+        enrolled = await asyncio.to_thread(self.users.face_templates, role)
         match = identifier.match(result["embedding"], enrolled)
         if match is None:
-            raise AccountError("auth", "Face not recognised. Sign in with your password.")
+            raise AccountError(
+                "auth", "Not recognised. Face the camera with some light on you and try again."
+            )
         user_id, score = match
         user = await asyncio.to_thread(self.users.get, user_id)
         if user is None:
-            raise AccountError("auth", "Face not recognised. Sign in with your password.")
+            raise AccountError("auth", "Not recognised. Try again.")
         await asyncio.to_thread(self.users.touch, user.id)
         log.info("face login: %s (similarity %.3f)", user.username, score)
         response = await self._session_payload(request, user)
@@ -450,7 +504,9 @@ class AccountsApi:
         teacher console (the "desk stage"), so the device LED is only on while
         somebody is actually studying.
         """
-        await self._actor(request)
+        # Deliberately not authenticated: the welcome screen needs the camera
+        # to show a preview *before* anyone can sign in, because the face is
+        # the sign-in. Local origins only, as everywhere else.
         if self.source is not None:
             await asyncio.to_thread(self.source.start)
         return self._ok(request, camera="starting")
@@ -458,7 +514,6 @@ class AccountsApi:
     @api_route
     async def session_stop(self, request: web.Request) -> web.Response:
         """Release the camera: back to the desk stage, or signing out."""
-        await self._actor(request)
         if self.source is not None:
             await asyncio.to_thread(self.source.stop)
         return self._ok(request, camera="stopped")

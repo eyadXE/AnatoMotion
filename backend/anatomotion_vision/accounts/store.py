@@ -67,8 +67,10 @@ class User:
     username: str
     name: str
     role: str
-    passwordHash: str
-    passwordSalt: str
+    #: Both None on a face-only account (Phase IV: there is no keyboard, so
+    #: there is nothing to type a password with).
+    passwordHash: str | None
+    passwordSalt: str | None
     createdAt: float
     avatarColor: str = "cardio"
     lastSeenAt: float | None = None
@@ -166,10 +168,72 @@ class UserStore:
             raise AccountError("not_found", "No such user.")
         return user
 
-    def face_templates(self) -> dict[str, list[float]]:
-        """Everyone who has enrolled a face, for identification (item 6)."""
+    def face_templates(self, role: str | None = None) -> dict[str, list[float]]:
+        """Enrolled faces, optionally only for one role (item 6).
+
+        Signing in asks for the role first, which narrows the search: fewer
+        candidates means fewer ways to be mistaken for someone else, and it
+        keeps a large class from slowing the match down.
+        """
         with self._lock:
-            return {u.id: u.faceTemplate for u in self._load() if u.faceTemplate}
+            return {
+                u.id: u.faceTemplate
+                for u in self._load()
+                if u.faceTemplate and (role is None or u.role == role)
+            }
+
+    # ---- face-only accounts (Phase IV: no keyboard anywhere) -------------
+
+    def _next_display_name(self, users: list[User], role: str) -> tuple[str, str]:
+        """A generated name and username for a role, e.g. ("Student 07", "student07").
+
+        Nobody can type a name, so the system issues one. Numbering continues
+        past deleted accounts, so two people never share a label in a class
+        list - which is the only place the name is actually used.
+        """
+        label = role.capitalize()
+        taken = {u.username for u in users}
+        highest = 0
+        for u in users:
+            if u.role == role and u.name.startswith(label + " "):
+                suffix = u.name[len(label) + 1 :]
+                if suffix.isdigit():
+                    highest = max(highest, int(suffix))
+        n = highest + 1
+        while f"{role}{n:02d}" in taken:
+            n += 1
+        return f"{label} {n:02d}", f"{role}{n:02d}"
+
+    def create_by_face(self, role: str, template: list[float], avatar: str | None = None) -> User:
+        """Create an account from a face reading alone.
+
+        There is no password: the face *is* the credential. That is a real
+        weakening compared with a hashed secret, and it is the price of a
+        keyboard-free system - stated here so nobody has to infer it.
+        """
+        if role not in ROLES:
+            raise AccountError("invalid", f"Role must be one of {', '.join(ROLES)}.")
+        if not template or len(template) < 32:
+            raise AccountError("invalid", "That face reading is not usable.")
+        with self._lock:
+            users = self._load()
+            name, username = self._next_display_name(users, role)
+            user = User(
+                id=f"u_{secrets.token_hex(3)}",
+                username=username,
+                name=name,
+                role=role,
+                passwordHash=None,
+                passwordSalt=None,
+                createdAt=time.time(),
+                avatarColor=AVATAR_COLORS[len(users) % len(AVATAR_COLORS)],
+                faceTemplate=[float(v) for v in template],
+                faceEnrolledAt=time.time(),
+                avatarPhoto=avatar,
+            )
+            users.append(user)
+            self._save(users)
+            return user
 
     def by_username(self, username: str) -> User | None:
         name = normalize_username(username)
@@ -284,6 +348,9 @@ class UserStore:
             if user.lockedUntil and user.lockedUntil > now:
                 wait = int(user.lockedUntil - now) + 1
                 raise AccountError("locked", f"Too many attempts. Try again in {wait} s.")
+            if not user.passwordHash or not user.passwordSalt:
+                # A face-only account has no password to check.
+                raise AccountError("auth", "This account signs in with a face.")
             if not verify_password(password, user.passwordHash, user.passwordSalt):
                 user.failedAttempts += 1
                 if user.failedAttempts >= self.max_attempts:

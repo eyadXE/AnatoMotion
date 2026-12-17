@@ -4,11 +4,9 @@ import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './settings';
 import { load, save } from './storage';
 
 export type RouteName =
-  // desk stage: keyboard and mouse, camera closed
-  | 'signin'
-  | 'signup'
+  // Phase IV: the face is the account, so there is nothing to type anywhere.
+  | 'welcome'
   | 'console'
-  // study stage: pen and gestures, camera open
   | 'boot'
   | 'calibration'
   | 'home'
@@ -21,11 +19,12 @@ export type RouteName =
   | 'goodbye';
 
 /**
- * Screens that belong to the *desk stage*: operated with the keyboard, with the
- * camera closed. Every other screen is a study-stage screen, where the keyboard
- * is suppressed and the pen and gestures are the only input (SPEC §1.3).
+ * The last screen still operated with a keyboard and mouse.
+ *
+ * Everything else is pointed at. The teacher console is rebuilt as a gesture
+ * screen in the next phase, and this set goes with it.
  */
-export const DESK_ROUTES: ReadonlySet<RouteName> = new Set<RouteName>(['signin', 'signup', 'console']);
+export const DESK_ROUTES: ReadonlySet<RouteName> = new Set<RouteName>(['console']);
 
 export const isDeskRoute = (name: RouteName): boolean => DESK_ROUTES.has(name);
 
@@ -88,7 +87,7 @@ let toastId = 0;
 
 export const useApp = create<AppState>((set, get) => ({
   ...persisted,
-  stack: [{ name: 'signin' }],
+  stack: [{ name: 'welcome' }],
   settings: sanitizeSettings(load('settings', DEFAULT_SETTINGS)),
   paused: false,
   confirm: null,
@@ -106,7 +105,7 @@ export const useApp = create<AppState>((set, get) => ({
       // never go back past the start menu into boot, calibration or the desk stage
       const stack = s.stack.length > 1 ? s.stack.slice(0, -1) : s.stack;
       const top = stack[stack.length - 1];
-      if (!top || top.name === 'boot' || top.name === 'calibration' || isDeskRoute(top.name)) {
+      if (!top || top.name === 'boot' || top.name === 'calibration' || top.name === 'welcome') {
         return { stack: [{ name: 'home' }] };
       }
       return { stack, paused: false, selectedPart: null, hoveredPart: null };

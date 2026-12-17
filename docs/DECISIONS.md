@@ -395,3 +395,33 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      the tests edited **real accounts** - two test accounts leaked into live data and a cleanup
      helper deleted the seeded demo assignment. The app's `VISION_HOST` is overridable through
      `VITE_VISION_HOST` to make the separation possible.
+
+## Phase IV — Phase A: the face is the account (2026-12-17)
+
+122. **There is no keyboard anywhere, so there is no password.** Sign-in and sign-up are three
+     pointing steps: *Sign in* or *Sign up*, then *Student* or *Teacher*, then look at the camera.
+     The face is the whole credential. That is a real weakening compared with a hashed secret, and
+     it is the price of a keyboard-free system - said plainly on screen and in the docs rather than
+     left to be inferred.
+123. **The system issues the name.** Nobody can type one, so a new account gets "Student 07":
+     role plus a number that counts up within that role and never reuses a label, because the class
+     list is the only place the name is used.
+124. **The role is chosen before the face scan.** On sign-up it sets what you can do; on sign-in it
+     narrows the search to that group, so there are fewer faces to be confused between.
+125. **A face that already has an account cannot make a second one.** Without the check one person
+     would quietly accumulate profiles and lose their own progress.
+126. **`/api/session/start` is no longer authenticated.** The welcome screen needs a camera preview
+     *before* anyone can sign in, because the face is the sign-in. Local origins only, as
+     everywhere else; a foreign page still gets 403, and there is a test for it.
+127. **No fallback if recognition fails** (the team's choice): you try again. The screen says what
+     usually fixes it - light, no hat or sunglasses, arm's length away.
+128. **Face controls are gone from Settings.** Enrolment now happens at sign-up, and a "delete my
+     face data" button would have deleted the only way that person can get back in.
+129. **Demo seeding is off by default.** Everyone signs up by face, so there is nobody to seed. The
+     end-to-end suite turns it back on in `config/e2e.yaml`, because a headless browser has no
+     camera and cannot sign itself up.
+130. **End-to-end tests inject the session token** instead of driving the sign-in screen. The real
+     flow needs a camera; what a browser can check is everything that happens after recognition,
+     plus that the welcome screen contains no input fields at all.
+131. **The teacher console is still a keyboard screen**, and is the only one left. Phase B rebuilds
+     it with gestures, at which point `DESK_ROUTES` goes away entirely.

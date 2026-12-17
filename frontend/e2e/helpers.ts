@@ -43,13 +43,20 @@ export async function startSignedIn(page: Page, request: APIRequestContext, user
   return { token, user };
 }
 
-/** Sign in through the real form, the way a person does. */
-export async function uiLogin(page: Page, username: string, password: string) {
+/**
+ * Put the app into a signed-in session without going through the welcome
+ * screen.
+ *
+ * The real flow signs in **by face**, which needs a camera, and the end-to-end
+ * service runs with `--no-camera`. What a browser can check is everything the
+ * person does *after* being recognised, so tests inject the session token the
+ * same way a successful scan would.
+ */
+export async function signInAs(page: Page, request: APIRequestContext, username: string, password: string) {
+  const { token, user } = await apiLogin(request, username, password);
+  await page.addInitScript((t) => localStorage.setItem('anatomotion.token', JSON.stringify(t)), token);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 20_000 });
-  await page.getByLabel('Username').fill(username);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  return { token, user };
 }
 
 /**

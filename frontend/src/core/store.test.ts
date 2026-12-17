@@ -8,26 +8,26 @@ function reset(stack: Route[]) {
 }
 
 describe('stages', () => {
-  it('knows which screens are keyboard screens', () => {
-    expect(isDeskRoute('signin')).toBe(true);
-    expect(isDeskRoute('signup')).toBe(true);
+  it('leaves only the teacher console on the keyboard', () => {
+    // Everything else is pointed at; the console is rebuilt next phase.
     expect(isDeskRoute('console')).toBe(true);
-    for (const name of ['boot', 'calibration', 'home', 'library', 'viewer', 'tutorial', 'settings', 'about'] as const) {
+    for (const name of
+      ['welcome', 'boot', 'calibration', 'home', 'library', 'viewer', 'quiz', 'tutorial', 'settings', 'about'] as const) {
       expect(isDeskRoute(name)).toBe(false);
     }
   });
 
-  it('starts at sign-in, not at the camera check', () => {
+  it('starts at the welcome screen, where the face is the sign-in', () => {
     localStorage.clear();
-    expect(useApp.getInitialState().stack).toEqual([{ name: 'signin' }]);
+    expect(useApp.getInitialState().stack).toEqual([{ name: 'welcome' }]);
   });
 });
 
 describe('navigation guards', () => {
   beforeEach(() => reset([{ name: 'home' }]));
 
-  it('never walks back out of the study stage into sign-in', () => {
-    useApp.setState({ stack: [{ name: 'signin' }, { name: 'home' }] });
+  it('never walks back out of the app into the welcome screen', () => {
+    useApp.setState({ stack: [{ name: 'welcome' }, { name: 'home' }] });
     useApp.getState().back();
     expect(currentRoute(useApp.getState()).name).toBe('home');
   });
@@ -46,8 +46,8 @@ describe('navigation guards', () => {
 
   it('resetTo replaces the whole stack, for a stage change', () => {
     useApp.setState({ stack: [{ name: 'home' }, { name: 'library' }], paused: true });
-    useApp.getState().resetTo({ name: 'signin' });
-    expect(useApp.getState().stack).toEqual([{ name: 'signin' }]);
+    useApp.getState().resetTo({ name: 'welcome' });
+    expect(useApp.getState().stack).toEqual([{ name: 'welcome' }]);
     expect(useApp.getState().paused).toBe(false);
   });
 });

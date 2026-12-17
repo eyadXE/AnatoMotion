@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, LOCAL, apiLogin, resetAssignments, resetQuestions, tap, uiLogin } from './helpers';
+import { API, LOCAL, apiLogin, resetAssignments, resetQuestions, tap, signInAs } from './helpers';
 
 /**
  * Item 1 end to end: the scenario loop.
@@ -15,59 +15,40 @@ import { API, LOCAL, apiLogin, resetAssignments, resetQuestions, tap, uiLogin } 
 const STAMP = Date.now().toString(36).slice(-5);
 const NEW_STUDENT = { name: 'Test Student', username: `test${STAMP}`, password: 'study123' };
 
-test('a wrong password is refused with a reason, and nothing is signed in', async ({ page }) => {
-  await uiLogin(page, 'nour', 'definitely-wrong');
-  await expect(page.getByRole('alert')).toContainText(/not right/i);
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+test('the welcome screen asks for nothing but a face', async ({ page }) => {
+  await page.goto('/');
+  // No username, no password, no keyboard: two targets you point at.
+  await expect(page.getByRole('button', { name: /Sign in with your face/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /Sign up with your face/ })).toBeVisible();
+  await expect(page.locator('input')).toHaveCount(0);
 });
 
-test('sign-up offers face enrolment, and skipping it still signs you in', async ({ page, request }) => {
-  const username = `fresh${Date.now().toString(36).slice(-5)}`;
+test('signing up asks for a role, then looks at you', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await page.getByLabel('Full name').fill('Fresh Student');
-  await page.getByLabel('Username').fill(username);
-  await page.getByLabel('Password', { exact: true }).fill('pass1234');
-  await page.getByLabel('Repeat password').fill('pass1234');
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await tap(page, /Sign up with your face/);
 
-  // Step two: the optional face, with a preview so you can see you are framed.
-  await expect(page.getByRole('heading', { name: 'Set up face sign-in' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/not a photograph/)).toBeVisible();
+  // The role decides what you can do, and it is pointed at like everything else.
+  await expect(page.getByRole('button', { name: /Student/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Teacher/ })).toBeVisible();
+  await tap(page, /Student/);
 
-  await page.getByRole('button', { name: /Skip/ }).click();
-  // A student goes on to the camera check and then the calibration wizard.
-  await expect(page.getByText(/Getting the camera ready|Show your pen|Start studying/)).toBeVisible({
-    timeout: 20_000,
-  });
-
-  // Tidy up, or every run leaves another account behind.
-  const teacher = await apiLogin(request, 'hani', 'teach123');
-  const headers = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
-  const { users } = await (await request.get(`${API}/users`, { headers })).json();
-  for (const u of users as { id: string; name: string }[]) {
-    if (u.name === 'Fresh Student') await request.delete(`${API}/users/${u.id}`, { headers });
-  }
+  await expect(page.getByRole('heading', { name: /Look at the camera/ })).toBeVisible();
+  // There is no webcam here, so the scan must fail in a way that explains itself
+  // and offers another go - there is no password to fall back to.
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
-test('sign-up refuses a teacher without the access code', async ({ page }) => {
+test('you can go back out of the role step', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
-
-  await page.getByLabel('Full name').fill('Impostor Person');
-  await page.getByLabel('Username').fill(`fake${STAMP}`);
-  await page.getByLabel('Password', { exact: true }).fill('pass1234');
-  await page.getByLabel('Repeat password').fill('pass1234');
-  await page.getByRole('radio', { name: /Teacher/ }).click();
-  await page.getByLabel('Teacher access code').fill('not-the-code');
-  await page.getByRole('button', { name: 'Create account' }).click();
-
-  await expect(page.getByRole('alert')).toContainText(/access code/i);
+  await tap(page, /Sign in with your face/);
+  await expect(page.getByRole('button', { name: /Student/ })).toBeVisible();
+  await tap(page, 'Back');
+  await expect(page.getByRole('button', { name: /Sign up with your face/ })).toBeVisible();
 });
 
 test('teacher: add a student, assign work with a quiz, then read the class view', async ({ page, request }) => {
-  await uiLogin(page, 'hani', 'teach123');
+  await signInAs(page, request, 'hani', 'teach123');
 
   // A teacher lands in the console, not in the study stage.
   await expect(page.getByRole('tab', { name: 'Students' })).toBeVisible({ timeout: 20_000 });
@@ -132,7 +113,7 @@ test('teacher: add a student, assign work with a quiz, then read the class view'
 test('teacher: write a multiple-choice question, assign it, and see the grade', async ({ page, request }) => {
   await resetAssignments(request);
   await resetQuestions(request, 'kidney');
-  await uiLogin(page, 'hani', 'teach123');
+  await signInAs(page, request, 'hani', 'teach123');
   await page.getByRole('tab', { name: 'Assignments' }).click();
   await page.getByLabel('Organ').selectOption('kidney');
 
@@ -218,7 +199,7 @@ test('student: assigned work is the first thing on the home screen', async ({ pa
     data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true, lastOrgan: 'liver' } },
   });
 
-  await uiLogin(page, 'salma', 'study123');
+  await signInAs(page, request, 'salma', 'study123');
 
   // Her assigned work outranks "Continue: Liver" - the context rule from item 2.
   const assigned = page.getByRole('button', { name: /Open assigned work/ });
@@ -245,7 +226,7 @@ test('student: assigned work is the first thing on the home screen', async ({ pa
   await request.delete(`${API}/assignments/${assignmentId}`, { headers: auth });
 });
 
-test('signing out returns to the keyboard stage', async ({ page, request }) => {
+test('signing out returns to the welcome screen', async ({ page, request }) => {
   const { token, user } = await apiLogin(request, 'karim', 'study123');
   await request.put(`${API}/users/${user.id}/profile`, {
     headers: { ...LOCAL, Authorization: `Bearer ${token}` },
@@ -258,5 +239,5 @@ test('signing out returns to the keyboard stage', async ({ page, request }) => {
   await tap(page, 'Sign out');
   await expect(page.getByRole('dialog')).toContainText('Sign out?');
   await tap(page, /^Sign out$/);
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Sign in with your face/ })).toBeVisible();
 });

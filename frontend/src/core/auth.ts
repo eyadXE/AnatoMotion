@@ -49,6 +49,9 @@ interface AuthState {
 
   resume: () => Promise<void>;
   login: (username: string, password: string) => Promise<boolean>;
+  /** Phase IV: the product flow. Role first, then the face. */
+  faceSignup: (role: Role) => Promise<boolean>;
+  faceLogin: (role: Role) => Promise<boolean>;
   loginWithFace: () => Promise<boolean>;
   signup: (input: { username: string; name: string; password: string; role: Role; teacherCode?: string }) => Promise<boolean>;
   logout: () => Promise<void>;
@@ -93,6 +96,45 @@ export const useAuth = create<AuthState>((set) => ({
     try {
       const res = await api<{ token: string; user: PublicUser; profile: Profile }>('/auth/login', {
         body: { username: username.trim(), password },
+      });
+      setToken(res.token);
+      save(TOKEN_KEY, res.token);
+      set({ status: 'signedIn', user: res.user, profile: res.profile, busy: false, error: null });
+      return true;
+    } catch (err) {
+      set({ busy: false, error: message(err) });
+      return false;
+    }
+  },
+
+  /**
+   * Create an account from a face and a role, with nothing typed.
+   *
+   * The system issues the name ("Student 07"), because there is no keyboard to
+   * enter one with. The face is the whole credential.
+   */
+  faceSignup: async (role) => {
+    set({ busy: true, error: null });
+    try {
+      const res = await api<{ token: string; user: PublicUser; profile: Profile }>('/auth/face-signup', {
+        body: { role },
+      });
+      setToken(res.token);
+      save(TOKEN_KEY, res.token);
+      set({ status: 'signedIn', user: res.user, profile: res.profile, busy: false, error: null });
+      return true;
+    } catch (err) {
+      set({ busy: false, error: message(err) });
+      return false;
+    }
+  },
+
+  /** Sign in by face, searching only the chosen role. */
+  faceLogin: async (role) => {
+    set({ busy: true, error: null });
+    try {
+      const res = await api<{ token: string; user: PublicUser; profile: Profile }>('/auth/login-face', {
+        body: { role },
       });
       setToken(res.token);
       save(TOKEN_KEY, res.token);

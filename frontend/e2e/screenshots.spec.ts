@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, LOCAL, apiLogin, resetAssignments, tap, uiLogin } from './helpers';
+import { API, LOCAL, apiLogin, resetAssignments, tap, signInAs } from './helpers';
 
 /**
  * Captures the figures for the Phase IV report into `docs/screenshots/`.
@@ -9,19 +9,24 @@ import { API, LOCAL, apiLogin, resetAssignments, tap, uiLogin } from './helpers'
  */
 const DIR = '../docs/screenshots';
 
-test('capture the desk stage and the student home screen', async ({ page, request }) => {
-  // 1. Sign in
+test('capture the welcome flow and the student home screen', async ({ page, request }) => {
+  // 1. Welcome: two targets, nothing to type
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 20_000 });
-  await page.screenshot({ path: `${DIR}/01-signin.png` });
+  await expect(page.getByRole('button', { name: /Sign in with your face/ })).toBeVisible({ timeout: 20_000 });
+  await page.screenshot({ path: `${DIR}/01-welcome.png` });
 
-  // 2. Sign up, with the teacher role selected
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await page.getByRole('radio', { name: /Teacher/ }).click();
-  await page.screenshot({ path: `${DIR}/02-signup.png` });
+  // 2. Pick a role, then the face scan
+  await tap(page, /Sign up with your face/);
+  await expect(page.getByRole('button', { name: /Teacher/ })).toBeVisible();
+  await page.screenshot({ path: `${DIR}/02-role.png` });
+  await tap(page, /Student/);
+  await expect(page.getByRole('heading', { name: /Look at the camera/ })).toBeVisible();
+  await page.waitForTimeout(1200); // catch the countdown
+  await page.screenshot({ path: `${DIR}/02b-face-scan.png` });
+  await page.evaluate(() => localStorage.clear());
 
   // 3-5. Teacher console
-  await uiLogin(page, 'hani', 'teach123');
+  await signInAs(page, request, 'hani', 'teach123');
   await expect(page.getByRole('tab', { name: 'Students' })).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: `${DIR}/03-console-students.png` });
 
@@ -46,7 +51,7 @@ test('capture the desk stage and the student home screen', async ({ page, reques
     headers: { ...LOCAL, Authorization: `Bearer ${token}` },
     data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true, lastOrgan: 'liver' } },
   });
-  await uiLogin(page, 'nour', 'study123');
+  await signInAs(page, request, 'nour', 'study123');
   await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${DIR}/06-student-home.png` });
@@ -88,7 +93,7 @@ test('capture the context adaptations: assigned work, quiz and lecture', async (
     data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true } },
   });
 
-  await uiLogin(page, 'omar', 'study123');
+  await signInAs(page, request, 'omar', 'study123');
   await tap(page, /Open assigned work/);
   await expect(page.getByText('Heart valves')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(2500); // model load
@@ -106,7 +111,7 @@ test('capture the context adaptations: assigned work, quiz and lecture', async (
 
   // --- the AR view
   await page.evaluate(() => localStorage.clear());
-  await uiLogin(page, 'omar', 'study123');
+  await signInAs(page, request, 'omar', 'study123');
   await tap(page, 'Start studying');
   await tap(page, 'Open Heart');
   await page.waitForTimeout(2500);
@@ -129,7 +134,7 @@ test('capture the context adaptations: assigned work, quiz and lecture', async (
     headers: auth,
     data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true } },
   });
-  await uiLogin(page, 'hani', 'teach123');
+  await signInAs(page, request, 'hani', 'teach123');
   await page.getByRole('button', { name: /Start lecture/ }).click();
   await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
   await tap(page, 'Start studying');

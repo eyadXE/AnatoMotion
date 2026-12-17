@@ -10,17 +10,14 @@ import { infoModule } from './info';
 import { libraryModule } from './library';
 import { quizModule } from './quiz';
 import { settingsModule } from './settings';
-import { signinModule } from './signin';
-import { signupModule } from './signup';
+import { welcomeModule } from './welcome';
 import { tutorialModule } from './tutorial';
 import { viewerModule } from './viewer';
 
 registerModules([
-  // desk stage (keyboard, camera closed)
-  signinModule,
-  signupModule,
+  // the face is the account: nothing here is typed
+  welcomeModule,
   consoleModule,
-  // study stage (pen + gestures, camera open)
   bootModule,
   calibrationModule,
   homeModule,

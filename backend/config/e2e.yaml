@@ -9,3 +9,7 @@ server:
 
 accounts:
   dir: data/e2e
+  # A headless browser has no camera, so it cannot sign up by face. These
+  # password accounts exist only so the tests have somebody to be.
+  seed_demo: true
+  teacher_code: TEACH-2026

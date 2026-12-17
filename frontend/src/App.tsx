@@ -5,7 +5,7 @@ import { sessionHeatmap } from './core/heatmap';
 import { startProfileSync, withoutSync } from './core/profileSync';
 import { routeComponent } from './core/registry';
 import { DWELL_MS } from './core/settings';
-import { startStudySession, stopStudySession } from './core/session';
+import { startStudySession } from './core/session';
 import { currentRoute, isDeskRoute, useApp } from './core/store';
 import './features';
 import { interaction, startInput, stopInput, vision } from './input';
@@ -49,12 +49,9 @@ export function App() {
     if (authStatus === 'signedOut') {
       handledUser.current = null;
       useContext.getState().setLectureMode(false);
-      if (route.name !== 'signin' && route.name !== 'signup') resetTo({ name: 'signin' });
+      if (route.name !== 'welcome') resetTo({ name: 'welcome' });
       return;
     }
-    // Sign-up keeps the user on its own screen for the optional face step; it
-    // leaves by going back to signed-out-looking routing once that is done.
-    if (authStatus === 'signedIn' && route.name === 'signup') return;
     if (authStatus === 'signedIn' && user && handledUser.current !== user.id) {
       handledUser.current = user.id;
       const profile = useAuth.getState().profile;
@@ -64,15 +61,16 @@ export function App() {
   }, [authStatus, user, route.name, resetTo, hydrateFromProfile]);
 
   /**
-   * The stage switch itself: the camera opens when the study stage begins and is
-   * released when it ends, and the input adapters follow. Leaving them connected
-   * in the desk stage would let the dev mouse simulator turn typing into gestures.
+   * The camera runs from the moment the app opens, because the face *is* the
+   * sign-in. The only screen still driven by a keyboard is the teacher console,
+   * which the next phase rebuilds; until then the input adapters are
+   * disconnected there, or the dev mouse simulator would turn typing into
+   * gestures.
    */
   useEffect(() => {
     document.documentElement.dataset.stage = desk ? 'desk' : 'study';
     if (desk) {
       stopInput();
-      void stopStudySession();
     } else {
       void startStudySession();
       startInput();
