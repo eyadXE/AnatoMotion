@@ -6,6 +6,22 @@ export const PROTOCOL_VERSION = 1;
 
 export type TrackState = 'ok' | 'low' | 'lost';
 
+/**
+ * Where the AR object should sit (Phase IV item 3), in **OpenCV camera
+ * coordinates**: origin at the camera, +X right, +Y **down**, +Z into the
+ * scene, in metres. three.js uses +Y up and +Z towards the viewer, so the
+ * browser flips two axes - see `useAnchor.ts`.
+ */
+export interface Anchor {
+  source: 'marker' | 'palm';
+  id: number | null;
+  position: [number, number, number];
+  quaternion: [number, number, number, number];
+  /** The real size the pose is based on: the marker's edge or the palm's width. */
+  sizeM: number;
+  conf: number;
+}
+
 export interface FrameMsg {
   v: 1;
   type: 'frame';
@@ -16,6 +32,8 @@ export interface FrameMsg {
   zoomDelta: number;
   rotateDelta: { dx: number; dy: number };
   scrollDelta: number;
+  /** Present only while the AR view is on; null when nothing is in view. */
+  anchor?: Anchor | null;
 }
 
 export interface GestureMsg {
@@ -84,7 +102,16 @@ export interface StatusMsg {
 export type ServerMsg = FrameMsg | GestureMsg | CalibrationMsg | StatusMsg | AwarenessMsg | ActionMsg;
 
 export type ClientMsg =
-  | { v: 1; type: 'settings'; dominantHand?: 'left' | 'right'; mode?: 'pen_hand' | 'hand_only'; smoothing?: 'low' | 'medium' | 'high'; penDetector?: 'auto' | 'color' | 'yolo' }
+  | {
+      v: 1;
+      type: 'settings';
+      dominantHand?: 'left' | 'right';
+      mode?: 'pen_hand' | 'hand_only';
+      smoothing?: 'low' | 'medium' | 'high';
+      penDetector?: 'auto' | 'color' | 'yolo';
+      /** Phase IV item 3: turns the AR anchor search and the clean camera stream on. */
+      ar?: boolean;
+    }
   | { v: 1; type: 'calibrate'; action: 'start' | 'corner' | 'reset'; corner?: 'tl' | 'br'; screen?: { x: number; y: number } }
   | {
       v: 1;

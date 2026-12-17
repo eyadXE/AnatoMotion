@@ -16,6 +16,8 @@ interface ViewerState {
   /** Item 5: air-drawn strokes in the viewer, off by default so pinch and fist
    *  (zoom and rotate) can never be mistaken for drawing. */
   airCommands: boolean;
+  /** Item 3: show the organ anchored in the real world, over the camera image. */
+  arView: boolean;
   limitFlash: number; // timestamp of the last time a zoom clamp was hit
   reset: { at: number; yaw: number; pitch: number } | null;
   defaults: { yaw: number; pitch: number };
@@ -26,7 +28,10 @@ interface ViewerState {
   resetView: () => void;
   set: (
     patch: Partial<
-      Pick<ViewerState, 'autoRotate' | 'inside' | 'panelOpen' | 'airCommands' | 'yaw' | 'pitch' | 'reset'>
+      Pick<
+        ViewerState,
+        'autoRotate' | 'inside' | 'panelOpen' | 'airCommands' | 'arView' | 'yaw' | 'pitch' | 'reset'
+      >
     >,
   ) => void;
 }
@@ -41,6 +46,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
   inside: false,
   panelOpen: true,
   airCommands: false,
+  arView: false,
   limitFlash: 0,
   reset: null,
   defaults: { yaw: 0, pitch: 0 },
@@ -53,6 +59,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
       autoRotate: false,
       inside: false,
       airCommands: false,
+      arView: false,
       reset: null,
       defaults: { yaw, pitch },
     }),

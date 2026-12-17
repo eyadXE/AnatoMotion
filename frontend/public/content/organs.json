@@ -10,7 +10,8 @@
       "yaw": 20,
       "pitch": 10
     },
-    "overview": "parts/heart/_overview.json"
+    "overview": "parts/heart/_overview.json",
+    "realSizeM": 0.12
   },
   {
     "id": "brain",
@@ -23,7 +24,8 @@
       "yaw": -60,
       "pitch": 10
     },
-    "overview": "parts/brain/_overview.json"
+    "overview": "parts/brain/_overview.json",
+    "realSizeM": 0.16
   },
   {
     "id": "lungs",
@@ -36,7 +38,8 @@
       "yaw": 0,
       "pitch": 5
     },
-    "overview": "parts/lungs/_overview.json"
+    "overview": "parts/lungs/_overview.json",
+    "realSizeM": 0.26
   },
   {
     "id": "liver",
@@ -49,7 +52,8 @@
       "yaw": 0,
       "pitch": 10
     },
-    "overview": "parts/liver/_overview.json"
+    "overview": "parts/liver/_overview.json",
+    "realSizeM": 0.21
   },
   {
     "id": "kidney",
@@ -62,7 +66,8 @@
       "yaw": 0,
       "pitch": 0
     },
-    "overview": "parts/kidney/_overview.json"
+    "overview": "parts/kidney/_overview.json",
+    "realSizeM": 0.11
   },
   {
     "id": "arm",
@@ -76,6 +81,7 @@
       "yaw": 30,
       "pitch": 5
     },
-    "overview": "parts/arm/_overview.json"
+    "overview": "parts/arm/_overview.json",
+    "realSizeM": 0.6
   }
 ]

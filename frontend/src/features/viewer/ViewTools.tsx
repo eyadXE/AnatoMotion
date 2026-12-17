@@ -15,6 +15,7 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
   const autoRotate = useViewer((v) => v.autoRotate);
   const inside = useViewer((v) => v.inside);
   const airCommands = useViewer((v) => v.airCommands);
+  const arView = useViewer((v) => v.arView);
   const limitFlash = useViewer((v) => v.limitFlash);
   const { zoomBy, resetView, set } = useViewer.getState();
   const [flashing, setFlashing] = useState(false);
@@ -35,6 +36,14 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
       <GestureButton id="viewer:zoom-in" className={s.tool} label="+" ariaLabel="Zoom in" disabled={atMax} onSelect={() => zoomBy(STEP)} />
       <GestureButton id="viewer:zoom-out" className={s.tool} label="–" ariaLabel="Zoom out" disabled={atMin} onSelect={() => zoomBy(1 / STEP)} />
       <GestureButton id="viewer:reset" className={s.tool} label="⟲" ariaLabel="Reset view" onSelect={resetView} />
+      <GestureButton
+        id="viewer:ar"
+        className={s.tool}
+        label="◳"
+        ariaLabel={arView ? 'AR view on: back to the 3D view' : 'AR view off: show the organ in the room'}
+        selected={arView}
+        onSelect={() => set({ arView: !arView })}
+      />
       <GestureButton
         id="viewer:air"
         className={s.tool}

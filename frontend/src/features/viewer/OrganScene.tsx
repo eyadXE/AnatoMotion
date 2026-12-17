@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { contentUrl, SYSTEM_COLOR_VAR, type OrganContent, type Part } from '../../core/content';
 import { useApp } from '../../core/store';
+import { anchorMatrix, useAnchorRef, verticalFov } from './useAnchor';
 import { buildPlaceholder } from './placeholder';
 import { PITCH_LIMIT, RESET_MS, useViewer } from './viewerStore';
 
@@ -19,6 +20,9 @@ const NEUTRAL = new THREE.Color('#8C96AA');
 const FADE = 0.35; // other parts fade to 35 % when one is selected
 const GHOST = 0.12; // shells in "Show inside" view
 const BASE_FOV = 40;
+//: Must match `ar.fov_deg` in backend/config/default.yaml, or the organ drifts
+//: off the marker towards the edges of the frame.
+const CAMERA_FOV_DEG = 60;
 
 function cssColor(varName: string): THREE.Color {
   const v = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
@@ -73,8 +77,18 @@ function prepare(root: THREE.Object3D, content: OrganContent): { parts: Map<stri
   return { parts, pickables };
 }
 
-function Model({ content, apiRef }: { content: OrganContent; apiRef: MutableRefObject<SceneApi | null> }) {
-  const { camera, gl } = useThree();
+function Model({
+  content,
+  apiRef,
+  ar,
+}: {
+  content: OrganContent;
+  apiRef: MutableRefObject<SceneApi | null>;
+  ar: boolean;
+}) {
+  const { camera, gl, size } = useThree();
+  const anchorRef = useAnchorRef(ar);
+  const arMatrix = useMemo(() => new THREE.Matrix4(), []);
   const group = useRef<THREE.Group>(null);
   const state = useRef<{ parts: Map<string, PartMeshes>; pickables: THREE.Mesh[] } | null>(null);
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
@@ -140,6 +154,57 @@ function Model({ content, apiRef }: { content: OrganContent; apiRef: MutableRefO
   useFrame((_, dt) => {
     const v = useViewer.getState();
     const app = useApp.getState();
+
+    if (ar) {
+      /**
+       * AR view: the virtual camera *is* the real camera. It sits at the origin
+       * looking down -Z with the webcam's own field of view, and the organ is
+       * placed by the anchor pose rather than orbited.
+       */
+      const perspective = camera as THREE.PerspectiveCamera;
+      const fov = verticalFov(CAMERA_FOV_DEG, size.width / Math.max(size.height, 1));
+      if (Math.abs(perspective.fov - fov) > 0.01) {
+        perspective.fov = fov;
+        perspective.updateProjectionMatrix();
+      }
+      camera.position.set(0, 0, 0);
+      camera.rotation.set(0, 0, 0);
+
+      const anchor = anchorRef.current;
+      const g = group.current;
+      if (g) {
+        if (anchor) {
+          anchorMatrix(anchor, content.organ.realSizeM ?? 0.15, arMatrix);
+          g.visible = true;
+          g.matrixAutoUpdate = false;
+          // Ease towards the new pose: a raw per-frame pose is jittery, and an
+          // organ that twitches reads as broken rather than as tracked.
+          const k = Math.min(1, dt * 14);
+          const current = g.matrix.elements;
+          const target = arMatrix.elements;
+          for (let i = 0; i < 16; i++) current[i] = (current[i] ?? 0) + ((target[i] ?? 0) - (current[i] ?? 0)) * k;
+          g.matrixWorldNeedsUpdate = true;
+        } else {
+          g.visible = false; // nothing to anchor to: show the room, not a floating organ
+        }
+      }
+      applyMaterials(state.current, v, app, dt);
+      return;
+    }
+
+    const g = group.current;
+    if (g && !g.matrixAutoUpdate) {
+      // Returning from AR: hand the transform back to the orbit rig.
+      g.matrixAutoUpdate = true;
+      g.visible = true;
+      g.position.set(0, 0, 0);
+      g.quaternion.identity();
+      g.scale.setScalar(1);
+      const perspective = camera as THREE.PerspectiveCamera;
+      perspective.fov = BASE_FOV;
+      perspective.updateProjectionMatrix();
+    }
+
     if (v.autoRotate) useViewer.setState({ yaw: v.yaw + dt * 20 });
 
     let yaw = v.yaw;
@@ -164,33 +229,51 @@ function Model({ content, apiRef }: { content: OrganContent; apiRef: MutableRefO
     camera.position.set(dist * Math.cos(pr) * Math.sin(yr), dist * Math.sin(pr), dist * Math.cos(pr) * Math.cos(yr));
     camera.lookAt(0, 0, 0);
 
-    const s = state.current;
-    if (!s) return;
-    const sel = app.selectedPart;
-    const hov = app.hoveredPart;
-    for (const [id, p] of s.parts) {
-      const ghost = v.inside && p.part.shell;
-      const target = ghost ? GHOST : sel && sel !== id ? FADE : 1;
-      const glow = id === sel ? 0.3 : id === hov ? 0.2 : 0;
-      for (const m of p.materials) {
-        m.opacity += (target - m.opacity) * Math.min(1, dt * 12);
-        m.depthWrite = m.opacity > 0.95;
-        m.emissive.copy(ACCENT).multiplyScalar(glow);
-      }
-    }
+    applyMaterials(state.current, v, app, dt);
   });
 
   return <group ref={group} />;
 }
 
-export function OrganScene({ content, apiRef }: { content: OrganContent; apiRef: MutableRefObject<SceneApi | null> }) {
+/** Selection fade, "show inside" ghosting and hover glow. Shared by both views. */
+function applyMaterials(
+  s: { parts: Map<string, PartMeshes> } | null,
+  v: { inside: boolean },
+  app: { selectedPart: string | null; hoveredPart: string | null },
+  dt: number,
+): void {
+  if (!s) return;
+  const sel = app.selectedPart;
+  const hov = app.hoveredPart;
+  for (const [id, p] of s.parts) {
+    const ghost = v.inside && p.part.shell;
+    const target = ghost ? GHOST : sel && sel !== id ? FADE : 1;
+    const glow = id === sel ? 0.3 : id === hov ? 0.2 : 0;
+    for (const m of p.materials) {
+      m.opacity += (target - m.opacity) * Math.min(1, dt * 12);
+      m.depthWrite = m.opacity > 0.95;
+      m.emissive.copy(ACCENT).multiplyScalar(glow);
+    }
+  }
+}
+
+export function OrganScene({
+  content,
+  apiRef,
+  ar = false,
+}: {
+  content: OrganContent;
+  apiRef: MutableRefObject<SceneApi | null>;
+  /** Phase IV item 3: place the organ on a real-world anchor instead of orbiting it. */
+  ar?: boolean;
+}) {
   return (
-    <Canvas camera={{ fov: BASE_FOV, near: 0.05, far: 50, position: [0, 0, 3] }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }}>
+    <Canvas camera={{ fov: BASE_FOV, near: 0.02, far: 50, position: [0, 0, 3] }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }}>
       <hemisphereLight args={['#dfe8ff', '#1b2236', 0.9]} />
       <directionalLight position={[2.5, 3, 4]} intensity={1.6} />
       <directionalLight position={[-3, 1, -4]} intensity={1.1} color="#9fdcff" />
       <directionalLight position={[0, -3, 2]} intensity={0.35} />
-      <Model content={content} apiRef={apiRef} />
+      <Model content={content} apiRef={apiRef} ar={ar} />
     </Canvas>
   );
 }

@@ -61,3 +61,18 @@
 .partDone { color: var(--success); font-weight: 700; }
 .partTodo { color: var(--text-muted); }
 .quizCta { min-height: 56px; font-size: var(--fs-caption); padding: 0 var(--space-2); }
+
+/* AR view (item 3): the live camera behind the 3D canvas */
+.stageAr { background: #000; }
+.arBackdrop { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.arVideo { width: 100%; height: 100%; object-fit: cover; }
+.arError {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  color: var(--text-muted); font-size: var(--fs-caption); padding: var(--space-3); text-align: center;
+}
+.arHint {
+  position: absolute; left: 50%; bottom: var(--space-2); transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 999px;
+  background: rgb(11 18 32 / 0.78); border: var(--bw) solid var(--accent);
+  color: var(--text); font-size: var(--fs-caption); white-space: nowrap; max-width: 92%;
+}

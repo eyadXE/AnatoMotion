@@ -1,6 +1,7 @@
 import { WS_BACKOFF, WS_URL } from '../../app.config';
 import {
   parseServerMsg,
+  type Anchor,
   type AwarenessMsg,
   type CalibrationMsg,
   type ClientMsg,
@@ -32,6 +33,7 @@ export class WsVisionAdapter implements InputAdapter {
   private inputListeners = new Set<Listener<InputEvent>>();
   private serviceListeners = new Set<Listener<ServiceState>>();
   private calibrationListeners = new Set<Listener<CalibrationMsg>>();
+  private anchorListeners = new Set<Listener<Anchor | null>>();
   private state: ServiceState = {
     connection: 'connecting',
     status: null,
@@ -86,6 +88,18 @@ export class WsVisionAdapter implements InputAdapter {
   onCalibration(cb: Listener<CalibrationMsg>): () => void {
     this.calibrationListeners.add(cb);
     return () => this.calibrationListeners.delete(cb);
+  }
+
+  /**
+   * AR anchor poses (item 3), on their own channel.
+   *
+   * A pose arrives with every frame, so putting it in the React service state
+   * would re-render the whole shell 30 times a second. The AR view keeps it in
+   * a ref and reads it inside the render loop instead.
+   */
+  onAnchor(cb: Listener<Anchor | null>): () => void {
+    this.anchorListeners.add(cb);
+    return () => this.anchorListeners.delete(cb);
   }
 
   send(msg: ClientMsg): boolean {
@@ -148,6 +162,9 @@ export class WsVisionAdapter implements InputAdapter {
 
   private handleFrame(msg: FrameMsg): void {
     if (!sameTracking(this.state, msg)) this.setState({ tracking: msg.tracking, ndh: msg.ndh });
+    if (this.anchorListeners.size > 0) {
+      for (const cb of this.anchorListeners) cb(msg.anchor ?? null);
+    }
     if (msg.pointer) {
       this.hadPointer = true;
       this.emit({ kind: 'pointer', ...msg.pointer });

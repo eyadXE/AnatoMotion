@@ -41,6 +41,19 @@ def frame_message(state: FrameState) -> dict[str, Any]:
             "fps": state.fps,
             "latencyMs": state.latency_ms,
         },
+        # Phase IV item 3: present only while the AR view is on.
+        "anchor": (
+            {
+                "source": state.anchor.source,
+                "id": state.anchor.id,
+                "position": [round(v, 5) for v in state.anchor.position],
+                "quaternion": [round(v, 5) for v in state.anchor.quaternion],
+                "sizeM": round(state.anchor.size_m, 4),
+                "conf": round(state.anchor.conf, 3),
+            }
+            if state.anchor
+            else None
+        ),
         "zoomDelta": state.zoom_delta,
         "rotateDelta": {"dx": state.rotate_delta[0], "dy": state.rotate_delta[1]},
         "scrollDelta": state.scroll_delta,

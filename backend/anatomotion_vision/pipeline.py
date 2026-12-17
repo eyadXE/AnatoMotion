@@ -20,9 +20,10 @@ from .capture.camera import Camera
 from .interpretation.actions.strokes import ActionEvent, StrokeWatcher
 from .interpretation.actions.templates import hand_templates, pen_templates
 from .interpretation.calibration import CornerCalibration
-from .interpretation.frame_source import FrameState, ServiceStatus
+from .interpretation.frame_source import ARAnchor, FrameState, ServiceStatus
 from .interpretation.gestures.base import Continuous, GestureEvent
 from .interpretation.interpreter import Interpreter, Step
+from .perception.anchor import MarkerAnchor, PalmAnchor
 from .perception.hands import HandTracker
 from .perception.pen.base import PenDetector
 from .perception.pen.color_tip import ColorTipConfig, ColorTipDetector
@@ -71,6 +72,18 @@ class LivePipeline:
         self.context = ContextService(config.get("context", {}))
         # Action recognition (Phase IV item 5): $1 over two trajectories - the
         # tracked object (the pen tip) and the skeleton (the gesture wrist).
+        # AR anchors (Phase IV item 3): a marker when one is in view, the palm
+        # otherwise. Both are idle until the viewer turns the AR view on.
+        arcfg = config.get("ar", {})
+        self.ar_enabled = False
+        self.marker_anchor = MarkerAnchor(arcfg)
+        self.palm_anchor = PalmAnchor(arcfg)
+        self.ar_stream_size = tuple(arcfg.get("stream_size", (960, 540)))
+        self.ar_stream_quality: int = arcfg.get("stream_quality", 72)
+        self.ar_stream_period = 1.0 / arcfg.get("stream_fps", 24)
+        self._ar_frame: bytes | None = None
+        self._anchor: ARAnchor | None = None
+
         acfg = config.get("actions", {})
         self.pen_strokes = StrokeWatcher("pen", pen_templates(), acfg.get("pen", {}))
         self.hand_strokes = StrokeWatcher("hand", hand_templates(), acfg.get("hand", {}))
@@ -81,6 +94,7 @@ class LivePipeline:
         self._pending = Continuous()
         self._events: list[GestureEvent] = []
         self._preview: bytes | None = None
+        self._next_ar_frame = 0.0
         self._lighting = "ok"
         self._fps = 0.0
         self._last_error_log = 0.0
@@ -144,6 +158,7 @@ class LivePipeline:
             zoom_delta=round(p.zoom, 4),
             rotate_delta=(round(p.rotate_dx, 4), round(p.rotate_dy, 4)),
             scroll_delta=round(p.scroll, 4),
+            anchor=self._anchor,
         )
 
     def drain_events(self) -> list[GestureEvent]:
@@ -173,6 +188,8 @@ class LivePipeline:
                 self.interpreter.set_smoothing(settings["smoothing"])
             if settings.get("penDetector") in ("auto", "color", "yolo"):
                 self._choose_pen_detector(settings["penDetector"])
+            if isinstance(settings.get("ar"), bool):
+                self.set_ar(settings["ar"])
 
     def _choose_pen_detector(self, kind: str) -> None:
         """Pick the pen detector for `kind` = auto | yolo | color (Phase IV item 4).
@@ -269,6 +286,8 @@ class LivePipeline:
             last_t = now
             if dt > 0:
                 self._fps = 1 / dt if self._fps == 0 else 0.9 * self._fps + 0.1 / dt
+            if self.ar_enabled:
+                self._update_ar(frame.image, hands, now_hint=time.monotonic())
             luminance = self._update_lighting(frame.image)
             self.context.observe(
                 luminance=luminance,
@@ -299,6 +318,49 @@ class LivePipeline:
             self._events.extend(step.events)
         if self._listener:
             self._listener()
+
+    def _update_ar(self, bgr: Any, hands: list[Any], now_hint: float) -> None:
+        """Find something to anchor the organ to, and encode the clean stream.
+
+        A marker gives a true 6-degree-of-freedom pose, so it wins whenever one
+        is in view. The palm is the fallback: rougher, but it needs no printout.
+        """
+        h, w = bgr.shape[:2]
+        pose = self.marker_anchor.detect(bgr)
+        if pose is None and hands:
+            # Prefer an open hand that is not holding the pen; any hand will do.
+            pose = self.palm_anchor.from_landmarks(hands[-1].landmarks, w, h)
+        self._anchor = (
+            ARAnchor(
+                source=pose.source,
+                position=pose.position,
+                quaternion=pose.quaternion,
+                size_m=pose.size_m,
+                conf=pose.conf,
+                id=pose.id,
+            )
+            if pose
+            else None
+        )
+
+        if now_hint >= self._next_ar_frame:
+            self._next_ar_frame = now_hint + self.ar_stream_period
+            small = cv2.resize(bgr, self.ar_stream_size, interpolation=cv2.INTER_AREA)
+            ok, buf = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, self.ar_stream_quality])
+            self._ar_frame = buf.tobytes() if ok else None
+
+    def ar_jpeg(self) -> bytes | None:
+        """Latest clean camera frame for the AR background, or None when AR is off."""
+        return self._ar_frame if self.ar_enabled else None
+
+    def set_ar(self, enabled: bool) -> None:
+        if enabled == self.ar_enabled:
+            return
+        self.ar_enabled = enabled
+        self._anchor = None
+        self._ar_frame = None
+        self._next_ar_frame = 0.0
+        log.info("AR view %s", "on" if enabled else "off")
 
     def _watch_strokes(self, step: Step, now: float) -> None:
         """Feed both trajectories to the $1 watchers (item 5).

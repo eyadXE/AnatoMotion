@@ -47,7 +47,7 @@ class Awareness:
         return asdict(self)
 
 
-class _Debounced:
+class Debounced:
     """Holds a value until a different one has persisted long enough.
 
     `hold_s` may differ per target value: going *to* "away" should take 20 s,
@@ -101,8 +101,8 @@ class ContextService:
         track = cfg.get("tracking", {})
         presence = cfg.get("presence", {})
 
-        self._lighting = _Debounced("ok", {}, light.get("hold_s", 2.0))
-        self._tracking = _Debounced(
+        self._lighting = Debounced("ok", {}, light.get("hold_s", 2.0))
+        self._tracking = Debounced(
             "lost",
             {
                 "steady": track.get("steady_hold_s", 1.5),
@@ -111,7 +111,7 @@ class ContextService:
             },
             1.0,
         )
-        self._presence = _Debounced(
+        self._presence = Debounced(
             "away",
             {"away": presence.get("away_after_s", 20.0), "present": presence.get("back_after_s", 0.2)},
             1.0,
@@ -128,9 +128,9 @@ class ContextService:
     def reset(self) -> None:
         """A new study session: the clock on "how long have you been at this" restarts."""
         self._started = None
-        self._lighting = _Debounced("ok", self._lighting.holds, self._lighting.default_hold)
-        self._tracking = _Debounced("lost", self._tracking.holds, self._tracking.default_hold)
-        self._presence = _Debounced("away", self._presence.holds, self._presence.default_hold)
+        self._lighting = Debounced("ok", self._lighting.holds, self._lighting.default_hold)
+        self._tracking = Debounced("lost", self._tracking.holds, self._tracking.default_hold)
+        self._presence = Debounced("away", self._presence.holds, self._presence.default_hold)
         self._snapshot = Awareness()
         self._hour = -1
 

@@ -66,6 +66,7 @@ class VisionServer:
         app.router.add_get("/ws", self.handle_ws)
         app.router.add_get("/health", self.handle_health)
         app.router.add_get("/preview", self.handle_preview)
+        app.router.add_get("/camera", self.handle_camera)
         app.on_startup.append(self._on_startup)
         app.on_shutdown.append(self._on_shutdown)
         app.on_cleanup.append(self._on_cleanup)
@@ -138,6 +139,42 @@ class VisionServer:
                         f"Content-Length: {len(jpg)}\r\n\r\n".encode() + jpg + b"\r\n"
                     )
                 await asyncio.sleep(period)
+        except (ConnectionResetError, asyncio.CancelledError):
+            pass
+        return resp
+
+    async def handle_camera(self, request: web.Request) -> web.StreamResponse:
+        """Clean camera MJPEG for the AR background (Phase IV item 3).
+
+        Separate from `/preview`, which is small and carries debug overlays. This
+        one is larger, has nothing drawn on it, and only runs while the AR view
+        is on - so the extra JPEG encoding costs nothing the rest of the time.
+        """
+        if not _origin_allowed(request.headers.get("Origin")):
+            raise web.HTTPForbidden(text="origin not allowed")
+        read = getattr(self.source, "ar_jpeg", None)
+        if not callable(read):
+            return web.json_response({"ok": False, "error": "no camera"}, status=503, headers=self._cors(request))
+
+        resp = web.StreamResponse(
+            headers={
+                "Content-Type": f"multipart/x-mixed-replace; boundary={BOUNDARY}",
+                "Cache-Control": "no-store",
+                **self._cors(request),
+            }
+        )
+        await resp.prepare(request)
+        last: bytes | None = None
+        try:
+            while True:
+                jpg = read()
+                if jpg and jpg is not last:
+                    last = jpg
+                    await resp.write(
+                        f"--{BOUNDARY}\r\nContent-Type: image/jpeg\r\n"
+                        f"Content-Length: {len(jpg)}\r\n\r\n".encode() + jpg + b"\r\n"
+                    )
+                await asyncio.sleep(0.02)
         except (ConnectionResetError, asyncio.CancelledError):
             pass
         return resp

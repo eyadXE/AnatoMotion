@@ -35,6 +35,9 @@ export interface Organ {
   thumb: string;
   defaultCamera: { distance: number; yaw: number; pitch: number };
   overview: string;
+  /** Longest real-world dimension, in metres. Used by the AR view (item 3) to
+   *  draw the organ at life size: a real heart is about 12 cm. */
+  realSizeM?: number;
 }
 
 export interface InfoContent {

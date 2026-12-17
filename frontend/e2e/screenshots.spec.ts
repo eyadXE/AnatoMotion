@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, LOCAL, apiLogin, tap, uiLogin } from './helpers';
+import { API, LOCAL, apiLogin, resetAssignments, tap, uiLogin } from './helpers';
 
 /**
  * Captures the figures for the Phase IV report into `docs/screenshots/`.
@@ -51,6 +51,7 @@ test('capture the desk stage and the student home screen', async ({ page, reques
 
 test('capture the context adaptations: assigned work, quiz and lecture', async ({ page, request }) => {
   // --- student: assigned work in the viewer, then the quiz
+  await resetAssignments(request);
   const teacher = await apiLogin(request, 'hani', 'teach123');
   const auth = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
   const roster = await (await request.get(`${API}/users`, { headers: auth })).json();

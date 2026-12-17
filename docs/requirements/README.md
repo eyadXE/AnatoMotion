@@ -8,7 +8,7 @@ algorithm behind it), **how to test it** and **how to demo it**.
 |---|---|---|---|---|
 | 1 | CRUD content based on the context | 2 | [01-crud-accounts.md](01-crud-accounts.md) | ✅ built |
 | 2 | Applying context-awareness service from scenario | 1 | [02-context-awareness.md](02-context-awareness.md) | ✅ built |
-| 3 | Display AR object | 2 | `03-ar-object.md` | drafted |
+| 3 | Display AR object | 2 | [03-ar-object.md](03-ar-object.md) | ✅ built |
 | 4 | Object detection & tracking using YOLO | 1 | [04-yolo-pen.md](04-yolo-pen.md) | ⚙ code built, model to train |
 | 5 | Action recognition using $1 (objects + skeleton) | 1 | [05-dollar-actions.md](05-dollar-actions.md) | ✅ built |
 | 6 | Capture user ID using face identification | 1 | `06-face-id.md` | drafted |

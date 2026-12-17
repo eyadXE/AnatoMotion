@@ -113,6 +113,18 @@ smoothing:              # One-Euro parameters per level, in normalized screen un
 calibration:
   path: config/calibration.json   # written by the S1 corner step; delete it to go back to the default box
 
+ar:                               # Phase IV item 3: the organ anchored in the real world
+  dictionary: 4x4_50              # ArUco dictionary; docs/ar-marker.png uses this one
+  marker_id: 7                    # null = accept any marker from the dictionary
+  marker_mm: 80                   # the printed marker's edge length - this is what makes
+                                  # the organ appear at LIFE SIZE, so measure it if you resize
+  fov_deg: 60                     # camera horizontal field of view; the browser must match
+  palm_width_mm: 85               # assumed real palm width, for the no-marker fallback
+  lift: 0.6                       # how far the organ floats above the palm, in palm widths
+  stream_size: [960, 540]         # the clean /camera MJPEG used as the AR background
+  stream_fps: 24
+  stream_quality: 72
+
 actions:                          # Phase IV item 5: $1 stroke recognition
   # A stroke ends when the trajectory has travelled far enough, lasted long
   # enough, and then stopped moving for `settle_s`. Strokes are only looked for

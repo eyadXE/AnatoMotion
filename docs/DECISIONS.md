@@ -291,3 +291,39 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
     swap between them with nothing else changing.
 89. **A missing model is not an error.** `auto` falls back to colour with one log line; `yolo`
     warns. The failure message names `tools/train_pen.py`, so a fresh clone explains itself.
+
+## Phase IV — item 3: AR object (2026-12-17)
+
+90. **The browser composites, the backend streams.** Rendering the organ into the frame in Python
+    would mean a second 3D renderer and the GLB models loaded twice; `getUserMedia` in the browser
+    cannot share the V4L2 device with OpenCV and would cost us hand and pen tracking. So the
+    service adds a clean MJPEG endpoint (`/camera`, no debug overlays, unlike `/preview`) and an
+    `anchor` field on the frame message, and the existing three.js canvas draws over it.
+91. **Both are idle until the AR view is on.** The ArUco sweep and the second JPEG encode are real
+    work; `settings.ar` turns them on when the view opens and off when it closes, including on the
+    way out of the viewer.
+92. **Marker first, palm as fallback.** A marker of known size gives a true 6-DoF pose *in metres*,
+    which is what makes life size possible; the palm needs no printout but its depth rests on an
+    assumed hand size, so its confidence is fixed lower.
+93. **`SOLVEPNP_IPPE_SQUARE`,** the solver made for four coplanar points on a square: faster and
+    better conditioned than the general iterative one.
+94. **Detector parameters are tuned for a phone screen**, which is how the team will show the
+    marker: a wider adaptive-threshold sweep and sub-pixel corner refinement, because screens are
+    glossy and backlit.
+95. **The OpenCV → three.js flip is one matrix premultiply**, not hand-flipped quaternion
+    components: `p_three = diag(1,-1,-1) · p_cv`. Five unit tests pin it, including that the
+    determinant stays positive — a negative one would mirror the organ, putting the left ventricle
+    on the right.
+96. **The marker frame's 180° flip about X is expected, not a bug.** Its +Y is up while the
+    camera's is down. There is a test asserting it so nobody later "fixes" it.
+97. **Life size comes from `realSizeM` in `organs.json`** (heart 0.12 m, lungs 0.26 m, …). Models
+    are normalised to span 2 units, so the scale is `realSizeM / 2`.
+98. **Camera intrinsics are assumed from the field of view, not calibrated.** For an object
+    floating on a marker the error is far below what anyone can see, and asking a student to
+    calibrate their webcam before a lecture is not a design. `ar.fov_deg` and the frontend's
+    `CAMERA_FOV_DEG` must match.
+99. **The MJPEG stream lags the WebSocket poses**, so the organ can float slightly ahead of the
+    card. Mitigated by keeping the stream small; stated in the docs rather than hidden.
+100. **Playwright tests that assert "this is the first thing on the home screen" now reset the
+     assignments first.** The home screen shows the soonest-due unfinished work, so a leftover
+     assignment from an earlier run outranked the one the test had just created.

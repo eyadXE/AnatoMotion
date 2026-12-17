@@ -50,3 +50,20 @@ export async function uiLogin(page: Page, username: string, password: string) {
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
+
+/**
+ * Remove every assignment the teacher owns.
+ *
+ * Tests that assert "this is the first thing on the student's home screen" have
+ * to start from a known state: the home screen shows the *soonest due* piece of
+ * unfinished work, so a leftover assignment from an earlier run - or the demo
+ * seed - would outrank the one the test just made.
+ */
+export async function resetAssignments(request: APIRequestContext): Promise<void> {
+  const teacher = await apiLogin(request, 'hani', 'teach123');
+  const headers = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
+  const { assignments } = await (await request.get(`${API}/assignments`, { headers })).json();
+  for (const a of assignments as { id: string }[]) {
+    await request.delete(`${API}/assignments/${a.id}`, { headers });
+  }
+}

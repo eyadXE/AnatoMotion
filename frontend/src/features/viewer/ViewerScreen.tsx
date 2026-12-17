@@ -7,11 +7,12 @@ import { listMyAssignments, type StudentAssignment } from '../../core/teaching';
 import { GestureButton } from '../../ui/GestureButton';
 import { currentRoute, useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
-import { interaction, onInput } from '../../input';
+import { interaction, onInput, vision } from '../../input';
 import { B, useBindings } from '../../input/bindings';
 import { useGestureTarget } from '../../input/useGestureTarget';
 import { InfoPanel } from '../info/InfoPanel';
 import { Screen } from '../../ui/Screen';
+import { ArBackground } from './ArBackground';
 import { OrganScene, type SceneApi } from './OrganScene';
 import s from './Viewer.module.css';
 import { useViewer } from './viewerStore';
@@ -40,6 +41,22 @@ export function ViewerScreen() {
   const showToast = useApp((st) => st.showToast);
   const panelOpen = useViewer((v) => v.panelOpen);
   const airCommands = useViewer((v) => v.airCommands);
+  const arView = useViewer((v) => v.arView);
+
+  /**
+   * Item 3: the AR view costs the service real work - an ArUco sweep per frame
+   * and a second JPEG stream - so it is only switched on while the view is
+   * actually open, and off again on the way out.
+   */
+  useEffect(() => {
+    const send = () => vision.send({ v: 1, type: 'settings', ar: arView });
+    send();
+    const off = vision.onOpen(send);
+    return () => {
+      off();
+      vision.send({ v: 1, type: 'settings', ar: false });
+    };
+  }, [arView]);
   const effects = useEffects();
   const lectureMode = useContext((c) => c.lectureMode);
 
@@ -214,15 +231,21 @@ export function ViewerScreen() {
   return (
     <Screen crumbs={crumbs}>
       <div className={s.layout}>
-        <div ref={stage} className={s.stage}>
+        <div ref={stage} className={`${s.stage} ${arView ? s.stageAr : ''}`}>
+          <ArBackground active={arView} />
           {content && (
             <div className={s.canvas}>
-              <OrganScene content={content} apiRef={api} />
+              <OrganScene content={content} apiRef={api} ar={arView} />
             </div>
           )}
           {!content && <div className={s.loading}>{error ? `Couldn't load this organ: ${error}` : 'Loading model…'}</div>}
-          {effects.labelScale === 1 && (
+          {effects.labelScale === 1 && !arView && (
             <div className={s.hint}>🖊️ Point at a structure to name it · hold still to learn about it</div>
+          )}
+          {arView && (
+            <div className={s.arHint}>
+              ◳ AR view · hold the marker up to the camera, or show an open palm. The organ is drawn at life size.
+            </div>
           )}
           <div
             ref={label}

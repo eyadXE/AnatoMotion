@@ -34,6 +34,18 @@ class HandState:
 
 
 @dataclass(frozen=True)
+class ARAnchor:
+    """Where the AR object sits, in camera space (Phase IV item 3)."""
+
+    source: Literal["marker", "palm"]
+    position: tuple[float, float, float]
+    quaternion: tuple[float, float, float, float]
+    size_m: float
+    conf: float
+    id: int | None = None
+
+
+@dataclass(frozen=True)
 class FrameState:
     pointer: Pointer | None = None
     ndh: HandState = field(default_factory=HandState)
@@ -44,6 +56,8 @@ class FrameState:
     zoom_delta: float = 0.0
     rotate_delta: tuple[float, float] = (0.0, 0.0)
     scroll_delta: float = 0.0
+    #: Only while AR view is on; None means "nothing to anchor to right now".
+    anchor: ARAnchor | None = None
 
 
 @dataclass(frozen=True)
@@ -75,6 +89,10 @@ class FrameSource(Protocol):
 
     def drain_actions(self) -> list[Any]:
         """Strokes recognised since the last call (Phase IV item 5)."""
+        ...
+
+    def ar_jpeg(self) -> bytes | None:
+        """Clean camera frame for the AR background, or None when AR is off."""
         ...
 
     def set_strokes(self, names: list[str] | None) -> None:
@@ -120,6 +138,9 @@ class IdleFrameSource:
 
     def drain_actions(self) -> list[Any]:
         return []
+
+    def ar_jpeg(self) -> bytes | None:
+        return None
 
     def set_strokes(self, names: list[str] | None) -> None:
         pass

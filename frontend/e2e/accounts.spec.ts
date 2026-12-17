@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, LOCAL, apiLogin, tap, uiLogin } from './helpers';
+import { API, LOCAL, apiLogin, resetAssignments, tap, uiLogin } from './helpers';
 
 /**
  * Item 1 end to end: the scenario loop.
@@ -91,7 +91,8 @@ test('teacher: add a student, assign work with a quiz, then read the class view'
 });
 
 test('student: assigned work is the first thing on the home screen', async ({ page, request }) => {
-  // Arrange: the teacher assigns something to Salma.
+  // Arrange: a clean slate, then the teacher assigns something to Salma.
+  await resetAssignments(request);
   const teacher = await apiLogin(request, 'hani', 'teach123');
   const auth = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
   const roster = await (await request.get(`${API}/users`, { headers: auth })).json();

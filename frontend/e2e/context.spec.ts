@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, LOCAL, apiLogin, tap, uiLogin } from './helpers';
+import { API, LOCAL, apiLogin, resetAssignments, tap, uiLogin } from './helpers';
 
 /**
  * Item 2 end to end: the app behaves differently depending on the situation.
@@ -57,6 +57,7 @@ async function assignTo(request: Parameters<typeof apiLogin>[0], username: strin
 }
 
 test('student: assigned work, then a quiz that hides the answers', async ({ page, request }) => {
+  await resetAssignments(request);
   const { assignment, student, auth } = await assignTo(request, 'laila', `Valve quiz ${STAMP}`);
 
   await uiLogin(page, 'laila', 'study123');
