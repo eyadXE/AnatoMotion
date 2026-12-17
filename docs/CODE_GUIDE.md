@@ -81,8 +81,8 @@ Trace what happens when you point at a button and hold still:
 
 ### Then the app around it (25 min)
 
-11. **`frontend/src/App.tsx`** — the stage switch (desk ⇄ study), which is where
-    accounts meet the camera.
+11. **`frontend/src/App.tsx`** — what happens when somebody signs in or out,
+    and where the camera, the context signals and the heatmap are wired up.
 12. **`frontend/src/core/store.ts`** — the route stack and app state.
 13. **`frontend/src/core/registry.ts`** — the feature registry. Adding a screen is
     a folder plus one line in `features/index.ts`.
@@ -109,7 +109,7 @@ Trace what happens when you point at a button and hold still:
 | Which organs exist | `frontend/public/content/organs.json` |
 | Add a screen | New folder in `features/`, one line in `features/index.ts` |
 | Add an info-panel tab | A `panels` entry on a feature module, slot `viewer.info.tabs` |
-| Accounts, roles, assignments | `backend/anatomotion_vision/accounts/` |
+| Accounts, roles, modules | `backend/anatomotion_vision/accounts/` |
 | What the API exposes | `backend/anatomotion_vision/transport/http_api.py` |
 
 ---
@@ -139,9 +139,9 @@ tuned without touching code, and so the report can state the exact numbers used.
 face thread at 10 fps (`pipeline.py → _run_face`). Built separately they would cost three face
 passes; built once they cost one.
 
-**6. Two stages, two input modes.** The keyboard belongs to sign-in, sign-up and
-the teacher console; the camera belongs to studying, and does not even open until
-a study session starts. See
+**6. There is no keyboard.** Signing in is a face scan, and the teacher's
+screens are pointed at like everything else. The camera is running before anyone
+is signed in, because the face *is* the sign-in. See
 [`requirements/01-crud-accounts.md`](requirements/01-crud-accounts.md).
 
 ---

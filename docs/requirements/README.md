@@ -6,7 +6,7 @@ algorithm behind it), **how to test it** and **how to demo it**.
 
 | # | Item | Marks | Document | Status |
 |---|---|---|---|---|
-| 1 | CRUD content based on the context | 2 | [01-crud-accounts.md](01-crud-accounts.md) | ✅ built |
+| 1 | CRUD content based on the context | 2 | [01-crud-accounts.md](01-crud-accounts.md) | ✅ built — face sign-in, modules |
 | 2 | Applying context-awareness service from scenario | 1 | [02-context-awareness.md](02-context-awareness.md) | ✅ built |
 | 3 | Display AR object | 2 | [03-ar-object.md](03-ar-object.md) | ✅ built |
 | 4 | Object detection & tracking using YOLO | 1 | [04-yolo-pen.md](04-yolo-pen.md) | ⚙ code built, model to train |

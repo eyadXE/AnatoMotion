@@ -1,413 +1,242 @@
 # Item 1 — CRUD content based on the context (2 marks)
 
-> **What the brief asks:** *"CRUD Content based on the Context."* In our reading
-> (confirmed with the course): users can be added and removed, there is a login
-> and a sign-up page, and there is a management page backed by storage — which
-> may be plain JSON files rather than a database.
+> **What the brief asks:** *"CRUD Content based on the Context."*
+>
+> As the course explained it: users can be added and removed, there is a way in
+> and a way to register, and there is a management screen backed by storage,
+> which may be plain JSON files rather than a database.
 
-**Status: built.** Backend 130 tests, frontend 52 unit tests, 7 Playwright
-end-to-end tests, all green.
+**Status: built.** Backend 346 tests, frontend 105 unit tests, 18 Playwright
+end-to-end tests.
 
 ---
 
-## 1. What it does
+## 1. The constraint that shaped everything
 
-The app has two roles, and **what you can create, read, update and delete
-depends on which one signed in** — that dependence *is* the "based on the
-context" part of the item.
+There is **no keyboard and no mouse anywhere in this app**. Not on the way in,
+not in the teacher's screens. That is the hard constraint from SPEC §1.3, taken
+literally.
 
-| | Student | Teacher |
+So the usual shape of this item — a sign-up form, a username, a password, an
+admin table — is not available. What replaced it:
+
+| Usually | Here |
+|---|---|
+| Type a username and password | **Look at the camera.** Your face is the account |
+| Choose a display name | The system issues one: **"Student 07"** |
+| An admin edits a table of users | A teacher **dwells on a student's card** to give them a module, and dwells again to take it away |
+| Compose an assignment from a form | A **module** is an organ with its material and its quiz already attached |
+
+---
+
+## 2. Getting in, with nothing to type
+
+Three pointing steps, each one an ordinary dwell-or-pinch target:
+
+```
+   Welcome                Role                      Face
+┌──────────────┐     ┌──────────────┐     ┌────────────────────┐
+│  Sign in     │ ──► │  Student     │ ──► │  live preview      │
+│  Sign up     │     │  Teacher     │     │  3 … 2 … 1 … scan  │
+└──────────────┘     └──────────────┘     └────────────────────┘
+```
+
+**Sign up** creates the account from the face alone and issues the name:
+
+```python
+def create_by_face(self, role: str, template: list[float], avatar: str | None = None) -> User:
+    """Create an account from a face reading alone.
+
+    There is no password: the face *is* the credential. That is a real
+    weakening compared with a hashed secret, and it is the price of a
+    keyboard-free system - stated here so nobody has to infer it.
+    """
+```
+
+**The name counts up within a role** and never reuses a label, because the class
+list is the only place it is used:
+
+```python
+def _next_display_name(self, users: list[User], role: str) -> tuple[str, str]:
+    """A generated name and username for a role, e.g. ("Student 07", "student07")."""
+```
+
+**The role is picked before the scan**, and it is not decoration: on sign-in it
+narrows the search to that group, so there are fewer faces to be confused
+between.
+
+```python
+enrolled = await asyncio.to_thread(self.users.face_templates, role)
+match = identifier.match(result["embedding"], enrolled)
+```
+
+**One face, one account.** Without the check, one person would quietly
+accumulate profiles and lose their own progress:
+
+```python
+if identifier.match(result["embedding"], enrolled) is not None:
+    raise AccountError("conflict", "You already have an account. Choose Sign in instead.")
+```
+
+**If it does not recognise you, you try again.** There is no password to fall
+back to — the team's decision — so the screen says what usually fixes it: more
+light, no hat or sunglasses, about an arm's length away.
+
+### The camera is open before anyone is signed in
+
+That inverts the usual order, and it has to: the face *is* the sign-in, so the
+welcome screen needs a preview before there is an account to authenticate with.
+`/api/session/start` is therefore unauthenticated — but still local-origins
+only, and a test asserts a foreign page gets **403**.
+
+---
+
+## 3. The CRUD, done by pointing
+
+A **module** is one organ with everything that belongs to it: the 3D model, the
+written material, and the question bank that ends it. *Brain lecture* means the
+brain model, the brain parts and the brain questions.
+
+| Letter | Where | Gesture |
 |---|---|---|
-| Study organs, viewer, info, tutorial | ✅ | ✅ |
-| Own name, password, settings, calibration | CRUD own | CRUD own |
-| **Other people's accounts** | — | **Create / read / update / delete students** |
-| **Assignments and quizzes** | reads theirs | **creates / updates / deletes** |
-| **Class progress** | own only | **whole class** |
+| **C**reate | Welcome → Sign up | look at the camera |
+| **R**ead | Teaching → Modules (who is in each); a student's *My modules* | point |
+| **U**pdate | Teaching → Modules → dwell on a student | dwell |
+| **D**elete | dwell again on the same student | dwell |
 
-A teacher can never touch another teacher's account. That rule is what lets us
-drop the idea of an "admin" role altogether, and with it the awkward question of
-who may delete the last admin.
+Three screens, all operated the same way as the rest of the app:
 
-### The four letters, and where you see each one
+* **Teaching** — modules, class progress, start a lecture, sign out.
+* **Modules** — pick a module, then the class as a grid of cards. Dwell adds,
+  dwell removes, and the card says which it is: *"Has it — not taken the quiz
+  yet"* or *"Not in this module"*. An air interface's worst failure is leaving
+  you unsure whether anything happened.
+* **Class progress** — one row per student, one chip per module: the score, the
+  questions they looked stuck on (item 7), and where their attention went
+  (item 8).
 
-| Letter | Where | File |
-|---|---|---|
-| **C**reate | Sign-up page; teacher console → *Add student*; *Assign to class* | [`SignUpScreen.tsx`](../../frontend/src/features/signup/SignUpScreen.tsx), [`StudentsTab.tsx`](../../frontend/src/features/console/StudentsTab.tsx), [`AssignmentsTab.tsx`](../../frontend/src/features/console/AssignmentsTab.tsx) |
-| **R**ead | Sign in; the roster; *Class progress*; a student's home screen | [`SignInScreen.tsx`](../../frontend/src/features/signin/SignInScreen.tsx), [`ClassTab.tsx`](../../frontend/src/features/console/ClassTab.tsx), [`HomeScreen.tsx`](../../frontend/src/features/home/HomeScreen.tsx) |
-| **U**pdate | *Edit* a student (rename, reset password, unlock); your own settings | [`StudentsTab.tsx`](../../frontend/src/features/console/StudentsTab.tsx), [`profileSync.ts`](../../frontend/src/core/profileSync.ts) |
-| **D**elete | *Remove* a student (two-step confirm); remove an assignment | [`StudentsTab.tsx`](../../frontend/src/features/console/StudentsTab.tsx) |
+Two details that matter more than they look:
+
+```python
+def add(self, actor: User, module: str, student_id: str) -> dict[str, Any]:
+    """Put a student in a module. Idempotent, so a double dwell is harmless."""
+```
+
+A dwell fires twice easily. And removal takes the result with it:
+
+```python
+def remove(self, actor: User, module: str, student_id: str) -> None:
+    """Take a student out of a module.
+
+    Their result goes with them. Keeping a score for a module somebody is
+    no longer in would be a number nobody can explain.
+    """
+```
+
+**"Based on the context"** is the role: a teacher sees Teaching, a student sees
+their modules, and the server enforces it rather than the UI hiding a button —
+a student calling `PUT /api/modules/heart/students/…` directly gets **403**,
+and there is an end-to-end test that does exactly that.
 
 ---
 
-## 2. The design decision that made this possible
+## 4. Where the data lives
 
-The project has a hard constraint: **no keyboard, mouse or touch as the primary
-input** (SPEC §1.3). A login page normally means typing. The rule that resolves
-it:
-
-> **The keyboard belongs to the desk stage — sign in, sign up, and the teacher
-> console. The camera belongs to the study stage — everything a student does
-> with the anatomy. The vision service does not run until the study stage
-> starts.**
-
-This is better than a loophole. The camera physically turns on only *after* you
-identify yourself, which is a privacy property we can demonstrate, and the
-gesture vocabulary of SPEC §4 — the part Phase I was graded on — stays
-completely untouched.
-
-```
-╔══ DESK STAGE ═══════════════ keyboard + mouse ON · camera OFF ══╗
-║   Sign in ⇄ Sign up                                             ║
-║      ├─ teacher ─► Teacher console ──────┐                      ║
-║      │              Students │ Assignments │ Class progress     ║
-║      └─ student ──────────────────────────┤ "Start lecture"     ║
-╚═══════════════════════════════════════════╪═════════════════════╝
-                                            ▼  camera opens here
-╔══ STUDY STAGE ═══════════ pen + gestures ONLY · keyboard OFF ═══╗
-║   S0 Boot → S1 Calibration* → S6 Tutorial* → S2 Home → ...      ║
-║   Sign out → camera released → back to the desk stage           ║
-╚═════════════════════════════════════════════════════════════════╝
-                           (*first run for this user)
-```
-
-The switch itself is one effect in [`App.tsx`](../../frontend/src/App.tsx):
-
-```tsx
-useEffect(() => {
-  document.documentElement.dataset.stage = desk ? 'desk' : 'study';
-  if (desk) {
-    stopInput();              // disconnect pen/gesture adapters
-    void stopStudySession();  // POST /api/session/stop  → camera released
-  } else {
-    void startStudySession(); // POST /api/session/start → camera opens
-    startInput();
-  }
-}, [desk]);
-```
-
-`stopInput()` matters more than it looks: the dev mouse simulator listens for
-key presses globally, so leaving it connected would turn typing a username into
-gestures.
-
-And because "the keyboard does nothing here" should be *visible*, not merely
-true, the study stage swallows key presses and says so:
-
-```tsx
-const onKey = (ev: KeyboardEvent) => {
-  if (ev.ctrlKey || ev.metaKey || ev.altKey || ALLOWED_KEYS.has(ev.key)) return;
-  ev.preventDefault();
-  if (!warned.current) {
-    warned.current = true;
-    showToast('The keyboard is off here — point with the pen and gesture with your other hand.');
-  }
-};
-```
-
----
-
-## 3. Where the data lives
-
-No database. Three kinds of JSON file under `backend/data/` (git-ignored, since
-it is personal data):
+No database. Plain JSON under `backend/data/` (git-ignored — it is personal
+data):
 
 ```
 backend/data/
-├── users.json              all accounts
-├── assignments.json        study lists + quizzes + submissions
-└── profiles/
-    ├── u_cf0349.json       one per user: settings, calibration, progress
-    └── u_a3fead.json
+├── users.json        accounts: face template, role, issued name
+├── modules.json      who is in which module, and their result
+├── questions.json    questions a teacher wrote (optional extra)
+└── profiles/<id>.json  settings, calibration, progress, attention
 ```
 
 ```jsonc
-// users.json — note there is no password anywhere, only a hash and its salt
-[{ "id": "u_cf0349", "username": "hani", "name": "Hani Mansour", "role": "teacher",
-   "avatarColor": "cardio",
-   "passwordHash": "9f3c…", "passwordSalt": "a71b…",
-   "createdAt": 1797462844.12, "lastSeenAt": 1797462847.95, "createdBy": null,
-   "failedAttempts": 0, "lockedUntil": null,
-   "faceEnrolledAt": null, "avatarPhoto": null }]
+// users.json - no password anywhere, because there is nothing to type one with
+[{ "id": "u_cf0349", "username": "teacher01", "name": "Teacher 01", "role": "teacher",
+   "passwordHash": null, "passwordSalt": null,
+   "faceTemplate": [0.031, -0.118, …],   // 128 numbers; never sent to a browser
+   "faceEnrolledAt": 1766…, "avatarPhoto": "/api/users/u_cf0349/avatar" }]
 ```
 
 ```jsonc
-// profiles/u_cf0349.json — this is what makes the app *theirs*
-{ "settings": { "dwell": "slow", "textSize": "large", … },
-  "calibration": { "box": [0.21, 0.18, 0.79, 0.83], "gaze": null },
-  "progress": { "lastOrgan": "heart", "tutorialDone": true,
-                "partsViewed": ["heart/mitral_valve"], "sessions": 3 },
-  "notebook": {} }
+// modules.json - the teacher's two operations, and what came back
+{ "heart": { "u_7c3d": { "enrolledAt": 1766…, "by": "u_cf0349",
+                         "result": { "score": 4, "total": 5, "confused": ["q3"],
+                                     "durationS": 212, "attention": {…} } } } }
 ```
 
-Calibration being per user is not bookkeeping: the interaction box depends on
-how far that person's arm reaches, so sharing one box between two students who
-use the same laptop was always wrong.
+Writes are **atomic** (temp file, `fsync`, `os.replace`) under a per-file lock,
+so a crash mid-write leaves the previous file intact rather than a truncated
+one. Module ids are opaque strings — the organ ids the content layer already
+uses — so the server keeps no second list of organs to fall out of step.
 
 ---
 
-## 4. The algorithms
-
-### 4.1 Password storage — scrypt with a per-user salt
-
-Passwords are never stored. We store `scrypt(password, salt)` and compare
-hashes. [`accounts/store.py`](../../backend/anatomotion_vision/accounts/store.py):
-
-```python
-# 128 * N * r bytes of memory = 16 MiB at these settings: slow enough to make
-# guessing painful, fast enough that a login feels instant.
-_SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32, "maxmem": 64 * 1024 * 1024}
-
-def hash_password(password: str, salt: str | None = None) -> tuple[str, str]:
-    salt_hex = salt or secrets.token_hex(16)
-    digest = hashlib.scrypt(password.encode("utf-8"), salt=bytes.fromhex(salt_hex), **_SCRYPT)
-    return digest.hex(), salt_hex
-
-def verify_password(password: str, hash_hex: str, salt_hex: str) -> bool:
-    candidate, _ = hash_password(password, salt_hex)
-    return hmac.compare_digest(candidate, hash_hex)
-```
-
-Three deliberate choices:
-
-1. **scrypt, not a plain hash.** It is *memory-hard*: each guess needs 16 MiB of
-   RAM, so an attacker cannot test millions of passwords per second on a GPU.
-2. **A fresh random salt per user.** Two people with the same password get
-   different hashes, so one cracked hash tells you nothing about the other, and
-   precomputed "rainbow" tables are useless.
-3. **`hmac.compare_digest`, not `==`.** It takes the same time whether the first
-   byte or the last byte differs, so an attacker learns nothing from timing.
-
-Because scrypt deliberately takes 60–100 ms, every call runs off the event loop
-([`http_api.py`](../../backend/anatomotion_vision/transport/http_api.py)), or
-the 30 Hz camera broadcast would stutter during a login:
-
-```python
-user = await asyncio.to_thread(self.users.authenticate, username, password)
-```
-
-### 4.2 Lockout, and not leaking which usernames exist
-
-```python
-if user is None:
-    # Same error as a wrong password, so the form can't be used to
-    # discover which usernames exist.
-    raise AccountError("auth", "Username or password is not right.")
-if user.lockedUntil and user.lockedUntil > now:
-    raise AccountError("locked", f"Try again in {wait} s.")
-if not verify_password(password, user.passwordHash, user.passwordSalt):
-    user.failedAttempts += 1
-    if user.failedAttempts >= self.max_attempts:
-        user.lockedUntil = now + self.lock_s
-        ...
-```
-
-Five wrong attempts lock the account for 60 s. The counter lives on the user
-record, so restarting the service does not reset it.
-
-### 4.3 Crash-safe writes
-
-Account files must not be destroyed by a crash mid-write.
-[`accounts/jsonfile.py`](../../backend/anatomotion_vision/accounts/jsonfile.py):
-
-```python
-def write_json(path: Path, data: Any) -> None:
-    """Replace `path` with `data`, atomically."""
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    with tmp.open("w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2)
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, path)
-```
-
-Write to a temporary file, force it to disk, then `os.replace` it over the real
-name. `os.replace` is atomic on Linux: a reader sees either the whole old file
-or the whole new one, never a half-written one. A process-wide lock registry
-(`lock_for(path)`) hands out the same lock for the same file, so the HTTP
-handler threads cannot interleave a read-modify-write.
-
-### 4.4 The role rules, in one place
-
-```python
-def _may_manage(self, actor: User, target: User) -> bool:
-    """True when `actor` may edit or remove `target`."""
-    if actor.id == target.id:
-        return True                                   # always your own account
-    return actor.is_teacher and target.role == "student"
-```
-
-Everything else builds on that one predicate: a teacher may add only students,
-may never remove another teacher, and nobody can promote themselves. Fifteen
-tests in [`test_accounts.py`](../../backend/tests/test_accounts.py) pin those
-rules, and the API tests prove the server refuses them too — the hidden button
-is not the security boundary.
-
-### 4.5 Quizzes that write themselves
-
-Building a five-question quiz is five ticks, not five forms.
-[`core/quiz.ts`](../../frontend/src/core/quiz.ts) turns the parts a teacher
-ticks into questions:
-
-```ts
-const pointQs = selected.map((part) => ({
-  id: `point-${part.id}`, type: 'point',
-  prompt: `Point at the ${part.name.toLowerCase()}`,
-  partId: part.id,
-}));
-
-for (const part of selected) {
-  const distractors = shuffle(pool.filter((p) => p.id !== part.id).map((p) => p.name), rand).slice(0, 3);
-  const options = shuffle([part.name, ...distractors], rand);
-  choiceQs.push({
-    type: 'choice',
-    prompt: `Which structure is this? "${firstSentence(part.overview)}"`,
-    options, answer: options.indexOf(part.name),
-  });
-}
-```
-
-Only two question types exist, and **both are answerable by pointing**, which is
-what keeps the study stage free of a keyboard:
-
-* `point` — "Point at the mitral valve": the student points at the 3D model.
-* `choice` — four large buttons; `answer` indexes the right one.
-
-Generation is **deterministic**. The shuffle uses a *mulberry32* pseudo-random
-generator seeded from the organ id and the sorted part ids:
-
-```ts
-function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-```
-
-Same organ + same ticked parts → same questions, same options, same order,
-every time and on every machine. That matters for the Phase IV experiments:
-every participant must see an identical quiz, or the comparison is worthless.
-
----
-
-## 5. The HTTP API
-
-All of it refuses any page that is not served from this machine
-([`transport/origins.py`](../../backend/anatomotion_vision/transport/origins.py)),
-so no website open in another tab can reach your accounts.
+## 5. The API
 
 | Method | Path | Who |
 |---|---|---|
-| `POST` | `/api/auth/signup` | public — teacher role needs the access code |
-| `POST` | `/api/auth/login` | public |
-| `POST` | `/api/auth/logout` | signed in |
-| `GET` | `/api/auth/me` | signed in — resumes a stored token on reload |
-| `GET` `POST` | `/api/users` | **teacher** — roster / add a student |
-| `PATCH` `DELETE` | `/api/users/{id}` | self, or teacher → student |
-| `GET` `PUT` | `/api/users/{id}/profile` | self; a teacher may read a student's |
-| `GET` `POST` | `/api/assignments` | read (role-dependent) / **teacher** creates |
-| `PATCH` `DELETE` | `/api/assignments/{id}` | **the teacher who made it** |
-| `POST` | `/api/assignments/{id}/submit` | the student it was given to |
-| `GET` | `/api/class` | **teacher** — one call builds the whole dashboard |
-| `POST` | `/api/session/start` · `/stop` | signed in — opens / releases the camera |
+| `POST` | `/api/auth/face-signup` | public — `{role}`; issues the name |
+| `POST` | `/api/auth/login-face` | public — `{role}`; searches that role only |
+| `GET` | `/api/auth/me` | resumes a stored token on reload |
+| `GET` | `/api/modules` | teacher: every module and who is in it · student: theirs |
+| `PUT` `DELETE` | `/api/modules/{module}/students/{id}` | **teacher** |
+| `POST` | `/api/modules/{module}/result` | the student, for a module that is theirs |
+| `GET` | `/api/class` | **teacher** — the whole dashboard in one call |
+| `GET` `POST` `DELETE` | `/api/users…` | teacher-only management |
+| `POST` | `/api/session/start` · `/stop` | opens and releases the camera |
 
-A student's view of an assignment is **trimmed** server-side — they never
-receive the list of other students or anyone else's submission:
-
-```python
-out.append({
-    "id": a["id"], "title": a.get("title"), "organ": a.get("organ"),
-    "parts": a.get("parts", []), "quiz": a.get("quiz", []),
-    "dueAt": a.get("dueAt"), "submission": mine,   # only their own
-})
-```
-
-Likewise `UserStore.public()` is the only shape allowed to reach a browser, and
-a test asserts its exact key set, so a future field cannot leak a hash by
-accident.
+`UserStore.public()` is the only shape allowed to reach a browser, and a test
+asserts its exact key set — so `faceTemplate` cannot leak by a later change.
 
 ---
 
-## 6. Context in action: the home screen changes by role
+## 6. What this costs, said plainly
 
-[`HomeScreen.tsx`](../../frontend/src/features/home/HomeScreen.tsx) is the
-cheapest, most visible piece of context awareness in the app:
+* **No password means no second factor.** If the camera cannot see you, you
+  cannot get in. The team chose retry-only over any fallback.
+* **There is no liveness check** (also removed at the team's request), so a
+  photograph held up to the camera will sign in. See
+  [06-face-id.md §4](06-face-id.md).
+* **Anyone can claim the teacher role**, because the access code that used to
+  gate it needed a keyboard.
 
-```tsx
-// Soonest-due assignment that has not been handed in yet.
-const todo = assignments.find((a) => !a.submission);
-```
-
-* a **student with work due** sees that assignment as the first, primary button
-  (*"Heart valves — assigned work · Heart · 2 structures · due tomorrow"*), and
-  "Continue: Liver" drops away;
-* a **student with nothing due** sees "Continue: *last organ*", as before;
-* a **teacher** sees the way back to their console.
-
-Hick's law still holds: four main items, whoever is signed in.
+These are the right trade-offs for a single-machine classroom tool with no
+sensitive data behind it. They would not be for anything else, and the report
+says so rather than leaving a reader to notice.
 
 ---
 
-## 7. Demo accounts
-
-On first start, with `users.json` absent,
-[`accounts/seed.py`](../../backend/anatomotion_vision/accounts/seed.py) creates
-one teacher, five students (the five the experiment needs) and a ready-made
-assignment — two students have already "submitted", so the class view is not
-empty the first time you open it.
-
-| Role | Username | Password |
-|---|---|---|
-| Teacher | `hani` | `teach123` |
-| Student | `nour` `omar` `salma` `karim` `laila` | `study123` |
-
-Teacher access code for new teacher sign-ups: `TEACH-2026`
-(`accounts.teacher_code` in `backend/config/default.yaml`).
-
-To start over, delete `backend/data/` and restart the service.
-
----
-
-## 8. How to test it
+## 7. How to test it
 
 ```bash
 cd backend  && uv run pytest tests/test_accounts.py tests/test_api_accounts.py -v
-cd frontend && npm test            # quiz generation, auth store, stage rules
-cd frontend && npm run test:e2e    # the whole loop in a real browser
+cd frontend && npx playwright test accounts
 ```
 
-`e2e/accounts.spec.ts` walks the scenario end to end: the teacher signs in, adds
-a student, renames them, assigns the heart valves with an auto-written quiz,
-reads the class view, removes the student — then a student signs in and finds
-that assignment first on their home screen, cannot reach the console (the API
-returns **403** even when called directly), and discovers the keyboard does
-nothing.
+The browser tests check what a browser can: **the welcome screen contains no
+input fields at all**, signing up asks for a role and then fails in a way that
+explains itself when there is no camera, a teacher gives and removes a module by
+pointing and the card state follows, a student sees only the modules they were
+given, and a student calling the teacher's endpoint directly is refused.
 
-## 9. Demo script (5 minutes)
+The backend tests cover the rest: names count up within a role, the same face
+cannot make two accounts, a face account has no password to guess, a module
+given twice keeps its original enrolment, removal takes the result, a result is
+clamped to the questions asked, and a deleted student leaves every module.
 
-1. Start: `scripts/dev.sh --dev`, open <http://127.0.0.1:5173>. **The sign-in
-   screen says the camera is off.**
-2. Sign in as `hani` / `teach123` → the **teacher console** opens.
-3. *Students* → add "Test Student" → rename them → remove them (two-step).
-4. *Assignments* → organ **Heart** → tick *mitral valve* and *aortic valve* →
-   watch the **quiz preview write itself** → *Assign to class*.
-5. *Class progress* → scores, time spent, who has handed in.
-6. *Sign out* → sign in as `nour` / `study123` → **the assignment is the first
-   thing on her home screen, with "due tomorrow"** — and the camera has now
-   opened.
-7. Press any key → *"The keyboard is off here."*
+## 8. Demo script (4 minutes)
 
----
-
-## 10. What later items build on this
-
-* **Item 2 (context awareness)** — role, assignment and due date are the first
-  three context signals; the profile is where adaptive state lives.
-* **Item 6 (face identification)** — becomes a second way to sign in to these
-  same accounts.
-* **Items 7–8 (expression, gaze)** — extend the class view with "struggled on
-  Q3" and "where attention went", from the same `/api/class` call.
-* **Items 9–10 (experiments, ANOVA)** — every log event now carries a real
-  `userId` and `role`, so per-subject grouping needs no hand-editing.
+1. Open the app. **The welcome screen has nothing to type.**
+2. *Sign up* → *Teacher* → look at the camera → you are **Teacher 01**.
+3. Sign out. Sign up again as a **Student** → you are **Student 01**.
+4. Sign out, sign in as the teacher → **Teaching → Modules → Heart** → dwell on
+   Student 01: *"Has it"*. Dwell again: *"Not in this module"*. Dwell once more
+   to put it back.
+5. Sign in as the student → **My modules** → open the Heart → study it → **Take
+   the quiz**.
+6. Back as the teacher → **Class progress** → their score, the questions they
+   were stuck on, and where they looked.
