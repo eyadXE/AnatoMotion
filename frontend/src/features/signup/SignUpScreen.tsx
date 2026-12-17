@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth, type Role } from '../../core/auth';
+import { withoutSync } from '../../core/profileSync';
 import { useApp } from '../../core/store';
 import { DeskScreen } from '../../ui/DeskScreen';
+import { FaceEnrol } from '../../ui/FaceEnrol';
 import s from '../../ui/desk.module.css';
 
 /**
@@ -20,12 +22,22 @@ export function SignUpScreen() {
   const [role, setRole] = useState<Role>('student');
   const [teacherCode, setTeacherCode] = useState('');
   const [mismatch, setMismatch] = useState(false);
+  /**
+   * Sign-up is two steps: the details, then an optional face.
+   *
+   * The account exists after step one, so the face step runs signed in - which
+   * is what lets it open the camera and store the reading against the new
+   * account. Skipping it leaves a perfectly ordinary password account.
+   */
+  const [created, setCreated] = useState(false);
 
   const signup = useAuth((st) => st.signup);
   const busy = useAuth((st) => st.busy);
   const error = useAuth((st) => st.error);
   const clearError = useAuth((st) => st.clearError);
   const back = useApp((st) => st.back);
+  const resetTo = useApp((st) => st.resetTo);
+  const hydrateFromProfile = useApp((st) => st.hydrateFromProfile);
   const first = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -42,8 +54,22 @@ export function SignUpScreen() {
       return;
     }
     setMismatch(false);
-    await signup({ username, name, password, role, teacherCode: teacherCode || undefined });
+    const ok = await signup({ username, name, password, role, teacherCode: teacherCode || undefined });
+    if (ok) setCreated(true);
   }
+
+  /**
+   * Leave the face step for the app proper: a teacher to their console, a
+   * student to the camera check. App.tsx stays out of the way while sign-up is
+   * on screen, so this screen decides when it is finished.
+   */
+  const leave = () => {
+    const role = useAuth.getState().user?.role;
+    const profile = useAuth.getState().profile;
+    if (profile) withoutSync(() => hydrateFromProfile(profile));
+    setCreated(false);
+    resetTo(role === 'teacher' ? { name: 'console' } : { name: 'boot' });
+  };
 
   function change<T>(set: (v: T) => void) {
     return (value: T) => {
@@ -51,6 +77,14 @@ export function SignUpScreen() {
       setMismatch(false);
       if (error) clearError();
     };
+  }
+
+  if (created) {
+    return (
+      <DeskScreen>
+        <FaceEnrol onDone={leave} onSkip={leave} skipLabel="Skip — I'll use my password" />
+      </DeskScreen>
+    );
   }
 
   return (

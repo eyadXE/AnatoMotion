@@ -21,6 +21,27 @@ test('a wrong password is refused with a reason, and nothing is signed in', asyn
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 });
 
+test('sign-up offers face enrolment, and skipping it still signs you in', async ({ page }) => {
+  const username = `fresh${Date.now().toString(36).slice(-5)}`;
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Full name').fill('Fresh Student');
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password', { exact: true }).fill('pass1234');
+  await page.getByLabel('Repeat password').fill('pass1234');
+  await page.getByRole('button', { name: 'Create account' }).click();
+
+  // Step two: the optional face, with a preview so you can see you are framed.
+  await expect(page.getByRole('heading', { name: 'Set up face sign-in' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/not a photograph/)).toBeVisible();
+
+  await page.getByRole('button', { name: /Skip/ }).click();
+  // A student goes on to the camera check and then the calibration wizard.
+  await expect(page.getByText(/Getting the camera ready|Show your pen|Start studying/)).toBeVisible({
+    timeout: 20_000,
+  });
+});
+
 test('sign-up refuses a teacher without the access code', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Create an account' }).click();

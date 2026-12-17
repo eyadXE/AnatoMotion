@@ -52,6 +52,9 @@ export function App() {
       if (route.name !== 'signin' && route.name !== 'signup') resetTo({ name: 'signin' });
       return;
     }
+    // Sign-up keeps the user on its own screen for the optional face step; it
+    // leaves by going back to signed-out-looking routing once that is done.
+    if (authStatus === 'signedIn' && route.name === 'signup') return;
     if (authStatus === 'signedIn' && user && handledUser.current !== user.id) {
       handledUser.current = user.id;
       const profile = useAuth.getState().profile;
