@@ -13,9 +13,10 @@ end-to-end tests, all green.
 
 | Scenario moment | Context sensed | What the app does |
 |---|---|---|
-| Dr. Hani signs in | **who** — role = teacher | He gets the console, not the start menu |
-| He presses *Start lecture* | **what** — activity = lecture | Labels scale up for the back row, the reading panel goes, nothing is written to his own progress |
-| Nour signs in with work due tomorrow | **when** — an assignment is due | That assignment becomes the first action; "Continue: Liver" drops away |
+| Dr. Hani signs in | **who** — role = teacher | He gets the teaching screen, not the start menu |
+| He presses *Start teaching* | **what** — activity = lecture | Labels scale up for the back row, the reading panel goes, nothing is written to his own progress |
+| Nour signs in with a quiz waiting | **when** — a quiz is open and not sat | Her modules button says how many are waiting; the context service reads it as work outstanding |
+| She opens her modules | **what** — the route she took | `gesture`, `object` or `pointer` is logged with how long it took, which is the comparison in [09-organ-cards.md](09-organ-cards.md) |
 | She starts the quiz | **what** — activity = quiz | Hover names and the info panel disappear: she must find the valve from memory |
 | Her room is dim / the pointer is jittery | **where** — lighting, tracking | A hint to turn a light on; dwell time stretches by 40 % so a shaky pointer does not misfire |
 | She puts the pen down to answer her phone | **where** — presence | The session auto-pauses and the quiz timer freezes; picking the pen up resumes it |
@@ -243,12 +244,13 @@ times.
 
 ## 8. Demo script (3 minutes)
 
-1. Sign in as `hani` / `teach123` → *Start lecture* → open the Heart.
+1. Sign in as the teacher → *Start teaching* → open the Heart.
    **The banner says "Lecture mode", labels are large, the panel is gone.**
-2. *End lecture · back to console* → sign out.
-3. Sign in as `nour` / `study123` → **her assigned work is the first button,
-   "due tomorrow"** → open it → the assignment strip shows which structures are
-   still to study.
+2. *End lecture · back to teaching* → sign out.
+3. Sign in as the student → **their home is their own modules and nothing
+   else** → open one three ways in turn: the button, the open-close-open
+   gesture, and an organ card held up to the camera. **The card goes straight
+   into that module**; all three are timed into the session log.
 4. *Take the quiz* → **the names vanish and the banner explains why**.
 5. Put the pen down (or cover the camera) for 20 s → **the session pauses, and
    the quiz timer stops**.

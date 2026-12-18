@@ -73,5 +73,5 @@ organ in the room.
 - [x] E5 A folder of cards to show on a phone in the demo
 
 ### F. Documentation and tests
-- [ ] F1 Requirement docs updated for the changed meanings
+- [x] F1 Requirement docs updated for the changed meanings
 - [x] F2 End-to-end tests for both workflows
