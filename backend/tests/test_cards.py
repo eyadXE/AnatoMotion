@@ -206,3 +206,56 @@ def test_the_trained_model_leaves_an_empty_room_alone():
         if found is not None and found.conf >= 0.8:
             false_alarms += 1
     assert false_alarms <= 4
+
+
+# ---- the wiring from the camera loop to the websocket --------------------------------
+
+
+def test_the_pipeline_reports_a_card_as_an_event():
+    """`_watch_cards` -> `drain_cards` -> `protocol.card_message`, without a camera."""
+    from anatomotion_vision.pipeline import CardEvent, LivePipeline
+    from anatomotion_vision.transport import protocol
+
+    pipeline = LivePipeline.__new__(LivePipeline)  # no camera, no threads
+    import threading
+
+    pipeline._lock = threading.Lock()
+    pipeline._card_events = []
+    pipeline.cards = Stub([card("lungs")])
+    pipeline.cards_enabled = True
+
+    t = 100.0
+    for _ in range(10):
+        pipeline._watch_cards(FRAME, t)
+        t += 1 / 30
+
+    events = pipeline.drain_cards()
+    assert len(events) == 1
+    assert isinstance(events[0], CardEvent)
+    assert pipeline.drain_cards() == []  # drained once, not twice
+
+    msg = protocol.card_message(events[0])
+    assert msg["type"] == "card"
+    assert msg["organ"] == "lungs"
+    assert len(msg["box"]) == 4
+
+
+def test_switching_the_detector_off_clears_what_it_had_seen():
+    """A screen change must not leave half a card counted for the next screen."""
+    from anatomotion_vision.pipeline import LivePipeline
+
+    pipeline = LivePipeline.__new__(LivePipeline)
+    import threading
+
+    pipeline._lock = threading.Lock()
+    pipeline._card_events = []
+    pipeline.cards = Stub([card()])
+    pipeline.cards_enabled = False
+
+    pipeline.set_cards(True)
+    pipeline._watch_cards(FRAME, 100.0)
+    pipeline._watch_cards(FRAME, 100.1)
+    assert pipeline.cards.pending[0] == "heart"
+
+    pipeline.set_cards(False)
+    assert pipeline.cards.pending == (None, 0.0)

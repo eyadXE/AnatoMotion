@@ -111,6 +111,11 @@ Trace what happens when you point at a button and hold still:
 | Add an info-panel tab | A `panels` entry on a feature module, slot `viewer.info.tabs` |
 | Accounts, roles, modules | `backend/anatomotion_vision/accounts/` |
 | What the API exposes | `backend/anatomotion_vision/transport/http_api.py` |
+| The organ cards, or retraining their CNN | `training/` — see its README |
+| Card detection thresholds | `backend/config/default.yaml` → `cards:` |
+| What counts as losing attention in a quiz | `frontend/src/core/focusMonitor.ts` |
+| How to start the app and demo it | [HOW_TO_RUN.md](HOW_TO_RUN.md) |
+| Why a gesture is not firing | `scripts/gesture-doctor.py` — a live read-out |
 
 ---
 
@@ -120,7 +125,13 @@ Trace what happens when you point at a button and hold still:
 `useBindings`. The bar at the bottom renders *from that list*, and the same list
 is sent to the backend, which only evaluates those gestures. So what the screen
 says, what the backend listens for, and what actually happens cannot drift
-apart.
+apart. The organ-card detector follows the same rule: it only runs on screens
+that asked for it.
+
+**1a. The gesture hand is the hand that is not holding the pen.** With both
+hands up that is the non-dominant one. With one hand up and no pen in it, that
+hand both points and gestures — otherwise somebody who picks up no pen and
+raises one hand gets a cursor and no gestures at all.
 
 **2. Nothing is selected by accident.** Air gestures have no physical click, so
 `InteractionManager` enforces: dwell needs 800 ms with under 18 px of drift; after
