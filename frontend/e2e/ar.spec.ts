@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { startSignedIn, tap } from './helpers';
+import { giveModule, openModule, resetModules, startSignedIn, tap } from './helpers';
 
 /**
  * Item 3 end to end: the AR view switches the viewer over to the camera image.
@@ -20,9 +20,10 @@ test('the AR view can be switched on and off from the view tools', async ({ page
     }),
   );
 
+  await resetModules(request);
+  await giveModule(request, 'nour', 'heart');
   await startSignedIn(page, request, 'nour', 'study123');
-  await tap(page, 'Start studying');
-  await tap(page, 'Open Heart');
+  await openModule(page, /Open the Heart module/);
   await page.waitForTimeout(2500); // model load
 
   // Off by default: the ordinary 3D view, with its pointing hint.
@@ -51,15 +52,16 @@ test('leaving the viewer switches the AR search off again', async ({ page, reque
     }),
   );
 
+  await resetModules(request);
+  await giveModule(request, 'omar', 'heart');
   await startSignedIn(page, request, 'omar', 'study123');
-  await tap(page, 'Start studying');
-  await tap(page, 'Open Heart');
+  await openModule(page, /Open the Heart module/);
   await page.waitForTimeout(2000);
   await tap(page, /AR view off/);
   await expect(page.getByText(/hold the marker up/)).toBeVisible();
 
-  await page.keyboard.press('Backspace'); // swipe right = back to the library
-  await expect(page.getByRole('heading', { name: 'Choose an organ' })).toBeVisible();
+  await page.keyboard.press('Backspace'); // swipe right = back to the module list
+  await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
   // The ArUco sweep and the second video stream are real work: they must stop.
   expect(sent[sent.length - 1]).toContain('"ar":false');
 });

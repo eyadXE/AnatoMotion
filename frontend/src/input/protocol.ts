@@ -82,6 +82,23 @@ export interface FaceMsg {
   gazeCalibrated: boolean;
 }
 
+/**
+ * An organ card recognised by our own CNN (Phase IV item 2: the object route).
+ *
+ * The counterpart of a `gesture` message for the other half of the comparison:
+ * the gesture route reports a `hand_pump` and lands on the module list, this
+ * one names a module and goes straight there.
+ */
+export interface CardMsg {
+  v: 1;
+  type: 'card';
+  ts: number;
+  organ: string;
+  conf: number;
+  /** (cx, cy, w, h) in fractions of the camera frame. */
+  box: [number, number, number, number];
+}
+
 /** Strokes the $1 recognizer knows (Phase IV item 5). */
 export type StrokeName = 'circle' | 'check' | 'cross' | 'question' | 'sweep_right' | 'sweep_left';
 
@@ -134,7 +151,8 @@ export type ServerMsg =
   | StatusMsg
   | AwarenessMsg
   | ActionMsg
-  | FaceMsg;
+  | FaceMsg
+  | CardMsg;
 
 export type ClientMsg =
   | {
@@ -159,13 +177,15 @@ export type ClientMsg =
   | {
       v: 1;
       type: 'context';
+      /** Item 2: ask the service to watch for an organ card on this screen. */
+      watchCards?: boolean;
       screen: string;
       activeBindings: GestureName[];
       /** Strokes this screen listens for; empty means the recognizer stays idle. */
       activeStrokes: StrokeName[];
     };
 
-const SERVER_TYPES = new Set(['frame', 'gesture', 'calibration', 'status', 'awareness', 'action', 'face']);
+const SERVER_TYPES = new Set(['frame', 'gesture', 'calibration', 'status', 'awareness', 'action', 'face', 'card']);
 
 /** Returns the message if it is a v1 server message, otherwise null. */
 export function parseServerMsg(raw: string): ServerMsg | null {

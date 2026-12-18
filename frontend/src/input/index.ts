@@ -21,13 +21,29 @@ export function setScreen(name: string): void {
 }
 
 let lastContext = '';
+let watchCards = false;
+
+/**
+ * Item 2: ask the service to look for an organ card.
+ *
+ * Only the screens that could act on one switch it on - the same rule the
+ * gestures follow. A detector running where nothing would happen is CPU spent
+ * on a false positive waiting to happen.
+ */
+export function setWatchCards(on: boolean): void {
+  if (watchCards === on) return;
+  watchCards = on;
+  sendContext();
+}
 
 function sendContext(force = false): void {
   const names = activeGestureNames();
   const strokes = activeStrokeNames();
-  const key = `${screen}|${names.join(',')}|${strokes.join(',')}`;
+  const key = `${screen}|${names.join(',')}|${strokes.join(',')}|${watchCards}`;
   if (!force && key === lastContext) return; // bindings recompute on renders; only send real changes
-  if (vision.send({ v: 1, type: 'context', screen, activeBindings: names, activeStrokes: strokes })) {
+  if (
+    vision.send({ v: 1, type: 'context', screen, activeBindings: names, activeStrokes: strokes, watchCards })
+  ) {
     lastContext = key;
   }
 }

@@ -1,0 +1,208 @@
+"""The organ-card detector (Phase IV item 2: the object route to a module).
+
+Two layers:
+
+* the **state machine** - how many agreeing frames it takes, what a miss does,
+  what the refractory window does - tested with a stubbed network, because none
+  of that behaviour depends on the weights;
+* the **trained model** - tested against freshly synthesised images if
+  `models/organ_cards.onnx` is present, and skipped if it is not, so a clone
+  without the model still has a green suite.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from anatomotion_vision.perception.cards import CardDetection, CardDetector, CardDetectorConfig
+
+FRAME = np.zeros((360, 640, 3), np.uint8)
+MODEL = Path(__file__).resolve().parents[1] / "models" / "organ_cards.onnx"
+
+
+class Stub(CardDetector):
+    """A detector whose network is replaced by a script of answers."""
+
+    def __init__(self, answers, cfg: CardDetectorConfig | None = None) -> None:
+        super().__init__(cfg or CardDetectorConfig(model="nope.onnx", every_s=0.0))
+        self.net = object()  # just has to be non-None
+        self.answers = list(answers)
+        self.calls = 0
+
+    def predict(self, bgr):  # type: ignore[override]
+        answer = self.answers[min(self.calls, len(self.answers) - 1)]
+        self.calls += 1
+        return answer
+
+
+def card(organ="heart", conf=0.97, width=0.4) -> CardDetection:
+    return CardDetection(organ, conf, (0.5, 0.5, width, width * 1.33))
+
+
+def feed(detector: CardDetector, frames: int, start: float = 100.0, step: float = 1 / 30):
+    """Run `frames` camera frames; return everything it chose to report."""
+    fired = []
+    t = start
+    for _ in range(frames):
+        out = detector.update(FRAME, t)
+        if out is not None:
+            fired.append(out)
+        t += step
+    return fired
+
+
+# ---- how sure it has to be --------------------------------------------------------
+
+
+def test_one_confident_frame_is_not_enough():
+    """Opening a lesson nobody asked for, mid-sentence, is a bad failure."""
+    detector = Stub([card()])
+    assert feed(detector, 1) == []
+
+
+def test_it_fires_once_the_card_has_been_held_up_long_enough():
+    detector = Stub([card()])
+    fired = feed(detector, 10)
+    assert len(fired) == 1
+    assert fired[0].organ == "heart"
+
+
+def test_the_number_of_frames_it_waits_is_the_configured_one():
+    detector = Stub([card()], CardDetectorConfig(model="nope.onnx", every_s=0.0, hits=6))
+    assert feed(detector, 5) == []
+    assert len(feed(detector, 1, start=200.0)) == 1
+
+
+def test_an_unsure_prediction_never_counts():
+    detector = Stub([card(conf=0.5)])
+    assert feed(detector, 30) == []
+
+
+def test_a_card_too_far_away_is_ignored():
+    # A card across the room is not a deliberate "look at this", and is too
+    # small for the network to be read reliably anyway.
+    detector = Stub([card(width=0.04)])
+    assert feed(detector, 30) == []
+
+
+def test_background_frames_fire_nothing():
+    detector = Stub([None])
+    assert feed(detector, 30) == []
+
+
+# ---- flicker and switching ---------------------------------------------------------
+
+
+def test_one_blurred_frame_does_not_restart_the_count():
+    detector = Stub([card(), card(), None, card(), card(), card()])
+    assert len(feed(detector, 6)) == 1
+
+
+def test_a_long_gap_does_restart_it():
+    detector = Stub([card(), card(), None, None, None, card(), card()])
+    assert feed(detector, 7) == []
+
+
+def test_swapping_cards_starts_the_new_one_from_scratch():
+    detector = Stub([card("heart"), card("heart"), card("brain"), card("brain"), card("brain"), card("brain")])
+    fired = feed(detector, 6)
+    assert [f.organ for f in fired] == ["brain"]
+
+
+def test_holding_one_card_up_does_not_open_the_module_twice():
+    detector = Stub([card()])
+    fired = feed(detector, 60)  # two seconds of holding it there
+    assert len(fired) == 1
+
+
+def test_putting_it_down_and_holding_it_up_again_fires_again():
+    detector = Stub([card()])
+    first = feed(detector, 10, start=100.0)
+    second = feed(detector, 10, start=110.0)  # past the refractory window
+    assert len(first) == len(second) == 1
+
+
+# ---- rate limiting and absence ------------------------------------------------------
+
+
+def test_it_does_not_run_on_every_frame():
+    detector = Stub([card()], CardDetectorConfig(model="nope.onnx", every_s=0.5, hits=2))
+    feed(detector, 30)  # one second of 30 fps
+    assert detector.calls <= 3
+
+
+def test_losing_the_camera_clears_the_count():
+    detector = Stub([card()])
+    detector.update(FRAME, 100.0)
+    detector.update(FRAME, 100.1)
+    detector.update(None, 100.2)
+    assert detector.pending == (None, 0.0)
+
+
+def test_without_a_model_it_is_simply_off():
+    """The object route is optional: the gesture route is the other half of the
+    comparison and must work on a machine that never trained anything."""
+    detector = CardDetector(CardDetectorConfig(model="definitely/not/here.onnx"))
+    assert detector.ready is False
+    assert detector.update(FRAME, 1.0) is None
+
+
+def test_progress_is_reported_while_it_makes_up_its_mind():
+    detector = Stub([card()])
+    feed(detector, 2)
+    organ, progress = detector.pending
+    assert organ == "heart"
+    assert 0.0 < progress < 1.0
+
+
+# ---- the trained model --------------------------------------------------------------
+
+
+@pytest.mark.skipif(not MODEL.exists(), reason="organ_cards.onnx not built yet")
+@pytest.mark.parametrize("organ", ["heart", "brain", "lungs", "liver", "kidney", "arm"])
+def test_the_trained_model_recognises_each_card(organ):
+    """Freshly synthesised frames, not the validation set: the generator is
+    seeded differently here, so these are images the model has never seen."""
+    import sys
+
+    sys.path.insert(0, str(MODEL.parents[2] / "training"))
+    from build_dataset import ORGANS, load_cards, sample  # type: ignore[import-not-found]
+
+    rng = np.random.default_rng(hash(organ) % 10_000)
+    cards = load_cards(112)
+    detector = CardDetector(CardDetectorConfig(model=str(MODEL), every_s=0.0))
+    assert detector.ready
+
+    right = 0
+    tries = 25
+    for _ in range(tries):
+        while True:
+            image, label, _ = sample(cards, rng, 112, p_background=0.0)
+            if label == ORGANS.index(organ):
+                break
+        found = detector.predict(image)
+        if found is not None and found.organ == organ:
+            right += 1
+    assert right >= int(tries * 0.8), f"{organ}: {right}/{tries}"
+
+
+@pytest.mark.skipif(not MODEL.exists(), reason="organ_cards.onnx not built yet")
+def test_the_trained_model_leaves_an_empty_room_alone():
+    import sys
+
+    sys.path.insert(0, str(MODEL.parents[2] / "training"))
+    from build_dataset import load_cards, sample  # type: ignore[import-not-found]
+
+    rng = np.random.default_rng(99)
+    cards = load_cards(112)
+    detector = CardDetector(CardDetectorConfig(model=str(MODEL), every_s=0.0, conf=0.8))
+    false_alarms = 0
+    for _ in range(40):
+        image, _, _ = sample(cards, rng, 112, p_background=1.0)
+        found = detector.predict(image)
+        if found is not None and found.conf >= 0.8:
+            false_alarms += 1
+    assert false_alarms <= 4

@@ -484,3 +484,69 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      from the same hand, so a single sweep would be recognised twice and the handler would run
      twice - a "Back" sweep would pop two screens. The pointer trajectory wins: it is mapped,
      smoothed, and taken from the fingertip rather than the wrist.
+150. **A student has no library.** "Start studying" opened the whole organ list, so anyone could open
+     any organ whether or not a teacher had given it to them - and an organ opened that way arrived
+     without its quiz, because the quiz belongs to the module and not to the model. Both complaints
+     had the same cause: two doors into the viewer. There is one now, and the library is the
+     teacher's lecture chooser. `LibraryScreen` sends a student to their modules anyway, so the rule
+     holds wherever navigation comes from rather than only where a button was removed.
+151. **A module and its quiz are two separate grants.** `quizAssigned` per enrolment, ticked by the
+     teacher on the student's card. A teacher hands out the reading first and opens the quiz when
+     the class is ready for it, which is how the actual thing works. The backend refuses a result
+     for a quiz that was never set, so the checkbox is a rule and not a decoration.
+152. **Unticking a quiz that has already been sat keeps the result.** The score is a record of
+     something that happened, and deleting it would hide it from the student as well as the teacher.
+153. **The gaze estimate is no longer clamped to the screen.** The clamp made "looking at the edge of
+     the model" and "looking at the wall" the same reading, which is exactly the signal an
+     invigilated quiz needs. It is still capped at one screen-width outside, because a linear fit
+     extrapolating to x = 40 is noise, not a measurement.
+154. **The attention alert is spoken, not shown.** A student whose eyes have left the screen cannot
+     read a banner - that is the premise of the whole feature. `speechSynthesis` needs no asset and
+     ships everywhere. The banner goes up as well, for anyone who cannot hear it.
+155. **The alert is not behind the "Sound cues" setting.** That setting exists so a select does not
+     click in a quiet library. An invigilation alert a student can switch off is not an invigilation
+     alert; it is announced in the quiz's own copy instead.
+156. **2.5 seconds away before anything counts, 8 seconds before it repeats.** Eyes move constantly.
+     At a shorter threshold the alert fires on a glance at the legend bar, and an invigilator that
+     cries wolf gets ignored.
+157. **A missing face and a wandering gaze are reported separately.** They fail differently: someone
+     reading from a phone in their lap disappears from the camera, someone reading a neighbour's
+     screen does not.
+158. **The attention figures are shown to the student too.** Measuring where somebody looked and
+     telling only their teacher about it is the part people object to. The teacher's page also says,
+     where a teacher will read it, that a webcam estimate is a reason to ask a question and not
+     evidence of anything.
+159. **The quiz is handed in deliberately.** It used to post itself the moment the last answer was
+     in. Handing in is a decision, and an exam that submits itself behind you gives you no moment to
+     see that it is finished.
+160. **`happy` and `sad` added to the expression states, and neither changes the interface.** The
+     scenario names them, so the app reports them. An interface that rearranged itself because
+     somebody smiled would be worse than one that does not watch at all.
+161. **The expression confidence is read every frame even though the state is debounced.** A badge
+     whose number only moves when the state changes looks frozen, and the student cannot tell it is
+     still watching.
+162. **The organ cards are designed, not photographed.** Like an ArUco marker: a wide band of one
+     saturated colour (the cue that survives blur), a white panel (a hard edge against any wall),
+     and the organ picture on that white. The first attempt put the picture straight onto the
+     colour, and the red heart on the cardiovascular red band nearly vanished.
+163. **The card dataset is synthesised, and the notebook says so at the top.** There is no public
+     dataset of photographs of a card invented for this project. The honest consequence is that the
+     held-out set is held out from the *generator*, not from reality - so 99.3 % means the model
+     learned the generator, and `check_live.py` is the test that can actually fail.
+164. **The synthetic backgrounds contain rectangles.** Without them the only straight edges in the
+     dataset belong to a card, and the network learns "bright rectangle": perfect on the held-out
+     set, and it fires at a laptop lid in the room.
+165. **The box loss is applied only to images that contain a card.** Asking the network to predict a
+     box for an empty frame teaches it to produce a plausible one - which is precisely what makes a
+     detector open a module when nobody held anything up.
+166. **Four agreeing frames before a card acts.** The cost of a false positive here is not a wrong
+     label; it is walking a student into a lesson nobody asked for, mid-sentence. A third of a
+     second buys that.
+167. **The card detector only runs where a card could do something**, like the gestures. Elsewhere
+     the service is not asked for it at all: a detector running where nothing would happen is CPU
+     spent on a false positive waiting to happen.
+168. **The object route goes straight into the module, the gesture route to the list.** That is the
+     comparison, not an inconsistency: one step against two, both timed into the same log.
+169. **Trained on the CPU.** The model is 214 000 parameters and trains in five minutes; the CUDA
+     build of PyTorch is ~2.5 GB and this machine had 4.5 GB of disk free. The GPU would have saved
+     nothing worth the space.

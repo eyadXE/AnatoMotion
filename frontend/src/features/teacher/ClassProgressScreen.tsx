@@ -17,6 +17,14 @@ import s from './Teacher.module.css';
  * sat the quiz, the questions they looked stuck on (item 7), and where their
  * attention went (item 8). Read-only, so it needs no targets - the pointer is
  * only used to scroll and go back.
+ *
+ * ## Reading the attention figures (R10)
+ *
+ * Each sat quiz carries how much of it the student spent looking at the screen
+ * and how often their attention left it. **They are described, not scored.**
+ * A webcam gaze estimate is good to about a hand's width, so "74 % on screen,
+ * looked away twice" is a prompt to ask the student a question - it is not
+ * evidence of anything, and the page says so where a teacher will read it.
  */
 export function ClassProgressScreen() {
   useScreen('class');
@@ -47,7 +55,11 @@ export function ClassProgressScreen() {
       <div className={s.wrap}>
         <div className={s.head}>
           <h1>Class progress</h1>
-          <p>Each chip is a module. A score means the quiz is done.</p>
+          <p>
+            Each chip is a module. A score means the quiz is done. 👁 is how much of the quiz the student spent
+            looking at the screen — a webcam estimate good to about a hand's width, so treat it as a reason to ask,
+            not as evidence.
+          </p>
         </div>
 
         {rows === null ? (
@@ -108,7 +120,18 @@ export function ClassProgressScreen() {
                                   )}
                                 </small>
                               ) : (
-                                <small style={{ display: 'block' }}>quiz not taken</small>
+                                <small style={{ display: 'block' }}>
+                                  {entry.quizAssigned ? 'quiz open, not taken' : 'material only'}
+                                </small>
+                              )}
+                              {result?.focus?.calibrated && (
+                                <small className={s.focus}>
+                                  👁 {result.focus.onScreenPct}% on screen
+                                  {result.focus.lookAways > 0
+                                    ? ` · away ${result.focus.lookAways}× (longest ${result.focus.longestAwayS}s)`
+                                    : ' · never looked away'}
+                                  {result.focus.alerts > 0 ? ` · ${result.focus.alerts} alert${result.focus.alerts === 1 ? '' : 's'}` : ''}
+                                </small>
                               )}
                             </span>
                             {attention?.samples ? (

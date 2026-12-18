@@ -82,6 +82,23 @@ def calibration_message(step: str, status: str, detail: str = "", **extra: Any) 
     return {"v": PROTOCOL_VERSION, "type": "calibration", "step": step, "status": status, "detail": detail, **extra}
 
 
+def card_message(found: Any) -> dict[str, Any]:
+    """An organ card recognised by the CNN (Phase IV item 2: the object route).
+
+    The counterpart of `gesture_message` for the other half of the comparison:
+    the gesture route reports a `hand_pump`, the object route reports this, and
+    the frontend times both to the same destination.
+    """
+    return {
+        "v": PROTOCOL_VERSION,
+        "type": "card",
+        "ts": round(found.ts, 3),
+        "organ": found.organ,
+        "conf": round(found.conf, 3),
+        "box": [round(v, 4) for v in found.box],
+    }
+
+
 def action_message(event: Any) -> dict[str, Any]:
     """A stroke recognised by the $1 recognizer (Phase IV item 5).
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { startSignedIn, tap } from './helpers';
+import { giveModule, openModule, resetModules, startSignedIn, tap } from './helpers';
 
 /**
  * Item 5 end to end: air-drawn strokes, recognised by $1, act on the app.
@@ -14,25 +14,28 @@ import { startSignedIn, tap } from './helpers';
  */
 
 test('strokes act only where the screen binds them, and the legend says so', async ({ page, request }) => {
+  await resetModules(request);
+  await giveModule(request, 'karim', 'brain');
   await startSignedIn(page, request, 'karim', 'study123');
 
   // Home binds no strokes: the legend does not offer any, and one changes nothing.
   await expect(page.getByText('Sweep your hand right')).toBeHidden();
   await page.keyboard.press('5'); // sweep right
-  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible();
 
-  // The library does bind a right sweep to Back.
-  await tap(page, 'Start studying');
-  await expect(page.getByRole('heading', { name: 'Choose an organ' })).toBeVisible();
+  // The module list does bind a right sweep to Back.
+  await tap(page, /My modules/);
+  await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
   await expect(page.getByText('Sweep your hand right')).toBeVisible();
   await page.keyboard.press('5');
-  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible();
 });
 
 test('in the viewer, strokes stay off until Air commands is switched on', async ({ page, request }) => {
+  await resetModules(request);
+  await giveModule(request, 'salma', 'heart');
   await startSignedIn(page, request, 'salma', 'study123');
-  await tap(page, 'Start studying');
-  await tap(page, 'Open Heart');
+  await openModule(page, /Open the Heart module/);
   await page.waitForTimeout(2500); // model load
 
   // Pinch and fist already mean zoom and rotate here, so drawing is off.
@@ -78,7 +81,7 @@ test('the hand pump opens your modules, and the route is timed', async ({ page, 
   await startSignedIn(page, request, 'nour', 'study123');
 
   // The legend offers it, because there is something to open.
-  await expect(page.getByText('Open, close, open')).toBeVisible();
+  await expect(page.getByText('Open, close, open', { exact: true })).toBeVisible();
 
   await page.keyboard.press('p'); // the dev adapter stands in for the camera
   await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible({ timeout: 10_000 });
@@ -88,11 +91,15 @@ test('the hand pump opens your modules, and the route is timed', async ({ page, 
 
 });
 
-test('the pump is not offered when there is nothing to open', async ({ page, request }) => {
+test('the pump works even when there is nothing to open, and says why', async ({ page, request }) => {
+  // Silence would be the worst answer here: a student who has been given
+  // nothing would not know whether the gesture failed or there is nothing yet.
   const { resetModules } = await import('./helpers');
   await resetModules(request);
   await startSignedIn(page, request, 'karim', 'study123');
-  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
-  // The legend must never advertise a gesture that would do nothing.
-  await expect(page.getByText('Open, close, open')).toBeHidden();
+  await expect(page.getByText('Open, close, open', { exact: true })).toBeVisible();
+
+  await page.keyboard.press('p');
+  await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/your teacher gives these out/i)).toBeVisible();
 });

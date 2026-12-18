@@ -36,10 +36,16 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
       <GestureButton id="viewer:zoom-in" className={s.tool} label="+" ariaLabel="Zoom in" disabled={atMax} onSelect={() => zoomBy(STEP)} />
       <GestureButton id="viewer:zoom-out" className={s.tool} label="–" ariaLabel="Zoom out" disabled={atMin} onSelect={() => zoomBy(1 / STEP)} />
       <GestureButton id="viewer:reset" className={s.tool} label="⟲" ariaLabel="Reset view" onSelect={resetView} />
+      {/* R12: a teacher has to be able to find this during a lecture, so it
+          carries its name rather than only an aria-label. */}
       <GestureButton
         id="viewer:ar"
         className={s.tool}
-        label="◳"
+        label={
+          <>
+            ◳<span className={s.toolLabel}>AR</span>
+          </>
+        }
         ariaLabel={arView ? 'AR view on: back to the 3D view' : 'AR view off: show the organ in the room'}
         selected={arView}
         onSelect={() => set({ arView: !arView })}

@@ -1,5 +1,6 @@
 # Python
 backend/.venv/
+training/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -9,6 +10,12 @@ backend/logs/*.jsonl
 backend/models/*.task
 backend/models/*.pt
 backend/models/*.onnx
+
+# The synthesised card dataset: 158 MB, and `build_dataset.py` reproduces it
+# exactly from a fixed seed. The trained ONNX *is* committed (861 KB) so the
+# object route works from a clone without a training run.
+training/data/
+training/out/*.pt
 
 # Node
 frontend/node_modules/

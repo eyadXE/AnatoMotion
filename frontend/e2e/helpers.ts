@@ -39,7 +39,8 @@ export async function startSignedIn(page: Page, request: APIRequestContext, user
   });
   await page.addInitScript((t) => localStorage.setItem('anatomotion.token', JSON.stringify(t)), token);
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
+  // A student's home is their modules and nothing else: there is no library.
+  await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible({ timeout: 20_000 });
   return { token, user };
 }
 
@@ -77,11 +78,18 @@ export async function resetModules(request: APIRequestContext): Promise<void> {
   }
 }
 
-/** Put one student into one module, for tests about what happens next. */
+/**
+ * Put one student into one module, for tests about what happens next.
+ *
+ * `quiz` ticks the teacher's quiz checkbox as well. The two are separate
+ * grants: a module is the model and the material, and its quiz only exists for
+ * a student once the teacher opens it.
+ */
 export async function giveModule(
   request: APIRequestContext,
   username: string,
   module: string,
+  opts: { quiz?: boolean } = {},
 ): Promise<{ id: string; name: string }> {
   const teacher = await apiLogin(request, 'hani', 'teach123');
   const headers = { ...LOCAL, Authorization: `Bearer ${teacher.token}` };
@@ -90,7 +98,17 @@ export async function giveModule(
     (u) => u.username === username,
   )!;
   await request.put(`${API}/modules/${module}/students/${student.id}`, { headers });
+  if (opts.quiz) {
+    await request.put(`${API}/modules/${module}/students/${student.id}/quiz`, { headers });
+  }
   return student;
+}
+
+/** Open a module from the student's home and land in its viewer. */
+export async function openModule(page: Page, name: string | RegExp) {
+  await tap(page, /My modules/);
+  await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
+  await tap(page, name);
 }
 
 /** Remove every question the teacher has written, for a known starting point. */

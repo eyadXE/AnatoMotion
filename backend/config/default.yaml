@@ -227,3 +227,12 @@ preview:
 lighting:
   dark_below: 55        # mean luminance (0-255) that triggers "It's a bit dark"
   ok_above: 70
+
+cards:                  # Phase IV item 2: the object route to a module
+  model: models/organ_cards.onnx  # trained by training/organ_cards.ipynb; absent -> the route is off
+  conf: 0.80            # minimum probability for the winning organ
+  hits: 4               # agreeing frames before a card counts as held up (~0.3 s)
+  misses: 2             # a blurred frame may be forgiven without restarting
+  every_s: 0.08         # how often the network runs; the card is not going anywhere
+  refractory_s: 3.0     # one card held up must not open two modules
+  min_width: 0.10       # a card smaller than this is across the room, not held up

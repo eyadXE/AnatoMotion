@@ -66,3 +66,28 @@
 .chipTodo { color: var(--text-muted); }
 .chip small { color: var(--text-muted); }
 .struggled { color: var(--warning); }
+
+/* R9: a student card and its quiz checkbox are two separate dwell targets. */
+.studentCell {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+
+.quizBox {
+  min-height: clamp(56px, 6vh, 72px);
+  font-size: var(--fs-caption);
+}
+
+.quizBoxOn {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* R10: the attention figures under a quiz score. */
+.focus {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: calc(var(--fs-caption) * 0.85);
+}

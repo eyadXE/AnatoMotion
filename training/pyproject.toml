@@ -1,0 +1,25 @@
+[project]
+name = "anatomotion-training"
+version = "0.1.0"
+description = "Organ-card CNN: dataset synthesis, training from scratch, ONNX export"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "numpy>=2.0",
+    "opencv-python>=5.0.0.93",
+    "pillow>=10",
+    "matplotlib>=3.8",
+    "torch>=2.4",
+    "onnx>=1.16",
+    "jupyter>=1.0",
+]
+
+[tool.uv.sources]
+# CPU wheels only. The model is ~250 K parameters on 112 x 112 inputs and
+# trains in a couple of minutes on a laptop CPU; the CUDA build is ~2.5 GB,
+# which this machine does not have the disk for and does not need.
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

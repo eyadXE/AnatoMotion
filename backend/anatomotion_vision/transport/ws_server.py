@@ -267,11 +267,19 @@ class VisionServer:
             set_strokes = getattr(self.source, "set_strokes", None)
             if callable(set_strokes):
                 set_strokes(self.active_strokes)
+            # Item 2: only the screens that can act on a card look for one, the
+            # same rule the gestures follow - a detector running where nothing
+            # would happen is CPU spent on a false positive waiting to happen.
+            watch_cards = bool(msg.get("watchCards"))
+            set_cards = getattr(self.source, "set_cards", None)
+            if callable(set_cards):
+                set_cards(watch_cards)
             log.info(
-                "context: screen=%s bindings=%s strokes=%s",
+                "context: screen=%s bindings=%s strokes=%s cards=%s",
                 self.screen,
                 self.active_bindings,
                 self.active_strokes,
+                watch_cards,
             )
         elif kind == "calibrate":
             reply = self.source.calibrate(msg)
@@ -311,6 +319,9 @@ class VisionServer:
             drain_actions = getattr(self.source, "drain_actions", None)
             if callable(drain_actions):
                 payloads.extend(json.dumps(protocol.action_message(a)) for a in drain_actions())
+            drain_cards = getattr(self.source, "drain_cards", None)
+            if callable(drain_cards):
+                payloads.extend(json.dumps(protocol.card_message(c)) for c in drain_cards())
             payloads.append(json.dumps(protocol.frame_message(self.source.take_frame())))
             if self.clients:
                 await asyncio.gather(*(self._safe_send(ws, payloads) for ws in list(self.clients)))

@@ -158,7 +158,11 @@ export function QuizScreen() {
   useEffect(() => {
     if (!question || done) return;
     return useContext.subscribe((state) => {
-      if (state.expression === 'confused' || state.expression === 'frustrated') {
+      if (
+        state.expression === 'confused' ||
+        state.expression === 'frustrated' ||
+        state.expression === 'sad'
+      ) {
         confused.current.add(question.id);
       }
     });

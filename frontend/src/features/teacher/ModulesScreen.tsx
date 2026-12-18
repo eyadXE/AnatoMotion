@@ -7,6 +7,7 @@ import {
   listModules,
   myModules,
   removeFromModule,
+  setModuleQuiz,
   type Enrolment,
   type Module,
 } from '../../core/modules';
@@ -27,6 +28,12 @@ import s from './Teacher.module.css';
  * take them out. The card shows which it is, so the gesture is reversible and
  * the state is never in doubt - the thing an air interface gets wrong most
  * often is leaving you unsure whether anything happened.
+ *
+ * Each card carries a second, smaller target: the **quiz checkbox** (R9).
+ * Being in a module is the model and the material; the quiz is set separately,
+ * because a teacher hands out the reading first and opens the quiz when the
+ * class is ready for it. The box only exists once the student is in the module,
+ * so it can never be ticked for somebody who has nothing to be quizzed on.
  */
 export function ModulesScreen() {
   useScreen('modules');
@@ -76,6 +83,29 @@ export function ModulesScreen() {
     }
   }
 
+  /** R9: the quiz checkbox. Only reachable for a student already in the module. */
+  async function toggleQuiz(student: PublicUser) {
+    if (!picked || busy) return;
+    const entry = enrolled[picked]?.[student.id];
+    if (!entry) return;
+    const next = !entry.quizAssigned;
+    setBusy(student.id);
+    try {
+      await setModuleQuiz(picked, student.id, next);
+      log({ event: 'select', targetId: `quiz:${picked}:${next ? 'set' : 'clear'}`, method: 'dwell', dwellMs: 0 });
+      showToast(
+        next
+          ? `${module?.name} quiz set for ${student.name}`
+          : `${module?.name} quiz closed for ${student.name}`,
+      );
+      await refresh();
+    } catch {
+      showToast('Could not change that — is the service running?');
+    } finally {
+      setBusy(null);
+    }
+  }
+
   useBindings([
     B.point(),
     B.dwell(picked ? 'Add or remove' : 'Open'),
@@ -114,7 +144,11 @@ export function ModulesScreen() {
                     <span>
                       <b>{m.name}</b>
                       <small>
-                        {result ? `Quiz done — ${result.score}/${result.total}` : `${m.questions} questions at the end`}
+                        {result
+                          ? `Quiz done — ${result.score}/${result.total}`
+                          : mine[m.id]?.quizAssigned
+                            ? `Quiz open · ${m.questions} questions`
+                            : 'Material only — no quiz set yet'}
                       </small>
                     </span>
                   }
@@ -174,7 +208,10 @@ export function ModulesScreen() {
       <div className={s.wrap}>
         <div className={s.head}>
           <h1>{module?.name}</h1>
-          <p>Hold still on a student to give them this module. Hold again to take it away.</p>
+          <p>
+            Hold still on a student to give them this module, and again to take it away. The <b>Quiz</b> box under
+            each one opens its quiz — the material and the quiz are separate.
+          </p>
         </div>
         {students.length === 0 ? (
           <p className={s.empty}>
@@ -191,41 +228,64 @@ export function ModulesScreen() {
                 .join('');
               const entry = picked ? enrolled[picked]?.[student.id] : undefined;
               const result = entry?.result;
+              const quizOn = Boolean(entry?.quizAssigned);
               return (
-                <GestureButton
-                  key={student.id}
-                  id={`module:student:${student.id}`}
-                  className={`${s.card} ${on ? s.cardOn : ''}`}
-                  selected={on}
-                  disabled={busy !== null}
-                  ariaLabel={`${student.name}${on ? ', has this module' : ', does not have this module'}`}
-                  icon={
-                    student.avatarPhoto ? (
-                      <img className={s.avatar} src={apiAssetUrl(student.avatarPhoto)} alt="" />
-                    ) : (
-                      <span
-                        className={s.avatar}
-                        style={{ background: `var(${SYSTEM_COLOR_VAR.cardiovascular})` }}
-                        aria-hidden
-                      >
-                        {initials}
+                <div key={student.id} className={s.studentCell}>
+                  <GestureButton
+                    id={`module:student:${student.id}`}
+                    className={`${s.card} ${on ? s.cardOn : ''}`}
+                    selected={on}
+                    disabled={busy !== null}
+                    ariaLabel={`${student.name}${on ? ', has this module' : ', does not have this module'}`}
+                    icon={
+                      student.avatarPhoto ? (
+                        <img className={s.avatar} src={apiAssetUrl(student.avatarPhoto)} alt="" />
+                      ) : (
+                        <span
+                          className={s.avatar}
+                          style={{ background: `var(${SYSTEM_COLOR_VAR.cardiovascular})` }}
+                          aria-hidden
+                        >
+                          {initials}
+                        </span>
+                      )
+                    }
+                    label={
+                      <span>
+                        <b>{student.name}</b>
+                        <small>
+                          {on
+                            ? result
+                              ? `Scored ${result.score}/${result.total}`
+                              : quizOn
+                                ? 'Has it — quiz open, not taken yet'
+                                : 'Has the material — quiz not set'
+                            : 'Not in this module'}
+                        </small>
                       </span>
-                    )
-                  }
-                  label={
-                    <span>
-                      <b>{student.name}</b>
-                      <small>
-                        {on
-                          ? result
-                            ? `Scored ${result.score}/${result.total}`
-                            : 'Has it — not taken the quiz yet'
-                          : 'Not in this module'}
-                      </small>
-                    </span>
-                  }
-                  onSelect={() => void toggle(student)}
-                />
+                    }
+                    onSelect={() => void toggle(student)}
+                  />
+                  {on && (
+                    <GestureButton
+                      id={`module:quiz:${student.id}`}
+                      className={`${s.quizBox} ${quizOn ? s.quizBoxOn : ''}`}
+                      selected={quizOn}
+                      disabled={busy !== null}
+                      ariaLabel={
+                        quizOn
+                          ? `${student.name}: this module's quiz is set. Hold still to close it.`
+                          : `${student.name}: set this module's quiz. Hold still to open it.`
+                      }
+                      label={
+                        <span>
+                          {quizOn ? '☑' : '☐'} Quiz
+                        </span>
+                      }
+                      onSelect={() => void toggleQuiz(student)}
+                    />
+                  )}
+                </div>
               );
             })}
           </div>

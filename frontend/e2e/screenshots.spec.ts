@@ -45,7 +45,7 @@ test('capture the welcome flow and the student home screen', async ({ page, requ
   // 6. A student's start menu, with their modules first.
   await markCalibrated(request, 'nour', 'study123');
   await signInAs(page, request, 'nour', 'study123');
-  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${DIR}/06-student-home.png` });
 });
@@ -53,7 +53,7 @@ test('capture the welcome flow and the student home screen', async ({ page, requ
 test('capture the context adaptations: assigned work, quiz and lecture', async ({ page, request }) => {
   // --- student: a module in the viewer, then its quiz
   await resetModules(request);
-  await giveModule(request, 'omar', 'heart');
+  await giveModule(request, 'omar', 'heart', { quiz: true });
 
   await signInAs(page, request, 'omar', 'study123');
   await tap(page, /My modules/);
@@ -71,8 +71,8 @@ test('capture the context adaptations: assigned work, quiz and lecture', async (
 
   // --- the AR view
   await signInAs(page, request, 'omar', 'study123');
-  await tap(page, 'Start studying');
-  await tap(page, 'Open Heart');
+  await tap(page, /My modules/);
+  await tap(page, /Open the Heart module/);
   await page.waitForTimeout(2500);
   await tap(page, /AR view off/);
   await expect(page.getByText(/hold the marker up/)).toBeVisible({ timeout: 10_000 });
@@ -90,8 +90,8 @@ test('capture the context adaptations: assigned work, quiz and lecture', async (
   // --- teacher: the lecture layout
   await markCalibrated(request, 'hani', 'teach123');
   await signInAs(page, request, 'hani', 'teach123');
-  await expect(page.getByRole('button', { name: /Start a lecture/ })).toBeVisible({ timeout: 20_000 });
-  await tap(page, /Start a lecture/);
+  await expect(page.getByRole('button', { name: /Start teaching/ })).toBeVisible({ timeout: 20_000 });
+  await tap(page, /Start teaching/);
   await tap(page, 'Open Heart');
   await expect(page.getByText(/Lecture mode/)).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(2000);

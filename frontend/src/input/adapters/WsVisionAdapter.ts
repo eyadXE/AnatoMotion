@@ -3,6 +3,7 @@ import {
   parseServerMsg,
   type Anchor,
   type AwarenessMsg,
+  type CardMsg,
   type FaceMsg,
   type CalibrationMsg,
   type ClientMsg,
@@ -36,6 +37,7 @@ export class WsVisionAdapter implements InputAdapter {
   private calibrationListeners = new Set<Listener<CalibrationMsg>>();
   private anchorListeners = new Set<Listener<Anchor | null>>();
   private faceListeners = new Set<Listener<FaceMsg>>();
+  private cardListeners = new Set<Listener<CardMsg>>();
   private state: ServiceState = {
     connection: 'connecting',
     status: null,
@@ -110,6 +112,12 @@ export class WsVisionAdapter implements InputAdapter {
     return () => this.faceListeners.delete(cb);
   }
 
+  /** An organ card held up to the camera (item 2: the object route). */
+  onCard(cb: Listener<CardMsg>): () => void {
+    this.cardListeners.add(cb);
+    return () => this.cardListeners.delete(cb);
+  }
+
   send(msg: ClientMsg): boolean {
     return this.sendRaw(msg);
   }
@@ -158,6 +166,9 @@ export class WsVisionAdapter implements InputAdapter {
         break;
       case 'face':
         for (const cb of this.faceListeners) cb(msg);
+        break;
+      case 'card':
+        for (const cb of this.cardListeners) cb(msg);
         break;
       case 'frame':
         this.handleFrame(msg);

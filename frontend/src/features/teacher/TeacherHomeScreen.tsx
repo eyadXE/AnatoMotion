@@ -47,7 +47,7 @@ export function TeacherHomeScreen() {
             className={s.tall}
             label={
               <span>
-                Modules<small>Choose a module, then put students in or take them out</small>
+                Modules & students<small>Put students in a module, and tick the box to open its quiz</small>
               </span>
             }
             onSelect={() => navigate({ name: 'modules' })}
@@ -58,7 +58,7 @@ export function TeacherHomeScreen() {
             className={s.tall}
             label={
               <span>
-                Class progress<small>Who has studied what, their quiz scores, and where they struggled</small>
+                Results<small>Quiz scores, where they struggled, and how much of the quiz they watched</small>
               </span>
             }
             onSelect={() => navigate({ name: 'class' })}
@@ -69,7 +69,7 @@ export function TeacherHomeScreen() {
             className={s.tall}
             label={
               <span>
-                Start a lecture<small>Big labels for the room, nothing recorded to your own progress</small>
+                Start teaching<small>Choose a module, then the 3D model or the AR view — big labels for the room</small>
               </span>
             }
             onSelect={() => {

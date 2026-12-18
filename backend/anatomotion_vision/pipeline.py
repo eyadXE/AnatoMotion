@@ -11,6 +11,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,7 @@ from .interpretation.interpreter import Interpreter, Step
 from .interpretation.affect import AffectReader
 from .interpretation.gaze import GazeEstimator, on_screen, region_at
 from .perception.anchor import MarkerAnchor, PalmAnchor
+from .perception.cards import CardDetector, CardDetectorConfig
 from .perception.face import FaceIdentifier, FaceTracker
 from .perception.hands import HandTracker
 from .perception.pen.base import PenDetector
@@ -35,6 +37,16 @@ from .preview import render_preview
 from .services.context import ContextService
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class CardEvent:
+    """One organ card recognised, ready for `protocol.card_message`."""
+
+    ts: float
+    organ: str
+    conf: float
+    box: tuple[float, float, float, float]
 
 
 class LivePipeline:
@@ -109,6 +121,15 @@ class LivePipeline:
         self.pen_strokes = StrokeWatcher("pen", pen_templates(), acfg.get("pen", {}))
         self.hand_strokes = StrokeWatcher("hand", hand_templates(), acfg.get("hand", {}))
         self._actions: list[ActionEvent] = []
+
+        # Item 2, the object route: a CNN of our own that recognises the six
+        # organ cards. Off until a screen asks for it (`set_cards`), because
+        # most screens could do nothing with a card anyway.
+        self.cards = CardDetector(
+            CardDetectorConfig.from_config(config.get("cards", {})), root=root
+        )
+        self.cards_enabled = False
+        self._card_events: list[CardEvent] = []
 
         self._lock = threading.Lock()
         self._state = FrameState()
@@ -514,6 +535,8 @@ class LivePipeline:
                 self._fps = 1 / dt if self._fps == 0 else 0.9 * self._fps + 0.1 / dt
             if self.ar_enabled:
                 self._update_ar(frame.image, hands, now_hint=time.monotonic())
+            if self.cards_enabled:
+                self._watch_cards(frame.image, now)
             luminance = self._update_lighting(frame.image)
             self.context.observe(
                 luminance=luminance,
@@ -614,6 +637,34 @@ class LivePipeline:
         event = self.hand_strokes.push(wrist, now)
         if event:
             self._actions.append(event)
+
+    def _watch_cards(self, bgr: Any, now: float) -> None:
+        """Item 2: is an organ card being held up to the camera.
+
+        The detector reports only the frame on which it is sure, so there is
+        one event per card shown and nothing to debounce here.
+        """
+        found = self.cards.update(bgr, now)
+        if found is None:
+            return
+        log.info("organ card: %s (%.2f)", found.organ, found.conf)
+        with self._lock:
+            self._card_events.append(
+                CardEvent(ts=now, organ=found.organ, conf=found.conf, box=found.box)
+            )
+
+    def drain_cards(self) -> list[CardEvent]:
+        with self._lock:
+            events, self._card_events = self._card_events, []
+        return events
+
+    def set_cards(self, enabled: bool) -> None:
+        """Switch the organ-card detector on for the screens that use it."""
+        if enabled == self.cards_enabled:
+            return
+        self.cards_enabled = enabled
+        self.cards.reset()
+        log.info("organ-card detector %s", "on" if enabled else "off")
 
     def drain_actions(self) -> list[ActionEvent]:
         with self._lock:

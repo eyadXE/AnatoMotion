@@ -70,7 +70,7 @@ test('student: a module from the teacher appears on the start menu', async ({ pa
   await signInAs(page, request, 'salma', 'study123');
   const modules = page.getByRole('button', { name: /My modules/ });
   await expect(modules).toBeVisible({ timeout: 20_000 });
-  await expect(modules).toContainText('1 from your teacher');
+  await expect(modules).toContainText('1 module');
 
   await tap(page, /My modules/);
   await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
@@ -91,7 +91,7 @@ test('a student cannot give out modules, even by calling the API', async ({ page
 
 test('signing out returns to the welcome screen', async ({ page, request }) => {
   await signInAs(page, request, 'laila', 'study123');
-  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible({ timeout: 20_000 });
   await tap(page, 'Sign out');
   await expect(page.getByRole('dialog')).toContainText('Sign out?');
   await tap(page, /^Sign out$/);

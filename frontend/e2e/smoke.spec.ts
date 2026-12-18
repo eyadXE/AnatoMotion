@@ -1,20 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { startSignedIn, tap } from './helpers';
+import { giveModule, openModule, resetModules, startSignedIn, tap } from './helpers';
 
 // Every study-stage test begins signed in as a student who has already
 // calibrated: the camera and the gestures are what these tests are about.
-test('Home → Library → Viewer → select part → Back', async ({ page, request }) => {
+test('Home → My modules → Viewer → select part → Back', async ({ page, request }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
+  await resetModules(request);
+  await giveModule(request, 'nour', 'heart');
   await startSignedIn(page, request, 'nour', 'study123');
 
-  await tap(page, 'Start studying');
-  await expect(page.getByRole('heading', { name: 'Choose an organ' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Open / })).toHaveCount(6);
-
-  await tap(page, 'Open Heart');
-  await expect(page.getByText('Organ overview')).toBeVisible();
+  // A student has one door: their own modules. The library is the teacher's.
+  await openModule(page, /Open the Heart module/);
+  await expect(page.getByText('Organ overview')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(3000); // model load
 
   // point at the middle of the 3D stage, then pinch-tap the part under the cursor
@@ -34,12 +33,23 @@ test('Home → Library → Viewer → select part → Back', async ({ page, requ
   await expect(page.getByRole('heading', { name: 'Clinical relevance' })).toBeVisible({ timeout: 3000 });
 
   await tap(page, 'Back');
-  await expect(page.getByRole('heading', { name: 'Choose an organ' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
 
   // swipe right (Backspace in dev mode) = Back to home
   await page.keyboard.press('Backspace');
-  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('a student is offered no way into the library', async ({ page, request }) => {
+  // R1: a student only ever sees what their teacher gave them. The library is
+  // the teacher's lecture chooser. (That a student who reaches it anyway is
+  // sent to their modules is checked in LibraryScreen's own unit test - there
+  // is no navigation left here that can get them there to try it.)
+  await resetModules(request);
+  await startSignedIn(page, request, 'omar', 'study123');
+  await expect(page.getByRole('button', { name: 'Start studying' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Choose a module to teach/ })).toHaveCount(0);
 });
 
 test('Open palm opens the pause menu; Exit asks for confirmation', async ({ page, request }) => {

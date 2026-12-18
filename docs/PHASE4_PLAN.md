@@ -42,36 +42,36 @@ organ in the room.
 
 ### A. Make the gestures provably work (R14)
 - [x] A1 The one-hand rule: a lone hand gestures as well as points
-- [ ] A2 Harden it - a flickering colour-pen detection must not silence the gestures
-- [ ] A3 `scripts/gesture-doctor.py`: a live readout of exactly what the service sees
-- [ ] A4 Tests for both
+- [x] A2 Harden it - a flickering colour-pen detection must not silence the gestures
+- [x] A3 `scripts/gesture-doctor.py`: a live readout of exactly what the service sees
+- [x] A4 Tests for both
 
 ### B. The student's workflow (R1, R3, R4)
-- [ ] B1 The student's home reveals modules by gesture, card, or pointer - and nothing else
-- [ ] B2 The organ library is the teacher's lecture chooser, not a student door
-- [ ] B3 A module opened by a student always offers its quiz
-- [ ] B4 An expression badge while studying, with the confidence behind it
+- [x] B1 The student's home reveals modules by gesture, card, or pointer - and nothing else
+- [x] B2 The organ library is the teacher's lecture chooser, not a student door
+- [x] B3 A module opened by a student always offers its quiz
+- [x] B4 An expression badge while studying, with the confidence behind it
 
 ### C. The quiz (R5, R6, R9)
-- [ ] C1 `quizAssigned` per enrolment, set by the teacher
-- [ ] C2 A focus monitor during the quiz: off-screen gaze and a missing face
-- [ ] C3 A spoken alert when attention leaves the exam
-- [ ] C4 Focus and look-away figures stored with the result
+- [x] C1 `quizAssigned` per enrolment, set by the teacher
+- [x] C2 A focus monitor during the quiz: off-screen gaze and a missing face
+- [x] C3 A spoken alert when attention leaves the exam
+- [x] C4 Focus and look-away figures stored with the result
 
 ### D. The teacher's workflow (R7-R12)
-- [ ] D1 Modules and students on one screen
-- [ ] D2 The quiz checkbox per student
-- [ ] D3 Results: score, focus percentage, look-aways
-- [ ] D4 Start teaching -> module -> lecture view
-- [ ] D5 The AR option in the lecture view, verified
+- [x] D1 Modules and students on one screen
+- [x] D2 The quiz checkbox per student
+- [x] D3 Results: score, focus percentage, look-aways
+- [x] D4 Start teaching -> module -> lecture view
+- [ ] D5 The AR option in the lecture view - labelled and wired; needs a marker in front of the real camera
 
 ### E. The organ-card CNN (R2a, R13)
-- [ ] E1 A dataset built from the six organ thumbnails
-- [ ] E2 A notebook: preprocessing, training from scratch, loss curves
-- [ ] E3 ONNX export, and the detector behind `cv2.dnn`
-- [ ] E4 A card opens its module directly, timed as the object route
-- [ ] E5 A folder of cards to show on a phone in the demo
+- [x] E1 A dataset built from the six organ thumbnails
+- [x] E2 A notebook: preprocessing, training from scratch, loss curves
+- [x] E3 ONNX export, and the detector behind `cv2.dnn`
+- [x] E4 A card opens its module directly, timed as the object route
+- [x] E5 A folder of cards to show on a phone in the demo
 
 ### F. Documentation and tests
 - [ ] F1 Requirement docs updated for the changed meanings
-- [ ] F2 End-to-end tests for both workflows
+- [x] F2 End-to-end tests for both workflows

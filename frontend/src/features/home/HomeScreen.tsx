@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { APP_NAME } from '../../app.config';
 import { useAuth } from '../../core/auth';
 import { useContext } from '../../core/context';
-import { contentUrl } from '../../core/content';
 import { flushProfileSync } from '../../core/profileSync';
+import { contentUrl } from '../../core/content';
 import { useApp } from '../../core/store';
 import { myModules, type Enrolment } from '../../core/modules';
-import { beginRoute } from '../../core/routeTiming';
+import { useCardRoute } from '../../core/cardRoute';
+import { loadOrgans, type Organ } from '../../core/content';
+import { beginRoute, completeRoute } from '../../core/routeTiming';
 import { useScreen } from '../../core/useScreen';
 import { B, useBindings } from '../../input/bindings';
 import { GestureButton } from '../../ui/GestureButton';
@@ -40,7 +42,9 @@ export function HomeScreen() {
   const user = useAuth((st) => st.user);
   const logout = useAuth((st) => st.logout);
   const lectureMode = useContext((c) => c.lectureMode);
+  const showToast = useApp((st) => st.showToast);
   const [mine, setMine] = useState<Record<string, Enrolment>>({});
+  const [organs, setOrgans] = useState<Organ[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -49,6 +53,7 @@ export function HomeScreen() {
       .catch(() => setMine({}))
       .finally(() => setLoaded(true));
   }, []);
+  useEffect(() => void loadOrgans().then(setOrgans), []);
 
   const isTeacher = user?.role === 'teacher';
   const moduleCount = Object.keys(mine).length;
@@ -63,6 +68,30 @@ export function HomeScreen() {
     beginRoute(how);
     navigate({ name: 'modules' });
   };
+
+  /**
+   * The object route: a card goes **straight into its module**, skipping the
+   * list. That one-step-versus-two difference is the whole comparison, and the
+   * route timing records which one was taken.
+   *
+   * A card for a module this student does not have says so and stays put.
+   * Opening a lesson nobody gave them would be a worse answer than a sentence.
+   */
+  const onCard = useCallback(
+    (msg: { organ: string }) => {
+      if (isTeacher) return;
+      const name = organs.find((o) => o.id === msg.organ)?.name ?? msg.organ;
+      if (!mine[msg.organ]) {
+        showToast(`${name} is not one of your modules yet.`);
+        return;
+      }
+      beginRoute('object');
+      completeRoute(msg.organ);
+      navigate({ name: 'viewer', params: { organ: msg.organ, module: msg.organ } });
+    },
+    [isTeacher, mine, organs, navigate, showToast],
+  );
+  useCardRoute(onCard, !isTeacher && loaded);
 
   useBindings([
     B.point(),
