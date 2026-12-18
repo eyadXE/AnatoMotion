@@ -17,6 +17,12 @@ backend/models/*.onnx
 training/data/
 training/out/*.pt
 
+# Real camera frames captured for training (capture_frames.py). These are
+# photographs of whoever was in shot, so they never leave the machine. The
+# model trained from them is committed; the frames are not.
+training/negatives/
+training/positives/
+
 # Node
 frontend/node_modules/
 frontend/dist/
