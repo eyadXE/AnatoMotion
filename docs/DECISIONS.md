@@ -637,12 +637,12 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      `thumb_up_extend` separates them (a fist measures 0.42, an open palm 0.59, a thumbs-up 0.75),
      the hold went from 0.4 s to 0.7 s, and the thumbs-up stands down entirely while a pump is
      under way.
-191. **G8: counting on one hand answers a multiple-choice question.** Pointing at a small target in
-     the air and holding still is the slowest thing in the interface, and in a quiz it is pure
-     overhead - the student has already decided. Four answers become four *shapes* rather than four
-     positions, so a shaky pointer cannot pick the wrong one. The thumb must be folded for every
-     count: that is how people count on one hand, and it keeps "four" from being the same shape as
-     a hand resting open in the frame.
+191. **Counting on one hand to answer a quiz was tried and removed.** Holding up 1-4 fingers to
+     pick an option tested cleanly - each count matched exactly one option, and an open palm, a
+     fist and a thumbs-up answered nothing - but it was a second way to do something the pen
+     already does well, and a second thing for a student to learn in the one place where they
+     should be thinking about the anatomy. A quiz is answered with the pen: point and hold still,
+     or pinch-tap. The gesture is gone rather than left dark.
 192. **Being focused is worth saying too.** The expression badge had something to say when a
      student looked confused or tired and nothing at all when they were doing well, which is a
      strange way to watch somebody. Forty-five seconds of engagement sends a few balloons up, and

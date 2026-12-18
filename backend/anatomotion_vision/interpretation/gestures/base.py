@@ -15,18 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-GestureName = Literal[
-    "pinch_tap",
-    "pinch_hold",
-    "grab",
-    "thumbs_up",
-    "hand_pump",
-    # Counting on one hand, to answer a multiple-choice question.
-    "fingers_1",
-    "fingers_2",
-    "fingers_3",
-    "fingers_4",
-]
+GestureName = Literal["pinch_tap", "pinch_hold", "grab", "thumbs_up", "hand_pump"]
 Phase = Literal["start", "progress", "end", "cancel"]
 
 ALL_GESTURES: tuple[GestureName, ...] = (
@@ -37,11 +26,6 @@ ALL_GESTURES: tuple[GestureName, ...] = (
     "thumbs_up",
     # G7, Phase IV item 2: open, fist, open - the gesture route to your modules
     "hand_pump",
-    # G8: hold up 1-4 fingers to pick that option. See `fingers.py`.
-    "fingers_1",
-    "fingers_2",
-    "fingers_3",
-    "fingers_4",
 )
 
 

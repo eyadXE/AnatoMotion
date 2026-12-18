@@ -14,7 +14,6 @@ someone who picks up no pen and raises one hand would get a cursor and no gestur
 | G2 | Pinch hold + push/pull | NDH | Keep pinching; move toward / away from camera; up/down | Zoom; scroll when pointing at the info panel | Viewer |
 | G3 | Grab + move | NDH | Fist held 0.15 s, then move | Rotate the model | Viewer |
 | G6 | Thumbs-up | NDH | Thumb clearly out and up, fingers curled, held still 0.7 s | **Menu** everywhere; **Confirm** inside a dialog | every screen; dialogs |
-| G8 | Count 1–4 | NDH | That many fingers up, **thumb folded in**, 0.6 s | Pick that option | Quiz (choice questions) |
 | G7 | Hand pump | NDH | Open, close to a fist, open again, within 1.6 s | Open my modules | Start menu |
 | F1 | Finger pointer | DH | Index fingertip | Replaces the pen after 3 s without it, or always in *Hand only* | everywhere |
 

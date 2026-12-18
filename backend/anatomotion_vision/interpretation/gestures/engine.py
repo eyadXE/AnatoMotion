@@ -14,7 +14,6 @@ from typing import Any, Protocol
 from ..features import HandFeatures
 from .base import ALL_GESTURES, GestureName, Output
 from .grab import GrabConfig, GrabMachine
-from .fingers import COUNTS, finger_pose
 from .hold import HoldConfig, HoldMachine, thumbs_up_pose
 from .pinch import PinchConfig, PinchMachine
 from .pump import PumpConfig, PumpMachine
@@ -39,30 +38,14 @@ class GestureEngine:
             HoldConfig.from_config({"hold_s": 0.7, "still_tol": 0.045, **cfg.get("thumbs_up", {})}),
         )
         self.pump = PumpMachine(PumpConfig.from_config(cfg.get("hand_pump", {})))
-        # G8: counting on one hand. One held-pose machine per count, which is
-        # the same machinery the thumbs-up uses - a count is a pose you hold.
-        finger_cfg = HoldConfig.from_config(
-            {"hold_s": 0.6, "still_tol": 0.06, **cfg.get("fingers", {})}
-        )
-        self.fingers = {
-            n: HoldMachine(f"fingers_{n}", finger_pose(n), finger_cfg) for n in COUNTS
-        }
         # machine -> gestures it can emit
         self._machines: list[tuple[Machine, frozenset[GestureName]]] = [
             (self.pinch, frozenset({"pinch_tap", "pinch_hold"})),
             (self.grab, frozenset({"grab"})),
             (self.thumbs_up, frozenset({"thumbs_up"})),
             (self.pump, frozenset({"hand_pump"})),
-            *((m, frozenset({f"fingers_{n}"})) for n, m in self.fingers.items()),
         ]
-        # Only one timed hold may be forming at a time, so a hand on its way
-        # from one shape to another cannot start two answers at once.
-        self._exclusive: list[Machine] = [
-            self.pinch,
-            self.grab,
-            self.thumbs_up,
-            *self.fingers.values(),
-        ]
+        self._exclusive: list[Machine] = [self.pinch, self.grab, self.thumbs_up]
         self.bindings: frozenset[GestureName] = frozenset(ALL_GESTURES)
 
     def set_bindings(self, bindings: Iterable[str] | None) -> None:

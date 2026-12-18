@@ -109,7 +109,6 @@ Three things worth knowing:
 | ✊ Fist and move | Rotate the model |
 | 👍 **Thumbs-up, held still 0.7 s** | **The menu.** Inside a dialog it confirms instead |
 | ✊ **Open, close, open** | Your modules (student start menu) |
-| ☝️✌️🤟🖖 **1–4 fingers, thumb folded in** | Pick that answer in a quiz |
 | ◯ ✓ ✗ ? ← → drawn in the air | Screen-specific; the legend says which |
 
 ## The AR view

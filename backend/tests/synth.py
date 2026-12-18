@@ -18,10 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-#: `count_1` .. `count_4` are the G8 counting shapes: that many fingers up,
-#: thumb folded in - which is how people count on one hand, and what keeps
-#: "four" from being the same shape as a hand resting open in the frame.
-Pose = Literal["open", "fist", "pinch", "thumbs_up", "count_1", "count_2", "count_3", "count_4"]
+Pose = Literal["open", "fist", "pinch", "thumbs_up"]
 ASPECT = 16 / 9
 FPS = 30.0
 
@@ -31,8 +28,6 @@ _THUMB = {
     "thumbs_up": [(-0.25, 0.2), (-0.45, 0.4), (-0.5, 0.8), (-0.52, 1.15)],
     "pinch": [(-0.25, 0.2), (-0.45, 0.4), (-0.6, 0.7), (-0.5, 1.0)],
 }
-# Counting folds the thumb in, exactly as a fist does.
-_THUMB.update({f"count_{n}": _THUMB["fist"] for n in (1, 2, 3, 4)})
 _MCPS = [(-0.3, 0.95), (0.0, 1.0), (0.27, 0.93), (0.5, 0.8)]
 _SPREAD = [-0.08, 0.0, 0.06, 0.12]
 
@@ -54,8 +49,6 @@ def hand_space(pose: Pose) -> list[tuple[float, float]]:
             state = "extended"
         elif pose == "pinch":
             state = "pinch" if i == 0 else "extended"
-        elif pose.startswith("count_"):
-            state = "extended" if i < int(pose[-1]) else "curled"
         else:
             state = "curled"
         pts += _finger(i, state)  # type: ignore[arg-type]

@@ -232,21 +232,6 @@ export function QuizScreen() {
       .catch(() => showToast('Saved locally — could not reach the service'));
   };
 
-  /**
-   * G8: counting on one hand answers the question (R: "hand signature numbers").
-   *
-   * Only on a choice question, and only for the options that exist - the
-   * legend must never offer a count that would do nothing. A `point` question
-   * is answered on the model itself, where there is nothing to number.
-   */
-  const choiceCount = question?.type === 'choice' ? (question.options ?? []).length : 0;
-  const countBindings =
-    done || feedback !== null
-      ? []
-      : ([1, 2, 3, 4] as const)
-          .filter((n) => n <= choiceCount)
-          .map((n) => B.option(n, (question?.options ?? [])[n - 1] ?? `Option ${n}`, () => answer(n - 1)));
-
   useBindings(
     done
       ? [
@@ -259,7 +244,6 @@ export function QuizScreen() {
           B.point(),
           B.dwell(question?.type === 'point' ? 'Answer' : 'Choose'),
           B.tap('Answer now'),
-          ...countBindings,
           B.menu(() => setPaused(true)),
         ],
   );
@@ -421,11 +405,6 @@ export function QuizScreen() {
         </div>
 
         <AttentionStrip monitor={focus.current} />
-        {choiceCount > 0 && (
-          <p className={s.countHint}>
-            ✋ Or hold up that many fingers — <b>1</b> to <b>{choiceCount}</b>, thumb folded in.
-          </p>
-        )}
         <p className={s.prompt}>{question?.prompt ?? 'Loading…'}</p>
 
         <div className={s.body}>
@@ -435,15 +414,7 @@ export function QuizScreen() {
                 <GestureButton
                   key={option}
                   id={`quiz:option:${i}`}
-                  // The number is the whole point of G8: it has to be on the
-                  // button, or counting is a gesture you have to be told about.
-                  label={
-                    <span className={s.choiceLabel}>
-                      <b className={s.choiceNumber}>{i + 1}</b>
-                      <span>{option}</span>
-                    </span>
-                  }
-                  ariaLabel={`Option ${i + 1}: ${option}`}
+                  label={option}
                   className={s.choice}
                   disabled={feedback !== null}
                   onSelect={() => answer(i)}
