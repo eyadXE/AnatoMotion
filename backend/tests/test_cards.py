@@ -397,3 +397,24 @@ def test_a_bigger_card_is_solved_as_a_nearer_one():
         assert pose is not None
         distances.append(pose.position[2])
     assert distances[1] < distances[0] * 0.75
+
+
+@pytest.mark.skipif(not MODEL.exists(), reason="organ_cards.onnx not built yet")
+@pytest.mark.parametrize("organ", ["heart", "brain", "lungs", "kidney"])
+def test_the_whole_path_fires_on_a_card_and_not_on_a_room(organ):
+    """Classifier + geometric gate + the frame counter, at the size a webcam sees."""
+    detector = CardDetector(CardDetectorConfig(model=str(MODEL), every_s=0.0))
+    assert detector.ready
+
+    frame, _ = render_card_in_frame(organ)
+    fired = [detector.update(frame, 100.0 + i / 30) for i in range(12)]
+    hits = [f for f in fired if f is not None]
+    assert len(hits) == 1, f"{organ}: fired {len(hits)} times"
+    assert hits[0].organ == organ
+    assert hits[0].quad is not None  # the gate ran and found the corners
+
+    # And a dull room, same detector, must fire nothing at all.
+    detector.rearm()
+    rng = np.random.default_rng(7)
+    room = cv2.GaussianBlur((rng.random((720, 1280, 3)) * 90 + 40).astype(np.uint8), (0, 0), 7)
+    assert [detector.update(room, 200.0 + i / 30) for i in range(30)] == [None] * 30
