@@ -131,6 +131,12 @@ export const B = {
   menu: (handler: () => void): GestureBinding => ({ gesture: 'palm_hold', label: 'Menu', handler }),
   confirm: (label = 'Confirm', handler?: () => void): GestureBinding => ({ gesture: 'thumbs_up', label, handler }),
   rotate: (): GestureBinding => ({ gesture: 'grab', label: 'Rotate' }),
+  /** G7: open, fist, open. The gesture route to your modules (item 2). */
+  pump: (label: string, handler: () => void): GestureBinding => ({
+    gesture: 'hand_pump',
+    label,
+    handler,
+  }),
   zoom: (label = 'Zoom'): GestureBinding => ({ gesture: 'pinch_hold', label }),
   /** An air-drawn stroke (item 5). Shown in the legend like everything else. */
   stroke: (gesture: StrokeName, label: string, handler: () => void): GestureBinding => ({
@@ -154,6 +160,7 @@ export const LEGEND_NAME: Record<LegendInput, { icon: string; name: string }> = 
   pinch_hold: { icon: '🤏', name: 'Pinch hold + push/pull' },
   grab: { icon: '✊', name: 'Grab + move' },
   palm_hold: { icon: '✋', name: 'Palm hold 1 s' },
+  hand_pump: { icon: '✊', name: 'Open, close, open' },
   swipe_right: { icon: '👋', name: 'Swipe right' },
   thumbs_up: { icon: '👍', name: 'Thumbs-up' },
 };

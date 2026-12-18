@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-GestureName = Literal["pinch_tap", "pinch_hold", "grab", "palm_hold", "swipe_right", "thumbs_up"]
+GestureName = Literal[
+    "pinch_tap", "pinch_hold", "grab", "palm_hold", "swipe_right", "thumbs_up", "hand_pump"
+]
 Phase = Literal["start", "progress", "end", "cancel"]
 
 ALL_GESTURES: tuple[GestureName, ...] = (
@@ -15,6 +17,8 @@ ALL_GESTURES: tuple[GestureName, ...] = (
     "palm_hold",
     "swipe_right",
     "thumbs_up",
+    # G7, Phase IV item 2: open, fist, open - the gesture route to your modules
+    "hand_pump",
 )
 
 

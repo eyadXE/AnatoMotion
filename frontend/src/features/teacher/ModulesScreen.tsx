@@ -12,6 +12,7 @@ import {
 } from '../../core/modules';
 import { useAuth, type PublicUser } from '../../core/auth';
 import { log } from '../../core/logger';
+import { completeRoute } from '../../core/routeTiming';
 import { currentRoute, useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
 import { B, useBindings } from '../../input/bindings';
@@ -117,7 +118,10 @@ export function ModulesScreen() {
                       </small>
                     </span>
                   }
-                  onSelect={() => navigate({ name: 'viewer', params: { organ: m.id, module: m.id } })}
+                  onSelect={() => {
+                    completeRoute(m.id);
+                    navigate({ name: 'viewer', params: { organ: m.id, module: m.id } });
+                  }}
                 />
               );
             })}

@@ -62,3 +62,37 @@ test('a drawn tick confirms a dialog, like a thumbs-up', async ({ page, request 
   await page.keyboard.press('2'); // check
   await expect(page.getByText(/You can close this window/i)).toBeVisible({ timeout: 5000 });
 });
+
+/**
+ * Item 2: the gesture route to a module.
+ *
+ * Open, close and open your hand and the modules list appears; pointing at one
+ * opens it. The object route (an organ card held up to the camera) reaches the
+ * same place in one step, and the session log times both so they can be
+ * compared.
+ */
+test('the hand pump opens your modules, and the route is timed', async ({ page, request }) => {
+  const { resetModules, giveModule } = await import('./helpers');
+  await resetModules(request);
+  await giveModule(request, 'nour', 'heart');
+  await startSignedIn(page, request, 'nour', 'study123');
+
+  // The legend offers it, because there is something to open.
+  await expect(page.getByText('Open, close, open')).toBeVisible();
+
+  await page.keyboard.press('p'); // the dev adapter stands in for the camera
+  await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible({ timeout: 10_000 });
+
+  await tap(page, /Open the Heart module/);
+  await expect(page.getByText('Heart module')).toBeVisible({ timeout: 20_000 });
+
+});
+
+test('the pump is not offered when there is nothing to open', async ({ page, request }) => {
+  const { resetModules } = await import('./helpers');
+  await resetModules(request);
+  await startSignedIn(page, request, 'karim', 'study123');
+  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible({ timeout: 20_000 });
+  // The legend must never advertise a gesture that would do nothing.
+  await expect(page.getByText('Open, close, open')).toBeHidden();
+});

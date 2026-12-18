@@ -16,7 +16,8 @@ const STROKE_KEYS: Record<string, StrokeName> = {
  * - left click          -> NDH pinch-tap (G1)
  * - wheel               -> pinch-hold zoom (G2); Shift+wheel -> scroll
  * - right-button drag   -> grab-rotate (G3)
- * - keys: M palm hold (menu), Backspace swipe right (back), T thumbs-up
+ * - keys: M palm hold (menu), Backspace swipe right (back), T thumbs-up,
+ *   P hand pump (open-close-open)
  * - keys 1-6: the six $1 strokes (item 5), since drawing them needs a camera
  * Never referenced by the UI, legend or tutorial.
  */
@@ -89,6 +90,7 @@ export class DevMouseAdapter implements InputAdapter {
         if (ev.key === 'm' || ev.key === 'M') this.tap('palm_hold');
         if (ev.key === 'Backspace') this.tap('swipe_right');
         if (ev.key === 't' || ev.key === 'T') this.tap('thumbs_up');
+        if (ev.key === 'p' || ev.key === 'P') this.tap('hand_pump');
         const stroke = STROKE_KEYS[ev.key];
         if (stroke) {
           this.emit({ kind: 'action', name: stroke, source: stroke.startsWith('sweep') ? 'hand' : 'pen', score: 1 });

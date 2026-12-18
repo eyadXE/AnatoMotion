@@ -65,6 +65,13 @@ gestures:
     velocity_s: 0.1
     min_extended: 3
     refractory_s: 0.6
+  hand_pump:            # G7 (Phase IV item 2): open -> fist -> open = show my modules
+    window_s: 1.6       # the whole movement must finish inside this
+    open_min: 3         # fingers extended for the hand to count as open
+    fist_frames: 2      # consecutive frames before a shape is believed
+    open_frames: 2
+    refractory_s: 1.2   # one pump must not read as two
+    progress_hz: 15
   thumbs_up:            # G6
     hold_s: 0.4
     still_tol: 0.06

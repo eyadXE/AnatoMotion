@@ -6,7 +6,9 @@ export type GestureName =
   | 'grab'
   | 'palm_hold'
   | 'swipe_right'
-  | 'thumbs_up';
+  | 'thumbs_up'
+  /** G7 (Phase IV item 2): open, fist, open - the gesture route to your modules. */
+  | 'hand_pump';
 
 export type GesturePhase = 'start' | 'progress' | 'end' | 'cancel';
 

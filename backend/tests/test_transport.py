@@ -79,3 +79,61 @@ async def test_ws_stores_context_and_settings(client, server):
 def test_parse_rejects_invalid(raw):
     with pytest.raises(protocol.ProtocolError):
         protocol.parse_client_message(raw)
+
+
+# ---- the beacon log endpoint (Phase IV item 2) --------------------------------
+
+
+async def test_logs_posted_as_a_beacon_are_written(aiohttp_client, tmp_path):
+    """The last batch of a session arrives by HTTP, not the WebSocket.
+
+    A page that is closing cannot be relied on to flush a socket, and in an
+    experiment that times routes the event most likely to be lost is the one
+    saying the route finished.
+    """
+    from anatomotion_vision.logging.session_log import SessionLog
+
+    server = VisionServer(load_config(), IdleFrameSource(), SessionLog(tmp_path))
+    client = await aiohttp_client(server.build_app())
+
+    body = json.dumps(
+        {
+            "v": 1,
+            "type": "log",
+            "sessionId": "test-session",
+            "events": [{"event": "route_open", "method": "gesture", "module": "heart", "ms": 2500}],
+        }
+    )
+    resp = await client.post(
+        "/api/logs",
+        data=body,
+        headers={"Content-Type": "text/plain", "Origin": "http://127.0.0.1:5173"},
+    )
+    assert resp.status == 200
+    assert (await resp.json())["written"] == 1
+
+    written = (tmp_path / "session-test-session.jsonl").read_text()
+    assert "route_open" in written and "2500" in written
+
+
+async def test_a_foreign_page_cannot_write_to_the_log(aiohttp_client, tmp_path):
+    from anatomotion_vision.logging.session_log import SessionLog
+
+    server = VisionServer(load_config(), IdleFrameSource(), SessionLog(tmp_path))
+    client = await aiohttp_client(server.build_app())
+    resp = await client.post(
+        "/api/logs", data="{}", headers={"Content-Type": "text/plain", "Origin": "https://evil.example"}
+    )
+    assert resp.status == 403
+    assert list(tmp_path.glob("*.jsonl")) == []
+
+
+async def test_a_malformed_beacon_is_refused_without_fuss(aiohttp_client, tmp_path):
+    from anatomotion_vision.logging.session_log import SessionLog
+
+    server = VisionServer(load_config(), IdleFrameSource(), SessionLog(tmp_path))
+    client = await aiohttp_client(server.build_app())
+    resp = await client.post(
+        "/api/logs", data="not json", headers={"Content-Type": "text/plain", "Origin": "http://localhost:5173"}
+    )
+    assert resp.status == 400

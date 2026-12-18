@@ -448,3 +448,28 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      that still answers HTTP is a second way into the system.
 140. **Teachers land on their own screen** after the camera check, students on the start menu; the
      boot, calibration and tutorial screens all route by role.
+
+## Phase IV — Phase C (gesture half): the hand pump (2026-12-18)
+
+141. **G7 is a *sequence*, not a pose: open, fist, open.** Every simple hand shape is already
+     spoken for - a fist rotates, an open palm opens the menu, a pinch selects or zooms - so a new
+     pose would have collided with one. No single frame of a sequence means anything on its own,
+     and "open, close, open" is easy to say and easy to do.
+142. **Where a fist already means rotate, the pump stands down.** Bound together there is no way to
+     tell them apart, and rotation is the older and far more frequent gesture. In practice they are
+     never bound together: the pump belongs to the start menu, grab to the viewer. The engine
+     enforces it rather than leaving it to a convention.
+143. **The pump is only bound when there is something to open.** A legend that advertises a gesture
+     which would do nothing is worse than no legend.
+144. **A slow movement is cancelled, not accepted.** Someone resting with a closed hand must never
+     have it read as the start of a pump, so the whole thing has to finish inside 1.6 s.
+145. **`core/routeTiming.ts` times both routes to a module** and writes `route_start` and
+     `route_open` with the elapsed milliseconds. The comparison the experiment wants can then be
+     read out of the session log rather than timed with a stopwatch.
+146. **A route nobody started is reported as `pointer` with 0 ms**, never credited to whichever
+     route ran last - that would be a quiet lie in the measurement.
+147. **Interaction events are flushed with `navigator.sendBeacon` on page hide.** They were batched
+     once a second over the WebSocket, so the final batch died with the tab - and the event most
+     likely to be lost was the one saying the route had finished. Found by checking the log after
+     an end-to-end run rather than trusting the code. New `POST /api/logs`, local origins only,
+     `text/plain` so a closing page is not held up by a CORS preflight.

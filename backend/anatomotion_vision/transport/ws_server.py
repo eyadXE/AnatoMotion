@@ -68,6 +68,7 @@ class VisionServer:
         app.router.add_get("/health", self.handle_health)
         app.router.add_get("/preview", self.handle_preview)
         app.router.add_get("/camera", self.handle_camera)
+        app.router.add_post("/api/logs", self.handle_logs)
         app.on_startup.append(self._on_startup)
         app.on_shutdown.append(self._on_shutdown)
         app.on_cleanup.append(self._on_cleanup)
@@ -179,6 +180,31 @@ class VisionServer:
         except (ConnectionResetError, asyncio.CancelledError):
             pass
         return resp
+
+    async def handle_logs(self, request: web.Request) -> web.Response:
+        """Interaction events over HTTP, for the last moment of a session.
+
+        Events normally travel on the WebSocket, batched once a second. The
+        final batch would be lost when the page closes - and in an experiment
+        that times how long a route took, the event most likely to be lost is
+        the one that says the route finished. The page sends what is left here
+        with `navigator.sendBeacon`, which browsers promise to deliver even as
+        the tab goes away.
+
+        Beacons arrive as `text/plain` to avoid a CORS preflight the page would
+        not survive long enough to complete, so the body is parsed by hand.
+        """
+        if not _origin_allowed(request.headers.get("Origin")):
+            raise web.HTTPForbidden(text="origin not allowed")
+        try:
+            msg = json.loads(await request.text())
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return web.json_response({"ok": False}, status=400, headers=self._cors(request))
+        events = msg.get("events") if isinstance(msg, dict) else None
+        if self.session_log is not None and isinstance(events, list):
+            written = self.session_log.append(str(msg.get("sessionId", "unknown")), events)
+            return web.json_response({"ok": True, "written": written}, headers=self._cors(request))
+        return web.json_response({"ok": True, "written": 0}, headers=self._cors(request))
 
     # ---- WebSocket --------------------------------------------------------
 

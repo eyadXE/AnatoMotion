@@ -6,6 +6,7 @@ import { contentUrl, loadOrgans, type Organ } from '../../core/content';
 import { flushProfileSync } from '../../core/profileSync';
 import { useApp } from '../../core/store';
 import { listModules, myModules, type Enrolment, type Module } from '../../core/modules';
+import { beginRoute } from '../../core/routeTiming';
 import { useScreen } from '../../core/useScreen';
 import { B, useBindings } from '../../input/bindings';
 import { GestureButton } from '../../ui/GestureButton';
@@ -55,7 +56,23 @@ export function HomeScreen() {
   const todo = outstanding[0];
   const moduleCount = modules.filter((m) => mine[m.id]).length;
 
-  useBindings([B.point(), B.dwell(), B.tap(), B.menu(() => setPaused(true))]);
+  /**
+   * The gesture route to your modules (Phase IV item 2): open, close and open
+   * your hand. Only bound when there is something to open, so the legend never
+   * advertises a gesture that would do nothing.
+   */
+  const openModules = () => {
+    beginRoute('gesture');
+    navigate({ name: 'modules' });
+  };
+
+  useBindings([
+    B.point(),
+    B.dwell(),
+    B.tap(),
+    B.menu(() => setPaused(true)),
+    ...(!isTeacher && moduleCount > 0 ? [B.pump('My modules', openModules)] : []),
+  ]);
 
   return (
     <Screen crumbs={['Home']} back={false}>
@@ -85,7 +102,10 @@ export function HomeScreen() {
                 </span>
               }
               ariaLabel={`My modules: ${moduleCount} from your teacher`}
-              onSelect={() => navigate({ name: 'modules' })}
+              onSelect={() => {
+                beginRoute('pointer');
+                navigate({ name: 'modules' });
+              }}
             />
           )}
           <GestureButton

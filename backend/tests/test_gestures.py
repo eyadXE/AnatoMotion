@@ -107,3 +107,95 @@ def test_features_of_synthetic_poses(handedness):
     assert p.pinch_dist < 0.25 and not p.fist
     assert t.thumbs_up and not t.fist
     assert o.scale == pytest.approx(0.18, rel=1e-3)
+
+
+# ---- G7 hand pump: open, fist, open (Phase IV item 2) ------------------------------
+
+
+def pump_engine(config, bindings=("hand_pump",)):
+    from anatomotion_vision.interpretation.gestures.engine import GestureEngine
+
+    engine = GestureEngine(config["gestures"])
+    engine.set_bindings(list(bindings))
+    return engine
+
+
+def feed(engine, config, frames, start=0.0, step=1 / 30):
+    """Run a list of (pose, count) through the engine; return the events fired."""
+    import numpy as np
+
+    thresholds = FeatureThresholds.from_config(config["gestures"]["features"])
+    events = []
+    t = start
+    for pose, count in frames:
+        for _ in range(count):
+            f = None
+            if pose is not None:
+                landmarks = np.asarray(Hand(pose).landmarks(), dtype=np.float32)
+                f = compute_features(landmarks, "left", 0.95, ASPECT, thresholds)
+            events.extend(engine.update(f, t).events)
+            t += step
+    return events
+
+
+def names(events, phase=None):
+    return [(e.name, e.phase) for e in events if phase is None or e.phase == phase]
+
+
+def test_open_fist_open_fires_once(config):
+    engine = pump_engine(config)
+    events = feed(engine, config, [("open", 5), ("fist", 8), ("open", 5)])
+    assert names(events, "end") == [("hand_pump", "end")]
+    assert ("hand_pump", "start") in names(events)
+
+
+def test_a_fist_that_never_reopens_does_not_fire(config):
+    engine = pump_engine(config)
+    events = feed(engine, config, [("open", 5), ("fist", 20)])
+    assert names(events, "end") == []
+
+
+def test_a_slow_pump_is_cancelled_rather_than_accepted(config):
+    # The window is 1.6 s; resting with a closed hand must not become a pump.
+    engine = pump_engine(config)
+    events = feed(engine, config, [("open", 5), ("fist", 70), ("open", 5)])
+    assert names(events, "end") == []
+    assert ("hand_pump", "cancel") in names(events)
+
+
+def test_losing_the_hand_mid_pump_cancels_it(config):
+    engine = pump_engine(config)
+    events = feed(engine, config, [("open", 5), ("fist", 5), (None, 5), ("open", 5)])
+    assert names(events, "end") == []
+    assert ("hand_pump", "cancel") in names(events)
+
+
+def test_one_pump_does_not_read_as_two(config):
+    engine = pump_engine(config)
+    events = feed(engine, config, [("open", 5), ("fist", 6), ("open", 4), ("fist", 6), ("open", 5)])
+    # The second movement starts inside the refractory window, so it is ignored.
+    assert len(names(events, "end")) == 1
+
+
+def test_two_pumps_with_a_pause_between_fire_twice(config):
+    engine = pump_engine(config)
+    events = feed(engine, config, [("open", 5), ("fist", 6), ("open", 45), ("fist", 6), ("open", 5)])
+    assert len(names(events, "end")) == 2
+
+
+def test_an_open_hand_alone_is_not_a_pump(config):
+    engine = pump_engine(config)
+    assert names(feed(engine, config, [("open", 60)]), "end") == []
+
+
+def test_the_pump_stands_down_where_a_fist_means_rotate(config):
+    # Bound together there is no way to tell them apart, so rotation wins.
+    engine = pump_engine(config, bindings=("hand_pump", "grab"))
+    events = feed(engine, config, [("open", 5), ("fist", 8), ("open", 5)])
+    assert names(events, "end") == [("grab", "end")]
+    assert all(name != "hand_pump" for name, _ in names(events))
+
+
+def test_the_pump_is_ignored_when_it_is_not_bound(config):
+    engine = pump_engine(config, bindings=("pinch_tap",))
+    assert names(feed(engine, config, [("open", 5), ("fist", 8), ("open", 5)])) == []

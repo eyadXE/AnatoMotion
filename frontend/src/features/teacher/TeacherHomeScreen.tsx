@@ -24,7 +24,13 @@ export function TeacherHomeScreen() {
   const user = useAuth((st) => st.user);
   const logout = useAuth((st) => st.logout);
 
-  useBindings([B.point(), B.dwell(), B.tap(), B.menu(() => setPaused(true))]);
+  useBindings([
+    B.point(),
+    B.dwell(),
+    B.tap(),
+    B.menu(() => setPaused(true)),
+    B.pump('Modules', () => navigate({ name: 'modules' })),
+  ]);
 
   return (
     <Screen crumbs={['Teaching']} back={false}>
