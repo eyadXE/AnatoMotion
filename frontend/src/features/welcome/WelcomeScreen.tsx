@@ -120,7 +120,7 @@ export function WelcomeScreen() {
   useBindings(
     step === 'action'
       ? [B.point(), B.dwell(), B.tap()]
-      : [B.point(), B.dwell(), B.tap(), B.back(goBack), B.stroke('sweep_right', 'Back', goBack)],
+      : [B.point(), B.dwell(), B.tap()],
   );
 
   return (

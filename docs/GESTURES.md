@@ -13,12 +13,26 @@ someone who picks up no pen and raises one hand would get a cursor and no gestur
 | G1 | Pinch tap | NDH | Thumb + index together, release within 0.35 s, hand still | Select now | every target; on empty 3D space clears the selection |
 | G2 | Pinch hold + push/pull | NDH | Keep pinching; move toward / away from camera; up/down | Zoom; scroll when pointing at the info panel | Viewer |
 | G3 | Grab + move | NDH | Fist held 0.15 s, then move | Rotate the model | Viewer |
-| G4 | Palm hold | NDH | Open hand, palm to camera, still 1 s | Pause menu | Start menu, Library, Viewer, Tutorial*, Settings, About |
-| G5 | Swipe right | NDH | Open hand, fast sweep right (> 1/4 of the frame in 0.4 s) | Back / close overlay | Library → About, overlays |
-| G6 | Thumbs-up | NDH | Thumb up, fingers curled, 0.4 s | Confirm the hovered option | Calibration, dialogs |
+| G6 | Thumbs-up | NDH | Thumb up, fingers curled, 0.4 s | **Menu** everywhere; **Confirm** inside a dialog | every screen; dialogs |
+| G7 | Hand pump | NDH | Open, close to a fist, open again, within 1.6 s | Open my modules | Start menu |
 | F1 | Finger pointer | DH | Index fingertip | Replaces the pen after 3 s without it, or always in *Hand only* | everywhere |
 
-\* In tutorial lesson 6 the palm hold and swipe are practised and don't navigate.
+**One gesture, two meanings — and why that is safe.** A dialog is a *modal*
+binding scope: it replaces every binding beneath it while it is open, so inside
+one the thumbs-up means Confirm and the Menu binding does not exist. The legend
+at the bottom of the screen is generated from whichever scope is active, so it
+always says which of the two is in force.
+
+## Two gestures were retired after testing with the real camera
+
+| Was | Why it is gone | What to do instead |
+|---|---|---|
+| **G4 Palm hold → menu** | An open palm is also the resting shape of a hand that simply happens to be in frame, so the menu opened on its own. | **Thumbs-up.** A shape nobody makes by accident, and it is held for 0.4 s rather than 1 s. |
+| **G5 Swipe right → Back** | The one gesture fast enough to blur the hand, and the least reliable of the six in practice. | The **Back button** in the top-left corner, which was always there. Inside a dialog, a drawn **✗** cancels. |
+
+The `sweep_right` $1 *stroke* still exists — it is one of the six templates the
+recognizer knows (item 5) — but it no longer means Back. In the viewer's air
+commands it steps to the previous structure, the mirror of the left sweep.
 
 Rules: after any select there is a 400 ms cooldown and the cursor must leave the target before it
 can be dwell-selected again; gestures not listed on the current screen's legend are ignored;

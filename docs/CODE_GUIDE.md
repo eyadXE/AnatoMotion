@@ -166,7 +166,7 @@ scripts/dev.sh --dev       # also enables the mouse simulator (no camera needed)
 ```
 
 With `--dev`: mouse = pen, left click = pinch-tap, wheel = zoom, right-drag =
-rotate, **M** = palm hold, **Backspace** = swipe right, **T** = thumbs-up.
+rotate, **M** or **T** = thumbs-up (the menu), **P** = the hand pump.
 
 ```bash
 cd backend  && uv run pytest                      # 318 tests

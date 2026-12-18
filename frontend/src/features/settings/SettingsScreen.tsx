@@ -17,7 +17,6 @@ export function SettingsScreen() {
   const showToast = useApp((st) => st.showToast);
   const askConfirm = useApp((st) => st.askConfirm);
   const navigate = useApp((st) => st.navigate);
-  const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
   const user = useAuth((st) => st.user);
 
@@ -25,9 +24,7 @@ export function SettingsScreen() {
     B.point(),
     B.dwell('Choose'),
     B.tap('Choose now'),
-    B.back(back),
     B.menu(() => setPaused(true)),
-    B.stroke('sweep_right', 'Back', back),
   ]);
 
   const change = <K extends keyof Settings>(key: K, label: string, value: Settings[K]) => {

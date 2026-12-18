@@ -19,16 +19,17 @@ test('strokes act only where the screen binds them, and the legend says so', asy
   await startSignedIn(page, request, 'karim', 'study123');
 
   // Home binds no strokes: the legend does not offer any, and one changes nothing.
-  await expect(page.getByText('Sweep your hand right')).toBeHidden();
-  await page.keyboard.press('5'); // sweep right
+  await expect(page.getByText('Draw a circle')).toBeHidden();
+  await page.keyboard.press('1'); // circle
   await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible();
 
-  // The module list does bind a right sweep to Back.
+  // Nor does the module list: the right sweep used to be Back here, and Back
+  // is a button now.
   await tap(page, /My modules/);
   await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
-  await expect(page.getByText('Sweep your hand right')).toBeVisible();
+  await expect(page.getByText('Sweep your hand right')).toBeHidden();
   await page.keyboard.press('5');
-  await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
 });
 
 test('in the viewer, strokes stay off until Air commands is switched on', async ({ page, request }) => {
@@ -49,9 +50,13 @@ test('in the viewer, strokes stay off until Air commands is switched on', async 
   await page.keyboard.press('4');
   await expect(page.getByText(/Air commands: ◯ reset view/)).toBeVisible();
 
-  // A left sweep steps to the next structure; a cross clears the selection.
+  // Both sweeps step through the structures now: the right one is the mirror
+  // of the left, which is where it went when it stopped meaning Back.
+  await expect(page.getByText('Sweep your hand right')).toBeVisible();
   await page.keyboard.press('6');
   await expect(page.getByText('Selected structure')).toBeVisible({ timeout: 5000 });
+  await page.keyboard.press('5');
+  await expect(page.getByText('Selected structure')).toBeVisible();
   await page.keyboard.press('3');
   await expect(page.getByText('Organ overview')).toBeVisible({ timeout: 5000 });
 });

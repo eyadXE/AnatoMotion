@@ -127,8 +127,18 @@ export const B = {
     name: `Hold still ${seconds} s`,
   }),
   tap: (label = 'Select now'): GestureBinding => ({ gesture: 'pinch_tap', label }),
-  back: (handler: () => void, label = 'Back'): GestureBinding => ({ gesture: 'swipe_right', label, handler }),
-  menu: (handler: () => void): GestureBinding => ({ gesture: 'palm_hold', label: 'Menu', handler }),
+  /**
+   * The menu, on a thumbs-up.
+   *
+   * It used to be a one-second open-palm hold. An open palm is also the
+   * resting shape of a hand that is simply in frame, so the menu opened on its
+   * own; a thumbs-up is a shape nobody makes by accident.
+   *
+   * Inside a dialog this is not bound at all - a dialog is a modal scope and
+   * replaces everything beneath it - so the same gesture can mean *confirm*
+   * there without ever being ambiguous. The legend says which it is.
+   */
+  menu: (handler: () => void): GestureBinding => ({ gesture: 'thumbs_up', label: 'Menu', handler }),
   confirm: (label = 'Confirm', handler?: () => void): GestureBinding => ({ gesture: 'thumbs_up', label, handler }),
   rotate: (): GestureBinding => ({ gesture: 'grab', label: 'Rotate' }),
   /** G7: open, fist, open. The gesture route to your modules (item 2). */
@@ -159,8 +169,6 @@ export const LEGEND_NAME: Record<LegendInput, { icon: string; name: string }> = 
   pinch_tap: { icon: '🤏', name: 'Pinch tap' },
   pinch_hold: { icon: '🤏', name: 'Pinch hold + push/pull' },
   grab: { icon: '✊', name: 'Grab + move' },
-  palm_hold: { icon: '✋', name: 'Palm hold 1 s' },
   hand_pump: { icon: '✊', name: 'Open, close, open' },
-  swipe_right: { icon: '👋', name: 'Swipe right' },
   thumbs_up: { icon: '👍', name: 'Thumbs-up' },
 };

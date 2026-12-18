@@ -58,19 +58,6 @@ gestures:
     release_frames: 2
     rotate_gain: 1.0
     deadband: 0.0015
-  palm_hold:            # G4
-    hold_s: 1.0
-    still_tol: 0.04
-    progress_hz: 15
-    release_frames: 2
-  swipe:                # G5
-    window_s: 0.5       # a comfortable swipe takes longer than a demo one
-    min_travel: 0.18    # 18 % of frame width
-    min_velocity: 0.55  # frame widths / s
-    velocity_s: 0.12
-    min_extended: 3
-    miss_frames: 4      # blurred frames tolerated mid-swipe (a fast hand blurs)
-    refractory_s: 0.6
   hand_pump:            # G7 (Phase IV item 2): open -> fist -> open = show my modules
     window_s: 1.6       # the whole movement must finish inside this
     open_min: 3         # fingers extended for the hand to count as open
@@ -78,7 +65,7 @@ gestures:
     open_frames: 2
     refractory_s: 1.2   # one pump must not read as two
     progress_hz: 15
-  thumbs_up:            # G6
+  thumbs_up:            # the menu: a shape nobody holds by accident
     hold_s: 0.4
     still_tol: 0.06
     progress_hz: 15

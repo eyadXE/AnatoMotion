@@ -87,9 +87,9 @@ export class DevMouseAdapter implements InputAdapter {
       'keydown',
       (ev) => {
         if (ev.repeat) return;
-        if (ev.key === 'm' || ev.key === 'M') this.tap('palm_hold');
-        if (ev.key === 'Backspace') this.tap('swipe_right');
-        if (ev.key === 't' || ev.key === 'T') this.tap('thumbs_up');
+        // 'm' is kept as a second key for the menu: it is in muscle memory and
+        // the menu is now a thumbs-up, which is also what 't' sends.
+        if (['m', 'M', 't', 'T'].includes(ev.key)) this.tap('thumbs_up');
         if (ev.key === 'p' || ev.key === 'P') this.tap('hand_pump');
         const stroke = STROKE_KEYS[ev.key];
         if (stroke) {

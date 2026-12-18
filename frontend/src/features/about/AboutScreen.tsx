@@ -23,7 +23,6 @@ const PARTICIPANTS = Array.from({ length: 12 }, (_, i) => `P${String(i + 1).padS
 /** S8 About & credits. Model attribution is required by the CC BY / CC BY-SA licenses. */
 export function AboutScreen() {
   useScreen('about');
-  const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
   const participant = useApp((st) => st.participantId);
   const setParticipant = useApp((st) => st.setParticipant);
@@ -34,7 +33,7 @@ export function AboutScreen() {
   useEffect(() => {
     void fetch(contentUrl('credits.json')).then((r) => r.json()).then(setCredits).catch(() => setCredits([]));
   }, []);
-  useBindings([B.point(), B.dwell(), B.tap(), B.back(back), B.menu(() => setPaused(true)), B.stroke('sweep_right', 'Back', back)]);
+  useBindings([B.point(), B.dwell(), B.tap(), B.menu(() => setPaused(true))]);
   // Hidden study panel for the Phase III/IV evaluation: hold the pointer on the logo for 3 s.
   useGestureTarget(logo, { id: 'about:logo', dwellMs: 3000, magnetism: false, onSelect: (m) => m === 'dwell' && setStudy((v) => !v) });
 

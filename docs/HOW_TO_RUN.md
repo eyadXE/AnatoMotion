@@ -77,16 +77,16 @@ uv run --project backend python scripts/gesture-doctor.py   # another
 It arms every gesture and every stroke, then shows:
 
 ```
-HAND ok    POSE open       PEN lost  fps  30.1  conf 0.94
-    open palm      -> palm_hold (menu), swipe_right (back), start of a pump
->>> palm_hold    start
->>> palm_hold    end  <- THIS ONE FIRED
+HAND ok    POSE thumbs_up  PEN lost  fps  30.1  conf 0.94
+    thumbs-up      -> the menu (hold it still for 0.4 s)
+>>> thumbs_up    start
+>>> thumbs_up    end  <- THIS ONE FIRED
 ```
 
 That tells you which link in the chain is missing: no hand at all, the wrong
 pose, or a pose the machine saw but did not accept.
 
-Two things worth knowing:
+Three things worth knowing:
 
 * **One hand is enough.** The gesture hand is whichever hand is not holding the
   pen. Raise one hand with no pen and it both points and gestures.
@@ -94,6 +94,22 @@ Two things worth knowing:
   shows, so a gesture that works on the start menu is genuinely not listening in
   the viewer. The legend bar is never out of date — it is generated from the same
   list the service is sent.
+* **There is no back gesture.** Back is the button in the top-left corner. The
+  right swipe that used to do it was the least reliable gesture in the set and
+  has been removed; inside a dialog, a drawn **✗** cancels.
+
+## The gestures, in one list
+
+| Gesture | What it does |
+|---|---|
+| 🖊️ Point with the pen, or your index finger | Moves the cursor |
+| ⏱️ Hold the cursor still 0.8 s | Select |
+| 🤏 Pinch tap | Select now |
+| 🤏 Pinch and hold, push/pull | Zoom, or scroll the reading panel |
+| ✊ Fist and move | Rotate the model |
+| 👍 **Thumbs-up, held 0.4 s** | **The menu.** Inside a dialog it confirms instead |
+| ✊ **Open, close, open** | Your modules (student start menu) |
+| ◯ ✓ ✗ ? ← → drawn in the air | Screen-specific; the legend says which |
 
 ## The AR view
 

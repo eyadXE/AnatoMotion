@@ -1,21 +1,28 @@
-"""Shared types for the gesture state machines (SPEC §4, G1–G6)."""
+"""Shared types for the gesture state machines (SPEC §4).
+
+Two gestures were retired after testing with the real camera:
+
+* **G4 open-palm hold** - the menu. An open palm is also the resting shape of a
+  hand that happens to be in frame, so the menu opened on its own. The menu is
+  a thumbs-up now: a shape nobody makes by accident.
+* **G5 swipe right** - Back. The one gesture fast enough to blur the hand, and
+  the least reliable of the six in practice. Back is the button in the top-left
+  corner, which was always there and always worked.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Literal
 
-GestureName = Literal[
-    "pinch_tap", "pinch_hold", "grab", "palm_hold", "swipe_right", "thumbs_up", "hand_pump"
-]
+GestureName = Literal["pinch_tap", "pinch_hold", "grab", "thumbs_up", "hand_pump"]
 Phase = Literal["start", "progress", "end", "cancel"]
 
 ALL_GESTURES: tuple[GestureName, ...] = (
     "pinch_tap",
     "pinch_hold",
     "grab",
-    "palm_hold",
-    "swipe_right",
+    # The menu. Half a second, and a shape nobody holds by accident.
     "thumbs_up",
     # G7, Phase IV item 2: open, fist, open - the gesture route to your modules
     "hand_pump",

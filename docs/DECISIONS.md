@@ -591,3 +591,22 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 179. **The teacher's attention figures show whatever was measured.** Hiding them when the student
      skipped gaze calibration made the whole feature look missing. They are now labelled by what
      was actually measured - "74 % on screen" or "92 % face in view (gaze not calibrated)".
+180. **The menu is a thumbs-up, not an open palm.** An open palm is also the resting shape of a hand
+     that simply happens to be in frame, so the menu opened on its own. A thumbs-up is a shape
+     nobody makes by accident, and it is held for 0.4 s rather than 1 s. G4 is gone; the hold
+     machine it used lives on for the thumbs-up.
+181. **One gesture, two meanings, and the scope decides.** A thumbs-up opens the menu everywhere and
+     *confirms* inside a dialog. That is safe because a dialog is a modal binding scope: it replaces
+     every binding beneath it, so only one of the two is ever live, and the legend is generated from
+     whichever scope is active. Opening a pause menu from inside a confirmation would be meaningless
+     anyway.
+182. **Swipe right is gone.** It was the one gesture fast enough to blur the hand - the least
+     reliable of the six even after the trajectory was taught to survive dropped frames. Back is the
+     button in the top-left corner, which was always there and always worked. Rather than invent a
+     replacement nobody asked for, the air gesture simply goes.
+183. **A drawn ✗ cancels a dialog.** A dialog has no Back-button chrome, so removing the swipe would
+     have left a modal with no gesture escape at all. ✓ confirms and ✗ cancels is the most natural
+     pairing available, and it puts two of the six $1 strokes to work.
+184. **The right sweep became "previous structure".** It is one of the six templates the $1
+     recognizer knows (item 5), so leaving it bound to nothing would have quietly reduced what item
+     5 demonstrates. As the mirror of the left sweep it is also what the shape suggests.

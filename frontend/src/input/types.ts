@@ -4,8 +4,6 @@ export type GestureName =
   | 'pinch_tap'
   | 'pinch_hold'
   | 'grab'
-  | 'palm_hold'
-  | 'swipe_right'
   | 'thumbs_up'
   /** G7 (Phase IV item 2): open, fist, open - the gesture route to your modules. */
   | 'hand_pump';

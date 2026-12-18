@@ -38,7 +38,7 @@ def test_fixture_matches_expect(path, config):
 
 
 def test_fixtures_exist():
-    assert len(list((FIXTURES / "synthetic").glob("*.jsonl"))) >= 19
+    assert len(list((FIXTURES / "synthetic").glob("*.jsonl"))) >= 17
 
 
 # ---- continuous outputs ------------------------------------------------------
@@ -72,14 +72,24 @@ def test_pinch_tap_and_hold_never_both_fire(config):
 # ---- progress events (feedback while the gesture forms) ----------------------
 
 
-def test_palm_hold_reports_progress_before_firing(config):
-    events = [e for e in run("g4_palm_hold", config).events if e.name == "palm_hold"]
-    assert events[0].phase == "start" and events[0].progress == 0.0
+def test_the_menu_hold_reports_progress_before_firing(config):
+    """SPEC 4: a timed gesture has to show it is forming, or a half-second hold
+    is indistinguishable from nothing happening."""
+    engine = pump_engine(config, bindings=("thumbs_up",))
+    events = feed(engine, config, [("thumbs_up", 30)])
+    phases = [p for n, p in names(events) if n == "thumbs_up"]
+    assert phases[0] == "start"
+    assert "progress" in phases
+    assert phases[-1] == "end"
     progress = [e.progress for e in events if e.phase == "progress"]
-    assert len(progress) >= 10
-    assert progress == sorted(progress) and 0 < progress[0] < progress[-1] < 1
-    assert events[-1].phase == "end" and events[-1].progress == 1.0
+    assert progress == sorted(progress)
 
+
+def test_an_open_palm_is_no_longer_a_gesture(config):
+    """It was the menu, and it opened on its own: an open palm is also the
+    resting shape of a hand that happens to be in frame."""
+    engine = pump_engine(config, bindings=("thumbs_up", "pinch_tap", "grab"))
+    assert names(feed(engine, config, [("open", 60)]), "end") == []
 
 def test_pose_label_follows_hand(config):
     steps = run("g6_thumbs_up", config).steps
@@ -204,7 +214,7 @@ def test_the_pump_is_ignored_when_it_is_not_bound(config):
 # ---- one hand up, no pen (the gesture hand is the pointer hand) ---------------
 
 
-def one_hand_interpreter(config, bindings=("palm_hold", "swipe_right", "hand_pump")):
+def one_hand_interpreter(config, bindings=("thumbs_up", "hand_pump")):
     from anatomotion_vision.interpretation.interpreter import Interpreter
 
     interp = Interpreter(config, aspect=ASPECT)
@@ -245,10 +255,10 @@ def test_a_single_hand_gestures_whichever_hand_it_is(config, handedness):
     """The regression: with dominant=right, a lone right hand used to be read as
     the pen hand, so G4/G5/G7 saw no hand at all and nothing ever fired."""
     interp = one_hand_interpreter(config)
-    events, last = drive(interp, [("open", 70)], handedness=handedness)
+    events, last = drive(interp, [("thumbs_up", 40)], handedness=handedness)
     assert last.ndh.present
-    assert last.ndh.pose == "open"
-    assert ("palm_hold", "end") in names(events)
+    assert last.ndh.pose == "thumbs_up"
+    assert ("thumbs_up", "end") in names(events)
 
 
 def test_a_single_hand_can_pump(config):
@@ -293,66 +303,3 @@ def test_two_hands_still_split_into_pointer_and_gesture_hand(config):
     assert last.one_hand is False
     assert last.ndh_obs is not None and last.dh_obs is not None
     assert last.ndh_obs is not last.dh_obs
-
-
-# ---- the swipe has to survive a blurred hand (G5) ------------------------------
-
-
-def swipe_engine(config, bindings=("swipe_right",)):
-    from anatomotion_vision.interpretation.gestures.engine import GestureEngine
-
-    engine = GestureEngine(config["gestures"])
-    engine.set_bindings(list(bindings))
-    return engine
-
-
-def sweep(engine, config, path, start=0.0, step=1 / 30):
-    """Drive an open hand along `path` (x positions, or None for a lost frame)."""
-    import numpy as np
-
-    thresholds = FeatureThresholds.from_config(config["gestures"]["features"])
-    events = []
-    t = start
-    for x in path:
-        f = None
-        if x is not None:
-            landmarks = np.asarray(Hand("open", wrist=(x, 0.6)).landmarks(), dtype=np.float32)
-            f = compute_features(landmarks, "left", 0.95, ASPECT, thresholds)
-        events.extend(engine.update(f, t).events)
-        t += step
-    return events
-
-
-def test_a_clean_swipe_right_fires(config):
-    engine = swipe_engine(config)
-    path = [0.25 + i * 0.02 for i in range(12)]  # 24 % of the frame in 0.4 s
-    assert ("swipe_right", "end") in names(sweep(engine, config, path))
-
-
-def test_a_swipe_survives_a_few_blurred_frames(config):
-    """The regression: one bad frame used to wipe the whole trajectory, and the
-    fastest swipes are exactly the ones that blur."""
-    engine = swipe_engine(config)
-    path = []
-    for i in range(14):
-        path.append(None if i in (4, 9) else 0.25 + i * 0.02)
-    assert ("swipe_right", "end") in names(sweep(engine, config, path))
-
-
-def test_losing_the_hand_for_longer_does_end_the_swipe(config):
-    engine = swipe_engine(config)
-    path = [0.25 + i * 0.02 for i in range(5)] + [None] * 8 + [0.45 + i * 0.02 for i in range(4)]
-    assert names(sweep(engine, config, path), "end") == []
-
-
-def test_a_slow_drift_is_not_a_swipe(config):
-    # Moving a hand across the frame over three seconds is not a gesture.
-    engine = swipe_engine(config)
-    path = [0.2 + i * 0.006 for i in range(90)]
-    assert names(sweep(engine, config, path), "end") == []
-
-
-def test_a_swipe_left_does_not_fire_the_right_one(config):
-    engine = swipe_engine(config)
-    path = [0.75 - i * 0.02 for i in range(12)]
-    assert names(sweep(engine, config, path), "end") == []

@@ -35,8 +35,8 @@ test('Home → My modules → Viewer → select part → Back', async ({ page, r
   await tap(page, 'Back');
   await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
 
-  // swipe right (Backspace in dev mode) = Back to home
-  await page.keyboard.press('Backspace');
+  // There is no back gesture any more: the Back button is the way out.
+  await tap(page, 'Back');
   await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -54,7 +54,7 @@ test('a student is offered no way into the library', async ({ page, request }) =
 
 test('Open palm opens the pause menu; Exit asks for confirmation', async ({ page, request }) => {
   await startSignedIn(page, request, 'omar', 'study123');
-  await page.keyboard.press('m'); // palm hold
+  await page.keyboard.press('m'); // thumbs-up = the menu
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   await tap(page, 'Resume');
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden();

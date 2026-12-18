@@ -2,8 +2,8 @@
 
 - Only gestures in the active bindings are evaluated and emitted (SPEC §6.2),
   which saves CPU and prevents false positives. `None` = all (no context yet).
-- Pinch, grab, palm-hold and thumbs-up are exclusive: while one is active the
-  others can't start. Swipe is instantaneous and independent.
+- Pinch, grab and thumbs-up are exclusive: while one is active the others
+  can't start.
 """
 
 from __future__ import annotations
@@ -14,10 +14,9 @@ from typing import Any, Protocol
 from ..features import HandFeatures
 from .base import ALL_GESTURES, GestureName, Output
 from .grab import GrabConfig, GrabMachine
-from .hold import HoldConfig, HoldMachine, palm_hold_pose, thumbs_up_pose
+from .hold import HoldConfig, HoldMachine, thumbs_up_pose
 from .pinch import PinchConfig, PinchMachine
 from .pump import PumpConfig, PumpMachine
-from .swipe import SwipeConfig, SwipeMachine
 
 
 class Machine(Protocol):
@@ -33,26 +32,20 @@ class GestureEngine:
     def __init__(self, cfg: dict[str, Any]) -> None:
         self.pinch = PinchMachine(PinchConfig.from_config(cfg.get("pinch", {})))
         self.grab = GrabMachine(GrabConfig.from_config(cfg.get("grab", {})))
-        self.palm_hold = HoldMachine(
-            "palm_hold", palm_hold_pose, HoldConfig.from_config(cfg.get("palm_hold", {}))
-        )
         self.thumbs_up = HoldMachine(
             "thumbs_up",
             thumbs_up_pose,
             HoldConfig.from_config({"hold_s": 0.4, "still_tol": 0.06, **cfg.get("thumbs_up", {})}),
         )
-        self.swipe = SwipeMachine(SwipeConfig.from_config(cfg.get("swipe", {})))
         self.pump = PumpMachine(PumpConfig.from_config(cfg.get("hand_pump", {})))
         # machine -> gestures it can emit
         self._machines: list[tuple[Machine, frozenset[GestureName]]] = [
             (self.pinch, frozenset({"pinch_tap", "pinch_hold"})),
             (self.grab, frozenset({"grab"})),
-            (self.palm_hold, frozenset({"palm_hold"})),
             (self.thumbs_up, frozenset({"thumbs_up"})),
-            (self.swipe, frozenset({"swipe_right"})),
             (self.pump, frozenset({"hand_pump"})),
         ]
-        self._exclusive: list[Machine] = [self.pinch, self.grab, self.palm_hold, self.thumbs_up]
+        self._exclusive: list[Machine] = [self.pinch, self.grab, self.thumbs_up]
         self.bindings: frozenset[GestureName] = frozenset(ALL_GESTURES)
 
     def set_bindings(self, bindings: Iterable[str] | None) -> None:

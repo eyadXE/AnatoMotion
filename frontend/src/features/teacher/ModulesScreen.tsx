@@ -39,7 +39,6 @@ export function ModulesScreen() {
   useScreen('modules');
   const picked = useApp((st) => currentRoute(st).params?.organ);
   const navigate = useApp((st) => st.navigate);
-  const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
   const showToast = useApp((st) => st.showToast);
 
@@ -110,9 +109,7 @@ export function ModulesScreen() {
     B.point(),
     B.dwell(picked ? 'Add or remove' : 'Open'),
     B.tap(picked ? 'Add or remove now' : 'Open now'),
-    B.back(back),
     B.menu(() => setPaused(true)),
-    B.stroke('sweep_right', 'Back', back),
   ]);
 
   // ---- a student: the modules they have been given ----

@@ -28,7 +28,6 @@ import s from './Teacher.module.css';
  */
 export function ClassProgressScreen() {
   useScreen('class');
-  const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
   const [rows, setRows] = useState<ClassRow[] | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
@@ -43,9 +42,7 @@ export function ClassProgressScreen() {
   useBindings([
     B.point(),
     B.dwell(),
-    B.back(back),
     B.menu(() => setPaused(true)),
-    B.stroke('sweep_right', 'Back', back),
   ]);
 
   const nameOf = (id: string) => modules.find((m) => m.id === id)?.name ?? id;

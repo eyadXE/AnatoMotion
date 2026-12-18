@@ -31,8 +31,8 @@ const LESSONS: Lesson[] = [
     steps: ['Close your free hand into a fist and hold it.', 'Move the fist left/right or up/down: the cube turns with it.', 'Open your hand to let go.'] },
   { title: 'Pinch, push and pull to zoom', crumb: 'Zoom', icon: '🤏', heading: 'Pinch and hold, then move toward the camera',
     steps: ['Pinch your thumb and index finger and keep holding.', 'Push the hand toward the camera: the cube grows.', 'Pull it back: the cube shrinks.'] },
-  { title: 'Open palm for the menu, swipe to go back', crumb: 'Menu & back', icon: '✋', heading: 'Two shortcuts that work everywhere',
-    steps: ['Hold your free hand open, palm to the camera, still for 1 s: that opens the menu.', 'Then swipe the open hand quickly to the right: that is Back.'] },
+  { title: 'Thumbs-up for the menu', crumb: 'Menu', icon: '👍', heading: 'One shortcut that works everywhere',
+    steps: ['Give the camera a thumbs-up with your free hand and hold it for half a second.', 'The menu opens. A second thumbs-up closes it again.'] },
 ];
 
 /** S6 Tutorial: 6 short lessons, each advances only when the input is performed (or skipped). */
@@ -40,7 +40,7 @@ export function TutorialScreen() {
   useScreen('tutorial');
   const [index, setIndex] = useState(0);
   const [success, setSuccess] = useState(false);
-  const back = useApp((st) => st.back);
+
   const home = useApp((st) => st.home);
   const navigate = useApp((st) => st.navigate);
   const setPersisted = useApp((st) => st.setPersisted);
@@ -60,7 +60,7 @@ export function TutorialScreen() {
   if (index >= LESSONS.length) {
     return (
       <Screen crumbs={['Home', 'Tutorial']}>
-        <Finished onStart={() => { home(); navigate({ name: 'library' }); }} onBack={back} />
+        <Finished onStart={() => { home(); navigate({ name: 'library' }); }} />
       </Screen>
     );
   }
@@ -75,14 +75,14 @@ export function TutorialScreen() {
           </div>
           <ProgressDots count={LESSONS.length} current={index} />
         </div>
-        <LessonBody key={index} index={index} lesson={lesson} success={success} onSuccess={succeed} onSkip={advance} onBack={back} />
+        <LessonBody key={index} index={index} lesson={lesson} success={success} onSuccess={succeed} onSkip={advance} />
       </div>
     </Screen>
   );
 }
 
-function LessonBody({ index, lesson, success, onSuccess, onSkip, onBack }: {
-  index: number; lesson: Lesson; success: boolean; onSuccess: () => void; onSkip: () => void; onBack: () => void;
+function LessonBody({ index, lesson, success, onSuccess, onSkip }: {
+  index: number; lesson: Lesson; success: boolean; onSuccess: () => void; onSkip: () => void;
 }) {
   const [status, setStatus] = useState<string>('Waiting for you…');
   const [palm, setPalm] = useState(false);
@@ -96,16 +96,18 @@ function LessonBody({ index, lesson, success, onSuccess, onSkip, onBack }: {
     onSuccess();
   };
 
-  const common: GestureBinding[] = [{ gesture: 'dwell', label: 'Skip lesson', name: 'Hold still on Skip' }, B.back(onBack)];
+  const common: GestureBinding[] = [{ gesture: 'dwell', label: 'Skip lesson', name: 'Hold still on Skip' }];
   const lessonBindings: GestureBinding[][] = [
     [B.point('Aim'), ...common],
-    [B.point('Aim'), B.dwell('Select'), B.back(onBack)],
+    [B.point('Aim'), B.dwell('Select')],
     [B.point('Aim'), B.tap('Select now'), ...common],
     [B.rotate(), ...common],
     [B.zoom('Zoom the cube'), ...common],
     [
-      { gesture: 'palm_hold', label: 'Open menu (practice)', handler: () => setPalm(true) },
-      { gesture: 'swipe_right', label: 'Back (practice)', handler: () => palmRef.current && win('Great: menu and back ✓') },
+      { gesture: 'thumbs_up', label: 'Open the menu (practice)', handler: () => {
+        setPalm(true);
+        win('That is the menu ✓');
+      } },
       { gesture: 'dwell', label: 'Skip lesson', name: 'Hold still on Skip' },
     ],
   ];
@@ -120,11 +122,10 @@ function LessonBody({ index, lesson, success, onSuccess, onSkip, onBack }: {
   if (index === 5)
     stage = (
       <div className={s.targets}>
-        <div className={`${s.target} ${palm ? s.tDone : ''}`}>✋{palm ? ' ✓' : ''}</div>
-        <div className={s.target}>👋</div>
+        <div className={`${s.target} ${palm ? s.tDone : ''}`}>👍{palm ? ' ✓' : ''}</div>
       </div>
     );
-  const shownStatus = index === 5 && !success ? (palm ? 'Menu opened ✓ Now swipe right' : 'Hold your open palm still…') : status;
+  const shownStatus = index === 5 && !success ? (palm ? 'Menu opened ✓' : 'Give the camera a thumbs-up…') : status;
 
   return (
     <div className={s.main}>
@@ -255,13 +256,13 @@ function CubeLesson({ kind, onDone, onStatus }: { kind: 'rotate' | 'zoom'; onDon
   );
 }
 
-function Finished({ onStart, onBack }: { onStart: () => void; onBack: () => void }) {
-  useBindings([B.point(), B.dwell(), B.tap(), B.back(onBack)]);
+function Finished({ onStart }: { onStart: () => void }) {
+  useBindings([B.point(), B.dwell(), B.tap()]);
   return (
     <div className={s.done}>
       <div>
         <h1>You're ready!</h1>
-        <p>Point with the pen, hold still or pinch-tap to select, grab to rotate, pinch and push to zoom, open palm for the menu, swipe right to go back.</p>
+        <p>Point with the pen, hold still or pinch-tap to select, grab to rotate, pinch and push to zoom, thumbs-up for the menu. Back is the button in the top-left corner.</p>
       </div>
       <GestureButton id="tut:start" label="Start studying" icon="▶" variant="primary" className={s.big} onSelect={onStart} />
     </div>

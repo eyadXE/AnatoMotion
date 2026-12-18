@@ -85,9 +85,9 @@ test('teacher: Start lecture gives the presentation layout', async ({ page, requ
   await expect(page.getByText('Organ overview')).toBeHidden();
 
   // Ending the lecture returns the normal layout.
-  await page.keyboard.press('Backspace'); // swipe right = back to the module list
+  await tap(page, 'Back');
   await expect(page.getByRole('heading', { name: 'Choose a module to teach' })).toBeVisible();
-  await page.keyboard.press('Backspace'); // back to the teaching screen
+  await tap(page, 'Back');
   await expect(page.getByRole('button', { name: /Modules & students/ })).toBeVisible();
 });
 

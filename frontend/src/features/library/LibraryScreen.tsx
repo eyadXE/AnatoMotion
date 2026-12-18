@@ -25,7 +25,6 @@ const FILTER_THRESHOLD = 6;
  */
 export function LibraryScreen() {
   useScreen('library');
-  const back = useApp((st) => st.back);
   const navigate = useApp((st) => st.navigate);
   const replace = useApp((st) => st.replace);
   const setPaused = useApp((st) => st.setPaused);
@@ -36,7 +35,7 @@ export function LibraryScreen() {
   useEffect(() => {
     if (isStudent) replace({ name: 'modules' });
   }, [isStudent, replace]);
-  useBindings([B.point(), B.dwell('Open'), B.tap('Open now'), B.back(back), B.menu(() => setPaused(true)), B.stroke('sweep_right', 'Back', back)]);
+  useBindings([B.point(), B.dwell('Open'), B.tap('Open now'), B.menu(() => setPaused(true))]);
 
   const systems = [...new Set(organs.map((o) => o.system))];
   const shown = organs.filter((o) => filter === 'all' || o.system === filter);

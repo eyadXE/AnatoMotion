@@ -239,7 +239,6 @@ export function QuizScreen() {
           B.dwell(handedIn ? 'Select' : 'Hand in'),
           B.tap(),
           B.stroke('check', handedIn ? 'Done' : 'Hand in', handedIn ? back : handIn),
-          B.back(back),
         ]
       : [
           B.point(),

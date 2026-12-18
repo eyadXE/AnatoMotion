@@ -60,7 +60,7 @@ test('leaving the viewer switches the AR search off again', async ({ page, reque
   await tap(page, /AR view off/);
   await expect(page.getByText(/Hold an organ card up/)).toBeVisible();
 
-  await page.keyboard.press('Backspace'); // swipe right = back to the module list
+  await tap(page, 'Back'); // the Back button: there is no back gesture any more
   await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
   // The ArUco sweep and the second video stream are real work: they must stop.
   expect(sent[sent.length - 1]).toContain('"ar":false');

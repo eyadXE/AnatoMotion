@@ -9,9 +9,9 @@ line per camera frame plus one line per gesture event. If a gesture does not
 fire, this says which part of the chain is missing: no hand, the wrong shape,
 or a shape the machine saw but did not accept.
 
-    HAND ok   POSE open     PEN lost  fps 30.1  |  extended ####  pump idle
-    >>> palm_hold  start
-    >>> palm_hold  end        <- the menu would have opened here
+    HAND ok   POSE thumbs_up  PEN lost  fps 30.1  conf 0.94
+    >>> thumbs_up  start
+    >>> thumbs_up  end        <- the menu would have opened here
 """
 
 from __future__ import annotations
@@ -23,14 +23,14 @@ import sys
 import aiohttp
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1:8765"
-GESTURES = ["pinch_tap", "pinch_hold", "grab", "palm_hold", "thumbs_up", "swipe_right", "hand_pump"]
+GESTURES = ["pinch_tap", "pinch_hold", "grab", "thumbs_up", "hand_pump"]
 STROKES = ["circle", "check", "cross", "question", "sweep_right", "sweep_left"]
 
 POSE_NOTE = {
-    "open": "open palm      -> palm_hold (menu), swipe_right (back), start of a pump",
-    "fist": "fist           -> grab (rotate), middle of a pump",
+    "open": "open palm      -> the start and the end of a pump. Nothing on its own.",
+    "fist": "fist           -> grab (rotate), and the middle of a pump",
     "pinch": "pinch          -> pinch_tap / pinch_hold",
-    "thumbs_up": "thumbs-up      -> thumbs_up (confirm)",
+    "thumbs_up": "thumbs-up      -> the menu (hold it still for 0.4 s)",
     "other": "no clear shape -> nothing will fire",
 }
 

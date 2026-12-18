@@ -12,7 +12,7 @@ import { interaction, startInput, stopInput, vision } from './input';
 import { log } from './core/logger';
 import { AdaptiveBanner } from './ui/AdaptiveBanner';
 import { DwellCursor } from './ui/DwellCursor';
-import { Banners, ConfirmDialog, PalmProgress, PauseOverlay, Toast } from './ui/Overlays';
+import { Banners, ConfirmDialog, HoldProgress, PauseOverlay, Toast } from './ui/Overlays';
 import './core/logger';
 
 // calibration explains tracking itself, so the generic banner would only repeat it
@@ -187,7 +187,7 @@ export function App() {
       <Screen key={`${route.name}:${route.params?.organ ?? ''}`} />
       <Banners trackingScreen={!NO_TRACKING_BANNER.has(route.name)} />
       <AdaptiveBanner />
-      <PalmProgress />
+      <HoldProgress />
       <PauseOverlay />
       <ConfirmDialog />
       <Toast />

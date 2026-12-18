@@ -26,7 +26,7 @@ const SCROLL_PX_PER_UNIT = 900;
 
 /** Shown when the "?" stroke is drawn: the air commands this screen understands. */
 const HELP_TEXT =
-  'Air commands: ◯ reset view · ✗ clear selection · ← sweep for the next structure · → sweep to go back';
+  'Air commands: ◯ reset view · ✗ clear selection · ← sweep for the next structure · → sweep for the one before';
 
 /** S4 Organ Viewer + S5 Info Panel. */
 export function ViewerScreen() {
@@ -34,7 +34,6 @@ export function ViewerScreen() {
   const organId = useApp((st) => currentRoute(st).params?.organ ?? 'heart');
   const moduleId = useApp((st) => currentRoute(st).params?.module);
   const navigate = useApp((st) => st.navigate);
-  const back = useApp((st) => st.back);
   const setPaused = useApp((st) => st.setPaused);
   const setPersisted = useApp((st) => st.setPersisted);
   const selected = useApp((st) => st.selectedPart);
@@ -215,6 +214,10 @@ export function ViewerScreen() {
         B.stroke('cross', 'Clear selection', () => choose(null)),
         B.stroke('question', 'What can I do?', () => showToast(HELP_TEXT)),
         B.stroke('sweep_left', 'Next structure', () => stepPart(1)),
+        // The right sweep used to mean Back everywhere, which is gone. Here it
+        // is the mirror of the left one, which is what the shape suggests
+        // anyway, and it keeps all six $1 templates in live use (item 5).
+        B.stroke('sweep_right', 'Previous structure', () => stepPart(-1)),
       ]
     : [];
 
@@ -222,7 +225,6 @@ export function ViewerScreen() {
     B.rotate(),
     { gesture: 'pinch_hold', label: 'Zoom / scroll panel' },
     B.tap('Select part'),
-    B.back(back),
     B.menu(() => setPaused(true)),
     ...strokeBindings,
   ]);

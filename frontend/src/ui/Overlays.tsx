@@ -42,13 +42,16 @@ function ConfirmBody({ title, body, label, onConfirm, onClose }: {
       B.point(),
       B.dwell('Choose'),
       B.tap('Choose now'),
+      // A dialog is a modal scope: it replaces every binding beneath it, so a
+      // thumbs-up means *confirm* here and nothing else can be meant by it.
       B.confirm('Confirm hovered'),
-      // item 5: a drawn tick means the same as a thumbs-up here
+      // item 5: a drawn tick means the same as a thumbs-up here...
       B.stroke('check', 'Confirm', () => {
         onClose();
         onConfirm();
       }),
-      B.back(onClose, 'Cancel'),
+      // ...and a drawn cross is the way out, now that there is no swipe.
+      B.stroke('cross', 'Cancel', onClose),
     ],
     { modal: true },
   );
@@ -89,7 +92,10 @@ function PauseBody() {
   const navigate = useApp((st) => st.navigate);
   const home = useApp((st) => st.home);
   const resume = () => setPaused(false);
-  useBindings([B.point(), B.dwell(), B.tap(), B.back(resume, 'Resume')], { modal: true });
+  // Thumbs-up opened this; a second thumbs-up closes it. The hold machine
+  // needs the pose released before it can fire again, so holding one up does
+  // not toggle the menu open and shut.
+  useBindings([B.point(), B.dwell(), B.tap(), B.confirm('Resume', resume)], { modal: true });
   return (
     <div className={s.scrim} role="dialog" aria-modal aria-label="Paused">
       <div className={s.dialog}>
@@ -146,16 +152,23 @@ export function Banners({ trackingScreen }: { trackingScreen: boolean }) {
 const PR = 16;
 const PC = 2 * Math.PI * PR;
 
-/** Live progress while the palm hold forms (SPEC §4: show progress on gesture start). */
-export function PalmProgress() {
+/**
+ * Live progress while the thumbs-up forms (SPEC §4: show progress on gesture start).
+ *
+ * The gesture behind this used to be a one-second open-palm hold; it is now a
+ * thumbs-up, which is held for less than half as long. The ring matters more
+ * than it did, not less: a shorter hold gives less time to notice that
+ * something is happening at all.
+ */
+export function HoldProgress() {
   const bindings = useActiveBindings();
-  const active = bindings.some((b) => b.gesture === 'palm_hold');
-  const label = bindings.find((b) => b.gesture === 'palm_hold')?.label ?? 'Menu';
+  const active = bindings.some((b) => b.gesture === 'thumbs_up');
+  const label = bindings.find((b) => b.gesture === 'thumbs_up')?.label ?? 'Menu';
   const [progress, setProgress] = useState<number | null>(null);
   useEffect(
     () =>
       onInput((e) => {
-        if (e.kind !== 'gesture' || e.name !== 'palm_hold') return;
+        if (e.kind !== 'gesture' || e.name !== 'thumbs_up') return;
         if (e.phase === 'start' || e.phase === 'progress') setProgress(e.progress ?? 0);
         else setProgress(null);
       }),
@@ -170,7 +183,7 @@ export function PalmProgress() {
           cx="20" cy="20" r={PR} fill="none" stroke="var(--accent)" strokeWidth="4" strokeLinecap="round"
           strokeDasharray={`${PC * progress} ${PC}`} transform="rotate(-90 20 20)"
         />
-        <text x="20" y="25" textAnchor="middle" fontSize="15">✋</text>
+        <text x="20" y="25" textAnchor="middle" fontSize="15">👍</text>
       </svg>
       Hold still: {label}
     </div>

@@ -59,51 +59,50 @@ def build() -> None:
         OUT / "g3_fist_brief.jsonl", [], "100 ms fist (< 150 ms) does not start a grab", phases=SE,
         gestures=["grab", "pinch_tap", "pinch_hold"])
 
-    # ---- G4 palm hold -------------------------------------------------------
-    Script().hold(40, open_).write(
-        OUT / "g4_palm_hold.jsonl", [["palm_hold", "end"]], "open palm still for 1.33 s fires once")
-
-    Script().move(45, open_, (0.5, 0.7)).write(
-        OUT / "g4_palm_drifting.jsonl", [], "open palm drifting slowly never completes the hold")
-
-    flicker = Script()
-    flicker.hold(12, open_).hold(2, Hand("open", handedness="right")).hold(26, open_)
-    flicker.write(OUT / "g4_palm_hold_label_flicker.jsonl", [["palm_hold", "end"]],
-                  "2-frame handedness flip doesn't swap hands or break the hold")
-
-    # ---- G5 swipe -----------------------------------------------------------
-    Script().hold(5, Hand("open", (0.3, 0.7))).move(9, Hand("open", (0.3, 0.7)), (0.7, 0.7)) \
-        .hold(5, Hand("open", (0.7, 0.7))).write(
-        OUT / "g5_swipe_right.jsonl", [["swipe_right", "end"]], "40 % of width in 300 ms")
-
-    Script().move(60, Hand("open", (0.3, 0.7)), (0.7, 0.7)).write(
-        OUT / "g5_swipe_slow.jsonl", [], "same travel over 2 s is not a swipe")
-
-    Script().hold(5, Hand("open", (0.7, 0.7))).move(9, Hand("open", (0.7, 0.7)), (0.3, 0.7)).write(
-        OUT / "g5_swipe_left.jsonl", [], "leftward swipe is not Back")
-
-    # ---- G6 thumbs up -------------------------------------------------------
+    # ---- the menu: a held thumbs-up ----------------------------------------
+    # This replaced a one-second open-palm hold. An open palm is also the
+    # resting shape of a hand that is simply in frame, so the menu opened on
+    # its own; the fixtures below are the ones that used to prove the palm hold
+    # and now prove that an open palm fires nothing at all.
     Script().hold(5, open_).hold(20, thumbs).hold(5, open_).write(
         OUT / "g6_thumbs_up.jsonl", [["thumbs_up", "end"]],
         "thumbs-up 0.66 s fires once and is never read as a grab")
 
     Script().hold(5, open_).hold(6, thumbs).hold(5, open_).write(
-        OUT / "g6_thumbs_up_brief.jsonl", [], "200 ms thumbs-up (< 400 ms) does not confirm")
+        OUT / "g6_thumbs_up_brief.jsonl", [], "200 ms thumbs-up (< 400 ms) does not open the menu")
+
+    Script().hold(60, open_).write(
+        OUT / "g6_open_palm_does_nothing.jsonl", [],
+        "an open palm held for two seconds is not a gesture any more")
+
+    # The hold is only 0.4 s, so the drift has to be brisk to beat it: slower
+    # than this and the gesture legitimately completes before moving far.
+    Script().move(45, thumbs, (0.8, 0.7)).write(
+        OUT / "g6_thumbs_drifting.jsonl", [], "a thumbs-up that is moving never completes the hold")
+
+    flicker = Script()
+    flicker.hold(6, thumbs).hold(2, Hand("thumbs_up", handedness="right")).hold(20, thumbs)
+    flicker.write(OUT / "g6_thumbs_label_flicker.jsonl", [["thumbs_up", "end"]],
+                  "2-frame handedness flip doesn't swap hands or break the hold")
+
+    Script().hold(5, open_).move(9, Hand("open", (0.3, 0.7)), (0.7, 0.7)).write(
+        OUT / "g5_swipe_right_retired.jsonl", [],
+        "a fast rightward sweep of an open hand is no longer a gesture")
 
     # ---- context / handedness -----------------------------------------------
-    Script(bindings=["pinch_tap", "grab"]).hold(40, open_).write(
-        OUT / "ctx_palm_hold_not_bound.jsonl", [],
-        "palm hold outside the active bindings is ignored", phases=("start", "end"))
+    Script(bindings=["pinch_tap", "grab"]).hold(40, thumbs).write(
+        OUT / "ctx_thumbs_not_bound.jsonl", [],
+        "a thumbs-up outside the active bindings is ignored", phases=("start", "end"))
 
     dh_fist = Hand("fist", (0.7, 0.7), handedness="right")
     two = Script()
-    two.hold(40, Hand("open"), dh_fist)
-    two.write(OUT / "two_hands_dh_fist_ignored.jsonl", [["palm_hold", "start"], ["palm_hold", "end"]],
-              "a fist on the dominant (pen) hand never rotates; NDH palm hold still fires",
+    two.hold(40, Hand("thumbs_up"), dh_fist)
+    two.write(OUT / "two_hands_dh_fist_ignored.jsonl", [["thumbs_up", "start"], ["thumbs_up", "end"]],
+              "a fist on the dominant (pen) hand never rotates; the NDH thumbs-up still fires",
               phases=SE + ("cancel",))
 
-    Script(dominant="left").hold(40, Hand("open", (0.6, 0.7), handedness="right")).write(
-        OUT / "left_dominant_palm_hold.jsonl", [["palm_hold", "end"]],
+    Script(dominant="left").hold(40, Hand("thumbs_up", (0.6, 0.7), handedness="right")).write(
+        OUT / "left_dominant_thumbs_up.jsonl", [["thumbs_up", "end"]],
         "dominant = left: the right hand is the NDH")
 
 

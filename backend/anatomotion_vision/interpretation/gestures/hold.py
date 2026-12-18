@@ -1,4 +1,4 @@
-"""Timed pose holds with live progress: G4 open-palm hold and G6 thumbs-up.
+"""A timed pose hold with live progress: the thumbs-up that opens the menu.
 
     pose appears            -> start (progress 0)
     pose held, still        -> progress (0..1), throttled
@@ -99,10 +99,6 @@ class HoldMachine:
         out.events.append(GestureEvent(self.name, "cancel", t))
         self.state = "idle"
         return out
-
-
-def palm_hold_pose(f: HandFeatures) -> bool:
-    return f.open_palm and f.palm_facing
 
 
 def thumbs_up_pose(f: HandFeatures) -> bool:

@@ -87,10 +87,10 @@ describe('WsVisionAdapter', () => {
 
   it('forwards gesture messages with their phase and progress', () => {
     sock().open();
-    sock().receive({ v: 1, type: 'gesture', ts: 1, name: 'palm_hold', phase: 'progress', progress: 0.4 });
+    sock().receive({ v: 1, type: 'gesture', ts: 1, name: 'thumbs_up', phase: 'progress', progress: 0.4 });
     sock().receive({ v: 1, type: 'gesture', ts: 2, name: 'pinch_tap', phase: 'end' });
     expect(events).toEqual([
-      { kind: 'gesture', name: 'palm_hold', phase: 'progress', progress: 0.4 },
+      { kind: 'gesture', name: 'thumbs_up', phase: 'progress', progress: 0.4 },
       { kind: 'gesture', name: 'pinch_tap', phase: 'end', progress: undefined },
     ]);
   });
@@ -152,7 +152,7 @@ describe('WsVisionAdapter', () => {
       v: 1,
       type: 'context',
       screen: 'home',
-      activeBindings: ['palm_hold'],
+      activeBindings: ['thumbs_up'],
       activeStrokes: ['circle'],
     };
     expect(adapter.send(msg)).toBe(true);
