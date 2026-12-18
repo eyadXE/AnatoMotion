@@ -137,6 +137,9 @@ face:                             # Phase IV items 6, 7, 8: one face pipeline, t
     brow_down: 0.35
     squint: 0.30
     mouth_press: 0.35
+    smile: 0.40                   # both mouth corners up = happy
+    mouth_frown: 0.30             # with brow_inner_up, the expression read as sad
+    brow_inner_up: 0.30
     jaw_open: 0.55
     eye_closed: 0.60
     perclos_window_s: 20.0        # PERCLOS: the standard drowsiness measure

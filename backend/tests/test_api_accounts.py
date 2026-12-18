@@ -239,6 +239,14 @@ async def test_a_teacher_gives_a_module_and_sees_the_result(client, teacher, stu
     mine = await (await client.get("/api/modules", headers=auth(token))).json()
     assert list(mine["modules"]) == ["heart"]
     assert mine["modules"]["heart"]["result"] is None
+    # The module arrives without its quiz: the teacher ticks that separately.
+    assert mine["modules"]["heart"]["quizAssigned"] is False
+
+    ticked = await client.put(
+        f"/api/modules/heart/students/{student['id']}/quiz", headers=auth_teacher
+    )
+    assert ticked.status == 200
+    assert (await ticked.json())["quizAssigned"] is True
 
     handed = await client.post(
         "/api/modules/heart/result",
@@ -256,6 +264,7 @@ async def test_a_teacher_gives_a_module_and_sees_the_result(client, teacher, stu
 async def test_taking_a_module_away_takes_the_result_with_it(client, teacher, student):
     auth_teacher = auth(teacher["token"])
     await client.put(f"/api/modules/brain/students/{student['id']}", headers=auth_teacher)
+    await client.put(f"/api/modules/brain/students/{student['id']}/quiz", headers=auth_teacher)
     login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
     token = (await login.json())["token"]
     await client.post("/api/modules/brain/result", json={"score": 2, "total": 3}, headers=auth(token))
@@ -292,6 +301,7 @@ async def test_a_result_for_a_module_you_were_never_given_is_refused(client, tea
 async def test_a_score_cannot_exceed_the_number_of_questions(client, teacher, student):
     headers = auth(teacher["token"])
     await client.put(f"/api/modules/kidney/students/{student['id']}", headers=headers)
+    await client.put(f"/api/modules/kidney/students/{student['id']}/quiz", headers=headers)
     login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
     token = (await login.json())["token"]
     await client.post("/api/modules/kidney/result", json={"score": 99, "total": 5}, headers=auth(token))
@@ -600,3 +610,55 @@ async def test_a_face_account_has_no_password_to_guess(face_setup):
     )
     assert resp.status == 401
     assert "signs in with a face" in (await resp.json())["error"]["message"]
+
+
+async def test_a_student_cannot_sit_a_quiz_the_teacher_has_not_set(client, teacher, student):
+    """R9: being in a module is the material; the quiz is a second grant."""
+    headers = auth(teacher["token"])
+    await client.put(f"/api/modules/lungs/students/{student['id']}", headers=headers)
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    refused = await client.post("/api/modules/lungs/result", json={"score": 1, "total": 1}, headers=auth(token))
+    assert refused.status == 403
+
+
+async def test_unticking_the_quiz_closes_it_again(client, teacher, student):
+    headers = auth(teacher["token"])
+    await client.put(f"/api/modules/lungs/students/{student['id']}", headers=headers)
+    await client.put(f"/api/modules/lungs/students/{student['id']}/quiz", headers=headers)
+    cleared = await client.delete(f"/api/modules/lungs/students/{student['id']}/quiz", headers=headers)
+    assert cleared.status == 200
+    assert (await cleared.json())["quizAssigned"] is False
+
+
+async def test_a_student_cannot_tick_their_own_quiz(client, teacher, student):
+    headers = auth(teacher["token"])
+    await client.put(f"/api/modules/lungs/students/{student['id']}", headers=headers)
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    resp = await client.put(f"/api/modules/lungs/students/{student['id']}/quiz", headers=auth(token))
+    assert resp.status == 403
+
+
+async def test_the_focus_figures_reach_the_teacher(client, teacher, student):
+    """R10: the class view carries how much of the quiz was spent looking at it."""
+    headers = auth(teacher["token"])
+    await client.put(f"/api/modules/liver/students/{student['id']}", headers=headers)
+    await client.put(f"/api/modules/liver/students/{student['id']}/quiz", headers=headers)
+    login = await client.post("/api/auth/login", json={"username": "nour", "password": "study123"}, headers=LOCAL)
+    token = (await login.json())["token"]
+    await client.post(
+        "/api/modules/liver/result",
+        json={
+            "score": 3,
+            "total": 4,
+            "focus": {"onScreenPct": 74.2, "lookAways": 4, "longestAwayS": 9.0, "alerts": 2},
+        },
+        headers=auth(token),
+    )
+    report = await (await client.get("/api/class", headers=headers)).json()
+    row = next(r for r in report["students"] if r["user"]["id"] == student["id"])
+    focus = row["modules"]["liver"]["result"]["focus"]
+    assert focus["onScreenPct"] == 74.2
+    assert focus["lookAways"] == 4
+    assert focus["alerts"] == 2

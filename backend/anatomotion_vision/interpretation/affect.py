@@ -5,7 +5,7 @@ MediaPipe's face landmarker reports **52 facial muscle measurements** per frame
 much the mouth is smiling. We read those numbers directly: no training, no
 dataset, no emotion classifier.
 
-Four states, each tied to something the interface can usefully do:
+Six states, each tied to something the interface can usefully do or say:
 
 ================  ====================================================  ==========================================
 State             Read from                                             What the app does
@@ -13,8 +13,16 @@ State             Read from                                             What the
 ``confused``      brows pulled down **and** eyes squinting               offers help, or a hint in a quiz
 ``frustrated``    brows down **and** the mouth pressed/jaw clenched      lengthens the dwell, offers the tutorial
 ``tired``         yawning, or eyes closed a large fraction of the time   suggests a break
-``engaged``       anything else, including smiling                       nothing visible; recorded only
+``sad``           the mouth pulled down **and** inner brows raised       says it has noticed, nothing more
+``happy``         both corners of the mouth pulled up                    says it has noticed, nothing more
+``engaged``       anything else                                          nothing visible; recorded only
 ================  ====================================================  ==========================================
+
+``happy`` and ``sad`` change nothing about the interface on purpose. They are
+reported to the student while they study, because being told what the camera
+thinks it sees is the only honest way to run a camera that watches a face - but
+an interface that rearranges itself because somebody smiled would be worse than
+one that does not watch at all.
 
 **These are expression states, not emotions.** Reading emotion from faces is
 scientifically contested (Barrett et al., 2019: the same expression means
@@ -41,9 +49,11 @@ SQUINT = ("eyeSquintLeft", "eyeSquintRight")
 BLINK = ("eyeBlinkLeft", "eyeBlinkRight")
 SMILE = ("mouthSmileLeft", "mouthSmileRight")
 PRESS = ("mouthPressLeft", "mouthPressRight")
+FROWN = ("mouthFrownLeft", "mouthFrownRight")
+BROW_INNER = "browInnerUp"
 JAW_OPEN = "jawOpen"
 
-STATES = ("engaged", "confused", "frustrated", "tired")
+STATES = ("engaged", "happy", "sad", "confused", "frustrated", "tired")
 
 
 def _mean(shapes: dict[str, float], names: tuple[str, ...]) -> float:
@@ -67,6 +77,9 @@ class AffectReader:
         self.brow_down: float = cfg.get("brow_down", 0.35)
         self.squint: float = cfg.get("squint", 0.30)
         self.press: float = cfg.get("mouth_press", 0.35)
+        self.smile: float = cfg.get("smile", 0.40)
+        self.frown: float = cfg.get("mouth_frown", 0.30)
+        self.brow_inner: float = cfg.get("brow_inner_up", 0.30)
         self.yawn: float = cfg.get("jaw_open", 0.55)
         self.eye_closed: float = cfg.get("eye_closed", 0.60)
         self.perclos_window_s: float = cfg.get("perclos_window_s", 20.0)
@@ -82,6 +95,9 @@ class AffectReader:
                 "confused": cfg.get("confused_hold_s", 5.0),
                 "frustrated": cfg.get("frustrated_hold_s", 5.0),
                 "tired": cfg.get("tired_hold_s", 4.0),
+                # Nothing hangs on these two, so they can be reported quickly.
+                "happy": cfg.get("happy_hold_s", 1.0),
+                "sad": cfg.get("sad_hold_s", 2.0),
                 "engaged": cfg.get("engaged_hold_s", 2.0),
             },
             hold,
@@ -124,6 +140,12 @@ class AffectReader:
             return "frustrated"
         if brow >= self.brow_down and squint >= self.squint:
             return "confused"
+        # A frown alone is a mouth shape; with the inner brows raised it is the
+        # expression people read as sad, so both have to be there.
+        if _mean(shapes, FROWN) >= self.frown and float(shapes.get(BROW_INNER, 0.0)) >= self.brow_inner:
+            return "sad"
+        if _mean(shapes, SMILE) >= self.smile:
+            return "happy"
         return "engaged"
 
     def observe(self, shapes: dict[str, float] | None, now: float) -> bool:
@@ -144,14 +166,20 @@ class AffectReader:
 
         raw = self._raw_state(shapes, now)
         changed = self._state.observe(raw, now)
-        if changed:
-            strength = {
-                "confused": max(_mean(shapes, BROW_DOWN), _mean(shapes, SQUINT)),
-                "frustrated": max(_mean(shapes, BROW_DOWN), _mean(shapes, PRESS)),
-                "tired": max(self.perclos(), float(shapes.get(JAW_OPEN, 0.0))),
-                "engaged": _mean(shapes, SMILE),
-            }.get(self._state.value, 0.0)
-            self._snapshot = AffectState(self._state.value, round(min(1.0, strength), 3), round(self.perclos(), 3))
+        # The state is debounced, but the number behind it is read every frame:
+        # a badge whose confidence only moves when the state changes looks
+        # frozen, and the student cannot tell it is still watching.
+        strength = {
+            "confused": max(_mean(shapes, BROW_DOWN), _mean(shapes, SQUINT)),
+            "frustrated": max(_mean(shapes, BROW_DOWN), _mean(shapes, PRESS)),
+            "tired": max(self.perclos(), float(shapes.get(JAW_OPEN, 0.0))),
+            "happy": _mean(shapes, SMILE),
+            "sad": max(_mean(shapes, FROWN), float(shapes.get(BROW_INNER, 0.0))),
+            "engaged": 1.0 - max(_mean(shapes, BROW_DOWN), _mean(shapes, FROWN), self.perclos()),
+        }.get(self._state.value, 0.0)
+        self._snapshot = AffectState(
+            self._state.value, round(min(1.0, max(0.0, strength)), 3), round(self.perclos(), 3)
+        )
         return changed
 
     def snapshot(self) -> AffectState:

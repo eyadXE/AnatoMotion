@@ -76,3 +76,18 @@
   background: rgb(11 18 32 / 0.78); border: var(--bw) solid var(--accent);
   color: var(--text); font-size: var(--fs-caption); white-space: nowrap; max-width: 92%;
 }
+
+/* Item 7: the live expression reading, top-left of the stage. */
+.affect {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 3;
+  max-width: 280px;
+}
+
+/* The quiz the teacher has not opened yet. */
+.quizWaiting {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}

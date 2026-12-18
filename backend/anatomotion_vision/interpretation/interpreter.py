@@ -79,7 +79,13 @@ class Interpreter:
         # it gestures as well as points: otherwise someone who picks up no pen
         # and raises one hand gets a cursor and no gestures at all, which is
         # how G4/G5/G7 came to look broken.
-        one_hand = ndh is None and dh is not None and tip is None
+        #
+        # The test is "is the pen actually driving the cursor", not "was a tip
+        # seen this frame". The colour detector can flicker on anything green
+        # near the hand, and a single frame of that must not silence every
+        # gesture - a tip has to win the pointer before the hand counts as the
+        # pen hand.
+        one_hand = ndh is None and dh is not None and self.pointer.src != "pen"
         gesture = dh if one_hand else ndh
 
         f = (

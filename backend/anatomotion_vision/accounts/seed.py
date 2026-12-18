@@ -67,8 +67,26 @@ def seed_demo_data(users: UserStore, profiles: ProfileStore, modules: ModuleStor
     # student flow both have something in them the first time they are opened.
     for student in students[:2]:
         modules.add(teacher, "heart", student.id)
+        modules.set_quiz(teacher, "heart", student.id, True)
     if students:
-        modules.record_result(students[0], "heart", {"score": 4, "total": 5, "confused": ["q3"], "durationS": 212.0})
+        modules.record_result(
+            students[0],
+            "heart",
+            {
+                "score": 4,
+                "total": 5,
+                "confused": ["q3"],
+                "durationS": 212.0,
+                "focus": {
+                    "onScreenPct": 88.0,
+                    "facePresentPct": 97.0,
+                    "lookAways": 2,
+                    "longestAwayS": 4.5,
+                    "alerts": 1,
+                    "calibrated": True,
+                },
+            },
+        )
 
     log.info(
         "seeded demo accounts: teacher %s / %s, %d students / %s",

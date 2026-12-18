@@ -5,7 +5,7 @@ import type { FaceMsg } from '../input/protocol';
 function faceMsg(x: number, y: number, region: string | null = 'model'): FaceMsg {
   return {
     v: 1, type: 'face', ts: 0, present: true, expression: 'engaged', confidence: 0,
-    perclos: 0, gaze: { x, y, region }, gazeCalibrated: true,
+    perclos: 0, gaze: { x, y, region, onScreen: x >= 0 && x <= 1 && y >= 0 && y <= 1 }, gazeCalibrated: true,
   };
 }
 

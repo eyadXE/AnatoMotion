@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { APP_NAME } from '../../app.config';
 import { useAuth } from '../../core/auth';
 import { useContext } from '../../core/context';
-import { contentUrl, loadOrgans, type Organ } from '../../core/content';
+import { contentUrl } from '../../core/content';
 import { flushProfileSync } from '../../core/profileSync';
 import { useApp } from '../../core/store';
-import { listModules, myModules, type Enrolment, type Module } from '../../core/modules';
+import { myModules, type Enrolment } from '../../core/modules';
 import { beginRoute } from '../../core/routeTiming';
 import { useScreen } from '../../core/useScreen';
 import { B, useBindings } from '../../input/bindings';
@@ -14,55 +14,53 @@ import { Screen } from '../../ui/Screen';
 import s from './Home.module.css';
 
 /**
- * S2 Start Menu: at most 4 main items (Hick's law); secondary actions in the corners.
+ * S2 Start Menu, as a student sees it.
  *
- * What those four items are now depends on **who signed in** - the first and
- * cheapest piece of context awareness in the app:
+ * **A student has no library.** The organ library used to sit here as "Start
+ * studying", which meant anybody could open any organ whether or not a teacher
+ * had given it to them - and an organ opened that way arrived without its quiz,
+ * because the quiz belongs to the module rather than to the model. Both
+ * complaints had the same cause: two doors into the viewer, only one of which
+ * carried the module. There is now one door, and the library is the teacher's
+ * lecture chooser.
  *
- * * a student with a module still to finish sees it first, ahead of everything;
- * * a student without one sees "Continue: <last organ>", as before;
- * * a teacher sees the way back to their console.
+ * So this screen is the junction for the three routes to the same place, which
+ * is what the experiment compares (item 2):
+ *
+ * * **gesture** - open, close and open the hand;
+ * * **object** - hold an organ card up to the camera, which goes straight into
+ *   that one module rather than to the list;
+ * * **pointer** - the button, which is the baseline both are measured against.
  */
 export function HomeScreen() {
   useScreen('home');
   const navigate = useApp((st) => st.navigate);
   const setPaused = useApp((st) => st.setPaused);
   const askConfirm = useApp((st) => st.askConfirm);
-  const lastOrgan = useApp((st) => st.lastOrgan);
   const user = useAuth((st) => st.user);
   const logout = useAuth((st) => st.logout);
   const lectureMode = useContext((c) => c.lectureMode);
-  const [organs, setOrgans] = useState<Organ[]>([]);
-  const [modules, setModules] = useState<Module[]>([]);
   const [mine, setMine] = useState<Record<string, Enrolment>>({});
+  const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => void loadOrgans().then(setOrgans), []);
-  useEffect(() => void listModules().then(setModules), []);
   useEffect(() => {
     void myModules()
       .then(setMine)
-      .catch(() => setMine({}));
+      .catch(() => setMine({}))
+      .finally(() => setLoaded(true));
   }, []);
 
-  // A module with its quiz still to sit is the "work outstanding" signal the
-  // context rules and the logs both read.
-  const outstanding = modules.filter((m) => mine[m.id] && !mine[m.id]?.result);
-  useEffect(() => {
-    useContext.getState().setDueSoon(outstanding.length > 0);
-  }, [outstanding.length]);
-
-  const last = organs.find((o) => o.id === lastOrgan);
   const isTeacher = user?.role === 'teacher';
-  const todo = outstanding[0];
-  const moduleCount = modules.filter((m) => mine[m.id]).length;
+  const moduleCount = Object.keys(mine).length;
+  const quizzesToDo = Object.values(mine).filter((e) => e.quizAssigned && !e.result).length;
 
-  /**
-   * The gesture route to your modules (Phase IV item 2): open, close and open
-   * your hand. Only bound when there is something to open, so the legend never
-   * advertises a gesture that would do nothing.
-   */
-  const openModules = () => {
-    beginRoute('gesture');
+  // A quiz still to sit is the "work outstanding" signal the context rules read.
+  useEffect(() => {
+    useContext.getState().setDueSoon(quizzesToDo > 0);
+  }, [quizzesToDo]);
+
+  const openModules = (how: 'gesture' | 'pointer') => {
+    beginRoute(how);
     navigate({ name: 'modules' });
   };
 
@@ -71,7 +69,7 @@ export function HomeScreen() {
     B.dwell(),
     B.tap(),
     B.menu(() => setPaused(true)),
-    ...(!isTeacher && moduleCount > 0 ? [B.pump('My modules', openModules)] : []),
+    ...(isTeacher ? [] : [B.pump('My modules', () => openModules('gesture'))]),
   ]);
 
   return (
@@ -80,75 +78,93 @@ export function HomeScreen() {
         <div className={s.logo} aria-hidden>
           <img src={contentUrl('thumbs/heart.png')} alt="" />
         </div>
-        <h1 className={s.title}>{APP_NAME}</h1>
-        <p className={s.tagline}>
-          {user ? `Welcome back, ${user.name.split(/\s+/)[0]}.` : ''} Learn anatomy with your hands: point with the pen,
-          gesture with the other hand.
-        </p>
-        <div className={s.menu}>
-          {!isTeacher && moduleCount > 0 && (
-            <GestureButton
-              id="home:modules"
-              icon="▦"
-              variant="primary"
-              className={s.moduleStrip}
-              label={
-                <span>
-                  My modules
-                  <small>
-                    {moduleCount} from your teacher
-                    {todo ? ` · ${todo.name} quiz still to do` : ' · all quizzes done'}
-                  </small>
-                </span>
-              }
-              ariaLabel={`My modules: ${moduleCount} from your teacher`}
-              onSelect={() => {
-                beginRoute('pointer');
-                navigate({ name: 'modules' });
-              }}
-            />
-          )}
-          <GestureButton
-            id="home:start"
-            label="Start studying"
-            icon="▶"
-            variant={moduleCount > 0 ? 'secondary' : 'primary'}
-            onSelect={() => navigate({ name: 'library' })}
-          />
-          {isTeacher ? (
-            <GestureButton
-              id="home:console"
-              label={lectureMode ? 'End lecture · back to teaching' : 'Teaching'}
-              icon="☰"
-              ariaLabel={
-                lectureMode
-                  ? 'End lecture and return to teaching'
-                  : 'Teaching: modules and class progress'
-              }
-              onSelect={() => {
-                useContext.getState().setLectureMode(false);
-                navigate({ name: 'teacher' });
-              }}
-            />
-          ) : (
-            moduleCount === 0 &&
-            last && (
+        <h1 className={s.title}>{user ? `Welcome back, ${user.name.split(/\s+/)[0]}.` : APP_NAME}</h1>
+
+        {isTeacher ? (
+          <>
+            <p className={s.tagline}>Give out modules, see how the class is getting on, or teach from the model.</p>
+            <div className={s.menu}>
               <GestureButton
-                id="home:continue"
-                label={`Continue: ${last.name}`}
-                icon="↻"
-                onSelect={() => navigate({ name: 'viewer', params: { organ: last.id } })}
+                id="home:console"
+                label={lectureMode ? 'End lecture · back to teaching' : 'Teaching'}
+                icon="☰"
+                variant="primary"
+                ariaLabel={lectureMode ? 'End lecture and return to teaching' : 'Teaching: modules and class progress'}
+                onSelect={() => {
+                  useContext.getState().setLectureMode(false);
+                  navigate({ name: 'teacher' });
+                }}
               />
-            )
-          )}
-          <GestureButton
-            id="home:tutorial"
-            label="Tutorial: learn the gestures"
-            icon="?"
-            onSelect={() => navigate({ name: 'tutorial' })}
-          />
-          <GestureButton id="home:settings" label="Settings" icon="⚙" onSelect={() => navigate({ name: 'settings' })} />
-        </div>
+              <GestureButton
+                id="home:tutorial"
+                label="Tutorial: learn the gestures"
+                icon="?"
+                onSelect={() => navigate({ name: 'tutorial' })}
+              />
+              <GestureButton
+                id="home:settings"
+                label="Settings"
+                icon="⚙"
+                onSelect={() => navigate({ name: 'settings' })}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <p className={s.tagline}>
+              {loaded && moduleCount === 0
+                ? 'Your teacher has not given you a module yet. It will appear here as soon as they do.'
+                : 'Everything your teacher has given you is behind one button — and two shortcuts to it.'}
+            </p>
+            <div className={s.menu}>
+              <GestureButton
+                id="home:modules"
+                icon="▦"
+                variant="primary"
+                className={s.moduleStrip}
+                label={
+                  <span>
+                    My modules
+                    <small>
+                      {loaded
+                        ? moduleCount === 0
+                          ? 'Nothing yet'
+                          : `${moduleCount} module${moduleCount === 1 ? '' : 's'}` +
+                            (quizzesToDo
+                              ? ` · ${quizzesToDo} quiz${quizzesToDo === 1 ? '' : 'zes'} to do`
+                              : ' · no quiz waiting')
+                        : 'Loading…'}
+                    </small>
+                  </span>
+                }
+                ariaLabel={`My modules: ${moduleCount} from your teacher`}
+                onSelect={() => openModules('pointer')}
+              />
+              <div className={s.routes}>
+                <p className={s.routesHead}>Two faster ways in</p>
+                <p>
+                  <b>✊ Open, close, open</b> your gesture hand — the module list.
+                </p>
+                <p>
+                  <b>📱 Hold an organ card</b> up to the camera — straight into that one module.
+                </p>
+              </div>
+              <GestureButton
+                id="home:tutorial"
+                label="Tutorial: learn the gestures"
+                icon="?"
+                onSelect={() => navigate({ name: 'tutorial' })}
+              />
+              <GestureButton
+                id="home:settings"
+                label="Settings"
+                icon="⚙"
+                onSelect={() => navigate({ name: 'settings' })}
+              />
+            </div>
+          </>
+        )}
+
         <GestureButton
           id="home:about"
           label="About & credits"

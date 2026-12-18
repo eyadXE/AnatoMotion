@@ -52,6 +52,10 @@ export interface ContextState {
   dueSoon: boolean;
   /** Item 7: a measurement of facial movement, not a claim about feelings. */
   expression: Expression;
+  /** How strongly the muscles behind that state are moving, 0..1. */
+  expressionConfidence: number;
+  /** Item 7/8: is a face in view of the camera at all. */
+  faceVisible: boolean;
   /** Item 8: which part of the interface the gaze is resting on, or null. */
   gazeRegion: string | null;
   /** Settings → Adaptive behaviour. */
@@ -70,6 +74,8 @@ export const DEFAULT_CONTEXT: ContextState = {
   sessionMinutes: 0,
   dueSoon: false,
   expression: 'engaged',
+  expressionConfidence: 0,
+  faceVisible: false,
   gazeRegion: null,
   adaptive: true,
 };
@@ -238,7 +244,12 @@ export const useContext = create<ContextStore>((set) => ({
   setDueSoon: (dueSoon) => set({ dueSoon }),
   setAdaptive: (adaptive) => set({ adaptive }),
   applyFace: (msg) =>
-    set({ expression: msg.present ? msg.expression : 'engaged', gazeRegion: msg.gaze?.region ?? null }),
+    set({
+      expression: msg.present ? msg.expression : 'engaged',
+      expressionConfidence: msg.present ? msg.confidence : 0,
+      faceVisible: msg.present,
+      gazeRegion: msg.gaze?.region ?? null,
+    }),
   applyAwareness: (msg) =>
     set({
       timeOfDay: msg.timeOfDay,
@@ -263,6 +274,8 @@ export const contextSnapshot = (s: ContextStore): ContextState => ({
   sessionMinutes: s.sessionMinutes,
   dueSoon: s.dueSoon,
   expression: s.expression,
+  expressionConfidence: s.expressionConfidence,
+  faceVisible: s.faceVisible,
   gazeRegion: s.gazeRegion,
   adaptive: s.adaptive,
 });

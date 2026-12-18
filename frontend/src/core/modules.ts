@@ -14,6 +14,16 @@ import type { PublicUser } from './auth';
 import { loadOrgans, type Organ } from './content';
 import { loadQuestionBank, type BankQuestion } from './quiz';
 
+/** Item 8: how much of the quiz was spent looking at it. Figures, not a recording. */
+export interface FocusReport {
+  onScreenPct: number;
+  facePresentPct: number;
+  lookAways: number;
+  longestAwayS: number;
+  alerts: number;
+  calibrated: boolean;
+}
+
 export interface ModuleResult {
   score: number;
   total: number;
@@ -21,12 +31,15 @@ export interface ModuleResult {
   confused: string[];
   durationS: number;
   attention: unknown;
+  focus: FocusReport | null;
   completedAt: number;
 }
 
 export interface Enrolment {
   enrolledAt: number;
   by: string;
+  /** The teacher's checkbox: the module is the material, the quiz is separate. */
+  quizAssigned: boolean;
   result: ModuleResult | null;
 }
 
@@ -67,6 +80,10 @@ export const addToModule = (module: string, studentId: string) =>
 
 export const removeFromModule = (module: string, studentId: string) =>
   api(`/modules/${module}/students/${studentId}`, { method: 'DELETE' });
+
+/** The teacher's checkbox (R9). PUT sets the quiz, DELETE clears it. */
+export const setModuleQuiz = (module: string, studentId: string, assigned: boolean) =>
+  api(`/modules/${module}/students/${studentId}/quiz`, { method: assigned ? 'PUT' : 'DELETE' });
 
 export const submitModuleResult = (module: string, result: Record<string, unknown>) =>
   api<{ result: ModuleResult }>(`/modules/${module}/result`, { body: result }).then((r) => r.result);

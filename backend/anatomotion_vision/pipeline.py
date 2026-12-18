@@ -24,7 +24,7 @@ from .interpretation.frame_source import ARAnchor, FrameState, ServiceStatus
 from .interpretation.gestures.base import Continuous, GestureEvent
 from .interpretation.interpreter import Interpreter, Step
 from .interpretation.affect import AffectReader
-from .interpretation.gaze import GazeEstimator, region_at
+from .interpretation.gaze import GazeEstimator, on_screen, region_at
 from .perception.anchor import MarkerAnchor, PalmAnchor
 from .perception.face import FaceIdentifier, FaceTracker
 from .perception.hands import HandTracker
@@ -189,7 +189,18 @@ class LivePipeline:
             "expression": affect.state,
             "confidence": affect.confidence,
             "perclos": affect.perclos,
-            "gaze": ({"x": round(point[0], 4), "y": round(point[1], 4), "region": region_at(point)} if point else None),
+            "gaze": (
+                {
+                    "x": round(point[0], 4),
+                    "y": round(point[1], 4),
+                    "region": region_at(point),
+                    # Item 8 / R5: the estimate may sit outside 0..1, which is
+                    # how the quiz monitor sees somebody look away.
+                    "onScreen": on_screen(point),
+                }
+                if point
+                else None
+            ),
             "gazeCalibrated": self.gaze.calibrated,
         }
 

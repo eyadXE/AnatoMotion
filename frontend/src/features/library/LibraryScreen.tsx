@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { contentUrl, loadOrgans, SYSTEM_COLOR_VAR, SYSTEM_LABEL, type BodySystem, type Organ } from '../../core/content';
+import { useAuth } from '../../core/auth';
 import { useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
 import { B, useBindings } from '../../input/bindings';
@@ -12,15 +13,29 @@ import s from './Library.module.css';
 /** Filter chips appear only when there are more than 6 organs (SPEC §3.3). */
 const FILTER_THRESHOLD = 6;
 
-/** S3 Organ Library: at most 6 cards per view (Hick's law), data-driven from organs.json. */
+/**
+ * S3 Organ Library: at most 6 cards per view (Hick's law), data-driven from
+ * organs.json.
+ *
+ * **This is the teacher's lecture chooser, not a student door.** A student only
+ * reaches a model through a module their teacher gave them (R1), and a model
+ * opened outside a module arrives without its quiz. A student who somehow
+ * lands here is sent to their own modules instead, so the rule holds wherever
+ * the navigation comes from rather than only where a button was removed.
+ */
 export function LibraryScreen() {
   useScreen('library');
   const back = useApp((st) => st.back);
   const navigate = useApp((st) => st.navigate);
+  const replace = useApp((st) => st.replace);
   const setPaused = useApp((st) => st.setPaused);
+  const isStudent = useAuth((st) => st.user?.role === 'student');
   const [organs, setOrgans] = useState<Organ[]>([]);
   const [filter, setFilter] = useState<BodySystem | 'all'>('all');
   useEffect(() => void loadOrgans().then(setOrgans), []);
+  useEffect(() => {
+    if (isStudent) replace({ name: 'modules' });
+  }, [isStudent, replace]);
   useBindings([B.point(), B.dwell('Open'), B.tap('Open now'), B.back(back), B.menu(() => setPaused(true)), B.stroke('sweep_right', 'Back', back)]);
 
   const systems = [...new Set(organs.map((o) => o.system))];
@@ -30,7 +45,7 @@ export function LibraryScreen() {
     <Screen crumbs={['Home', 'Library']}>
       <div className={s.wrap}>
         <div className={s.head}>
-          <h1>Choose an organ</h1>
+          <h1>Choose a module to teach</h1>
           <p>{organs.length} organs · point at a card and hold still, or pinch-tap with your other hand to open it.</p>
         </div>
         {organs.length > FILTER_THRESHOLD ? (

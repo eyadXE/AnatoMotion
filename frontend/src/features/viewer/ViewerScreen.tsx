@@ -11,6 +11,7 @@ import { interaction, onInput, vision } from '../../input';
 import { B, useBindings } from '../../input/bindings';
 import { useGestureTarget } from '../../input/useGestureTarget';
 import { InfoPanel } from '../info/InfoPanel';
+import { ExpressionBadge } from '../../ui/ExpressionBadge';
 import { Screen } from '../../ui/Screen';
 import { ArBackground } from './ArBackground';
 import { OrganScene, type SceneApi } from './OrganScene';
@@ -254,6 +255,10 @@ export function ViewerScreen() {
             style={{ fontSize: `calc(var(--fs-body) * ${effects.labelScale})` }}
             aria-hidden
           />
+          {/* Item 7: while a student studies, the camera's reading of their face
+              is shown back to them. Not in a lecture - a teacher presenting to a
+              room is not the person being read. */}
+          {!lectureMode && <ExpressionBadge className={s.affect} />}
           <ViewTools hasShells={hasShells} />
           {module && content && (
             <div className={s.moduleStrip}>
@@ -263,21 +268,26 @@ export function ViewerScreen() {
                   {studied.length} of {content.parts.length} structures opened
                 </span>
               </span>
-              {module.questions > 0 && (
-                <GestureButton
-                  id="viewer:quiz"
-                  label={
-                    enrolment?.result
-                      ? `Quiz done — ${enrolment.result.score}/${enrolment.result.total}`
-                      : `Take the quiz (${module.questions})`
-                  }
-                  icon="★"
-                  variant="primary"
-                  className={s.quizCta}
-                  disabled={Boolean(enrolment?.result)}
-                  onSelect={() => navigate({ name: 'quiz', params: { organ: organId, module: module.id } })}
-                />
-              )}
+              {module.questions > 0 &&
+                (enrolment?.quizAssigned ? (
+                  <GestureButton
+                    id="viewer:quiz"
+                    label={
+                      enrolment?.result
+                        ? `Quiz done — ${enrolment.result.score}/${enrolment.result.total}`
+                        : `Take the quiz (${module.questions})`
+                    }
+                    icon="★"
+                    variant="primary"
+                    className={s.quizCta}
+                    disabled={Boolean(enrolment?.result)}
+                    onSelect={() => navigate({ name: 'quiz', params: { organ: organId, module: module.id } })}
+                  />
+                ) : (
+                  /* The module is the material; the quiz is the teacher's second
+                     grant (R9). Saying so beats a button that is simply absent. */
+                  <span className={s.quizWaiting}>★ Quiz not set yet — your teacher opens it</span>
+                ))}
             </div>
           )}
         </div>

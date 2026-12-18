@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useContext } from '../../core/context';
+import { ALERT_TEXT, FocusMonitor, type FocusReason } from '../../core/focusMonitor';
 import { sessionHeatmap } from '../../core/heatmap';
+import { speak } from '../../core/sound';
+import { vision } from '../../input';
 import { loadOrgan, type OrganContent } from '../../core/content';
 import { log } from '../../core/logger';
 import { isCorrect, loadQuestionBank, type QuizQuestion } from '../../core/quiz';
@@ -17,6 +20,8 @@ import { useViewer } from '../viewer/viewerStore';
 import s from './Quiz.module.css';
 
 const FEEDBACK_MS = 1400;
+/** How long the "look back" banner stays up after the alert is spoken. */
+const ALERT_BANNER_MS = 5000;
 
 interface Answer {
   questionId: string;
@@ -54,6 +59,8 @@ export function QuizScreen() {
   const [feedback, setFeedback] = useState<'right' | 'wrong' | null>(null);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** R5: shown while the spoken alert is being heard. */
+  const [alert, setAlert] = useState<FocusReason | null>(null);
 
   const api = useRef<SceneApi | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -70,6 +77,38 @@ export function QuizScreen() {
     ctx.setActivity('quiz');
     return () => ctx.setActivity('browsing');
   }, []);
+
+  /**
+   * Item 8 during an exam (R5): watch whether the student is still looking at
+   * the quiz, and say something out loud when they are not.
+   *
+   * Speech rather than a banner, because a student whose eyes have left the
+   * screen cannot read a banner - that is the whole premise. The banner goes up
+   * too, for anyone who cannot hear it.
+   *
+   * The monitor runs for as long as the quiz is on screen and stops at the
+   * result: what happens after the last answer is nobody's business.
+   */
+  const focus = useRef(new FocusMonitor());
+  useEffect(() => {
+    if (done) return;
+    const monitor = focus.current;
+    monitor.reset();
+    let timer: number | undefined;
+    const off = vision.onFace((msg) => {
+      const reason = monitor.observe(msg);
+      if (!reason) return;
+      speak(ALERT_TEXT[reason]);
+      log({ event: 'adaptation', rule: `quiz-attention:${reason}`, because: ALERT_TEXT[reason] });
+      setAlert(reason);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAlert(null), ALERT_BANNER_MS);
+    });
+    return () => {
+      off();
+      window.clearTimeout(timer);
+    };
+  }, [done]);
 
   /**
    * The quiz that ends a module: its questions come from the ready-made bank
@@ -152,29 +191,46 @@ export function QuizScreen() {
     },
   });
 
-  // Submit once, when the last answer is in.
+  /**
+   * R6: the student hands the quiz in.
+   *
+   * It used to post itself the moment the last answer was in. Handing in is a
+   * decision, and an exam that submits itself behind you gives you no moment to
+   * see that it is finished - so the last answer leads to a hand-in screen and
+   * this runs when the student chooses.
+   */
+  const [handedIn, setHandedIn] = useState(false);
   const submitted = useRef(false);
-  useEffect(() => {
-    if (!done || submitted.current || !module) return;
+  const handIn = () => {
+    if (submitted.current || !module) return;
     submitted.current = true;
+    setHandedIn(true);
     const score = answers.filter((a) => a.correct).length;
     const durationS = answers.reduce((total, a) => total + a.ms, 0) / 1000;
     void submitModuleResult(module.id, {
       score,
       total: questions.length,
       answers: answers.map((a) => ({ id: a.questionId, given: a.given, correct: a.correct, ms: Math.round(a.ms) })),
-      // Item 7: the questions they looked stuck on. Item 8: where they looked.
+      // Item 7: the questions they looked stuck on. Item 8: where they looked,
+      // and how much of the quiz they spent looking at it at all.
       confused: [...confused.current],
       attention: sessionHeatmap.toJSON(),
+      focus: focus.current.report(),
       durationS,
     })
       .then(() => showToast('Sent to your teacher'))
       .catch(() => showToast('Saved locally — could not reach the service'));
-  }, [done, module, answers, questions.length, showToast]);
+  };
 
   useBindings(
     done
-      ? [B.point(), B.dwell(), B.tap(), B.stroke('check', 'Done', back), B.back(back)]
+      ? [
+          B.point(),
+          B.dwell(handedIn ? 'Select' : 'Hand in'),
+          B.tap(),
+          B.stroke('check', handedIn ? 'Done' : 'Hand in', handedIn ? back : handIn),
+          B.back(back),
+        ]
       : [
           B.point(),
           B.dwell(question?.type === 'point' ? 'Answer' : 'Choose'),
@@ -196,8 +252,33 @@ export function QuizScreen() {
     );
   }
 
+  if (done && !handedIn) {
+    const answered = answers.length;
+    return (
+      <Screen crumbs={['Module', module?.name ?? '…', 'Hand in']}>
+        <div className={s.result}>
+          <div className={s.score}>✓</div>
+          <p className={s.scoreSub}>
+            All {answered} question{answered === 1 ? '' : 's'} answered. Hand it in to send your score, and how long
+            each question took, to your teacher.
+          </p>
+          <div className={s.resultActions}>
+            <GestureButton
+              id="quiz:handin"
+              label="Hand in my quiz"
+              icon="✓"
+              variant="primary"
+              onSelect={handIn}
+            />
+          </div>
+        </div>
+      </Screen>
+    );
+  }
+
   if (done) {
     const score = answers.filter((a) => a.correct).length;
+    const report = focus.current.report();
     return (
       <Screen crumbs={crumbs}>
         <div className={s.result}>
@@ -224,6 +305,17 @@ export function QuizScreen() {
           </div>
           {sessionHeatmap.samples > 0 && (
             <HeatmapView data={sessionHeatmap.toJSON()} caption="Where you looked:" />
+          )}
+          {/* R5/R10: the same figures the teacher sees, shown to the student
+              too. Measuring attention and only telling somebody else about it
+              is the part people object to. */}
+          {report.calibrated && (
+            <p className={s.focusLine}>
+              👁 You were looking at the quiz for <b>{report.onScreenPct}%</b> of it
+              {report.lookAways > 0
+                ? ` · looked away ${report.lookAways} time${report.lookAways === 1 ? '' : 's'}`
+                : ' · never looked away'}
+            </p>
           )}
           <div className={s.resultActions}>
             <GestureButton id="quiz:done" label="Back to the module" icon="◀" variant="primary" onSelect={back} />
@@ -280,6 +372,11 @@ export function QuizScreen() {
           {feedback && (
             <div className={`${s.feedback} ${feedback === 'right' ? s.right : s.wrong}`} role="status">
               {feedback === 'right' ? '✓ Correct' : '✗ Not that one'}
+            </div>
+          )}
+          {alert && (
+            <div className={s.attentionAlert} role="alert">
+              👁 {ALERT_TEXT[alert]}
             </div>
           )}
         </div>

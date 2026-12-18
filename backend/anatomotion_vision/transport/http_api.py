@@ -143,6 +143,8 @@ class AccountsApi:
         r.add_get("/api/modules", self.list_modules)
         r.add_put("/api/modules/{module}/students/{id}", self.add_to_module)
         r.add_delete("/api/modules/{module}/students/{id}", self.remove_from_module)
+        r.add_put("/api/modules/{module}/students/{id}/quiz", self.set_module_quiz)
+        r.add_delete("/api/modules/{module}/students/{id}/quiz", self.set_module_quiz)
         r.add_post("/api/modules/{module}/result", self.submit_module_result)
         # Teacher-written quiz questions
         r.add_get("/api/questions", self.list_questions)
@@ -478,6 +480,25 @@ class AccountsApi:
             self.modules.remove, actor, request.match_info["module"], request.match_info["id"]
         )
         return self._ok(request, enrolled=False)
+
+    @api_route
+    async def set_module_quiz(self, request: web.Request) -> web.Response:
+        """The teacher's checkbox: set this module's quiz for one student, or clear it.
+
+        PUT sets it, DELETE clears it, so the two directions are different
+        requests rather than a body flag - a tick box that can only be read one
+        way is easier to reason about from the logs.
+        """
+        actor = await self._teacher(request)
+        assigned = request.method == "PUT"
+        entry = await asyncio.to_thread(
+            self.modules.set_quiz,
+            actor,
+            request.match_info["module"],
+            request.match_info["id"],
+            assigned,
+        )
+        return self._ok(request, quizAssigned=assigned, entry=entry)
 
     @api_route
     async def submit_module_result(self, request: web.Request) -> web.Response:

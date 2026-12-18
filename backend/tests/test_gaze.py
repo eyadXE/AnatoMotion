@@ -124,10 +124,31 @@ def test_noisy_calibration_still_fits_roughly():
     assert got[0] == pytest.approx(0.5, abs=0.2)
 
 
-def test_the_prediction_is_kept_on_screen():
+def test_looking_away_is_reported_outside_the_screen():
+    """R5: the quiz monitor needs to see attention leave, so the estimate is
+    allowed out of 0..1 - it used to be clamped, which hid exactly that."""
+    from anatomotion_vision.interpretation.gaze import on_screen, region_at
+
     cal = GazeCalibration.from_samples(nine_point_samples())
-    x, y = cal.predict(gaze_features(face(iris_u=3.0, iris_v=-2.0)))
-    assert 0.0 <= x <= 1.0 and 0.0 <= y <= 1.0
+    point = cal.predict(gaze_features(face(iris_u=3.0, iris_v=-2.0)))
+    assert not on_screen(point)
+    assert region_at(point) is None
+
+
+def test_the_prediction_is_still_capped():
+    # A linear fit extrapolating to x = 40 is noise, not a measurement.
+    cal = GazeCalibration.from_samples(nine_point_samples())
+    x, y = cal.predict(gaze_features(face(iris_u=90.0, iris_v=-90.0)))
+    assert -1.0 <= x <= 2.0 and -1.0 <= y <= 2.0
+
+
+def test_a_gaze_inside_the_screen_is_on_screen():
+    from anatomotion_vision.interpretation.gaze import on_screen
+
+    assert on_screen((0.5, 0.5))
+    assert on_screen((0.0, 1.0))
+    assert not on_screen(None)
+    assert not on_screen((1.2, 0.5))
 
 
 def test_ridge_keeps_the_fit_finite_with_too_few_points():

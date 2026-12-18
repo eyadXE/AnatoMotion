@@ -12,3 +12,30 @@
 .moduleStrip { min-height: calc(var(--btn-h) + 16px); }
 .moduleStrip small { display: block; font-size: var(--fs-caption); font-weight: 500; opacity: 0.85; }
 @media (max-height: 820px) { .menu { gap: 12px; } .logo { display: none; } }
+
+/* The two gesture routes to the module list, described next to the button. */
+.routes {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  text-align: left;
+}
+
+.routes p {
+  margin: 0;
+}
+
+.routesHead {
+  color: var(--text-disabled);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.routes b {
+  color: var(--text);
+}

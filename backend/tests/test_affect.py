@@ -130,3 +130,63 @@ def test_the_snapshot_carries_a_confidence(reader):
     snap = reader.snapshot()
     assert snap.state == "confused"
     assert 0.0 < snap.confidence <= 1.0
+
+
+# ---- the two states the scenario names (R4) -----------------------------------
+
+
+def _hold(reader, shapes, seconds=6.0, step=0.1, start=0.0):
+    """Feed one set of blendshapes for long enough to get past the debounce."""
+    t = start
+    while t < start + seconds:
+        reader.observe(shapes, t)
+        t += step
+    return reader.snapshot()
+
+
+def test_a_clear_smile_reads_as_happy():
+    reader = AffectReader()
+    state = _hold(reader, {"mouthSmileLeft": 0.7, "mouthSmileRight": 0.7})
+    assert state.state == "happy"
+    assert state.confidence > 0.5
+
+
+def test_a_faint_smile_is_not_happy():
+    reader = AffectReader()
+    assert _hold(reader, {"mouthSmileLeft": 0.2, "mouthSmileRight": 0.2}).state == "engaged"
+
+
+def test_a_frown_with_raised_inner_brows_reads_as_sad():
+    reader = AffectReader()
+    shapes = {"mouthFrownLeft": 0.5, "mouthFrownRight": 0.5, "browInnerUp": 0.5}
+    assert _hold(reader, shapes).state == "sad"
+
+
+def test_a_frown_on_its_own_is_only_a_mouth_shape():
+    reader = AffectReader()
+    shapes = {"mouthFrownLeft": 0.6, "mouthFrownRight": 0.6}
+    assert _hold(reader, shapes).state == "engaged"
+
+
+def test_being_stuck_still_outranks_smiling():
+    # A nervous smile while plainly stuck must not be reported as happy.
+    reader = AffectReader()
+    shapes = {
+        "browDownLeft": 0.6,
+        "browDownRight": 0.6,
+        "eyeSquintLeft": 0.5,
+        "eyeSquintRight": 0.5,
+        "mouthSmileLeft": 0.8,
+        "mouthSmileRight": 0.8,
+    }
+    assert _hold(reader, shapes).state == "confused"
+
+
+def test_the_confidence_moves_between_state_changes():
+    """A badge whose number only moves on a state change looks frozen."""
+    reader = AffectReader()
+    _hold(reader, {"mouthSmileLeft": 0.9, "mouthSmileRight": 0.9})
+    strong = reader.snapshot().confidence
+    reader.observe({"mouthSmileLeft": 0.45, "mouthSmileRight": 0.45}, 7.0)
+    assert reader.snapshot().state == "happy"  # still debounced into happy
+    assert reader.snapshot().confidence < strong

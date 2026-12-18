@@ -112,11 +112,20 @@ class GazeCalibration:
     def ready(self) -> bool:
         return len(self.weights) == N_FEATURES and all(len(row) == 2 for row in self.weights)
 
+    #: The prediction is allowed this far outside the screen before it is
+    #: capped. Looking away is the signal the quiz monitor needs (R5), so the
+    #: estimate must be able to leave 0..1 - it used to be clamped to the
+    #: screen, which made "they looked away" indistinguishable from "they
+    #: looked at the edge". It is still capped, because a linear fit
+    #: extrapolating to x = 40 is noise, not a measurement.
+    OUTSIDE = 1.0
+
     def predict(self, features: np.ndarray) -> tuple[float, float] | None:
         if not self.ready or features is None:
             return None
         point = features @ np.asarray(self.weights, dtype=np.float64)
-        return float(np.clip(point[0], 0.0, 1.0)), float(np.clip(point[1], 0.0, 1.0))
+        lo, hi = -self.OUTSIDE, 1.0 + self.OUTSIDE
+        return float(np.clip(point[0], lo, hi)), float(np.clip(point[1], lo, hi))
 
     @classmethod
     def from_samples(
@@ -171,6 +180,18 @@ REGIONS: dict[str, tuple[float, float, float, float]] = {
     "panel": (0.62, 0.12, 1.0, 0.88),
     "model": (0.0, 0.12, 0.62, 0.88),
 }
+
+
+def on_screen(point: tuple[float, float] | None) -> bool:
+    """Is the gaze estimate inside the screen at all.
+
+    `region_at` already returns None outside, but None also means "between two
+    regions", so the quiz monitor needs this said plainly.
+    """
+    if point is None:
+        return False
+    x, y = point
+    return 0.0 <= x <= 1.0 and 0.0 <= y <= 1.0
 
 
 def region_at(point: tuple[float, float] | None) -> str | None:

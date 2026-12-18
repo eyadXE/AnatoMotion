@@ -57,7 +57,7 @@ export interface CalibrationMsg {
 }
 
 /** Expression states (Phase IV item 7). Measurements of facial movement, not emotions. */
-export type Expression = 'engaged' | 'confused' | 'frustrated' | 'tired';
+export type Expression = 'engaged' | 'happy' | 'sad' | 'confused' | 'frustrated' | 'tired';
 
 /**
  * Expression and gaze (Phase IV items 7 and 8), from the shared face pipeline.
@@ -74,7 +74,11 @@ export interface FaceMsg {
   confidence: number;
   /** Fraction of the recent window with the eyes closed (drowsiness). */
   perclos: number;
-  gaze: { x: number; y: number; region: string | null } | null;
+  /**
+   * The gaze estimate. `x`/`y` may sit outside 0..1: that is how looking away
+   * from the screen is reported, and `onScreen` says it plainly.
+   */
+  gaze: { x: number; y: number; region: string | null; onScreen: boolean } | null;
   gazeCalibrated: boolean;
 }
 

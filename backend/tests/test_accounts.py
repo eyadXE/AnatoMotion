@@ -282,6 +282,7 @@ def test_giving_the_same_module_twice_changes_nothing(modules, teacher, student)
 
 def test_taking_a_module_away_takes_the_result_with_it(modules, teacher, student):
     modules.add(teacher, "brain", student.id)
+    modules.set_quiz(teacher, "brain", student.id, True)
     modules.record_result(student, "brain", {"score": 3, "total": 4})
     modules.remove(teacher, "brain", student.id)
     assert modules.for_student(student.id) == {}
@@ -309,6 +310,7 @@ def test_a_result_needs_the_module_to_be_yours(modules, teacher, student):
 
 def test_a_result_is_clamped_to_the_questions_asked(modules, teacher, student):
     modules.add(teacher, "kidney", student.id)
+    modules.set_quiz(teacher, "kidney", student.id, True)
     stored = modules.record_result(student, "kidney", {"score": 99, "total": 5})
     assert stored["score"] == 5
     negative = modules.record_result(student, "kidney", {"score": -3, "total": 5})
@@ -317,6 +319,7 @@ def test_a_result_is_clamped_to_the_questions_asked(modules, teacher, student):
 
 def test_a_result_keeps_what_the_teacher_needs(modules, teacher, student):
     modules.add(teacher, "heart", student.id)
+    modules.set_quiz(teacher, "heart", student.id, True)
     stored = modules.record_result(
         student,
         "heart",
@@ -519,3 +522,102 @@ def test_a_question_keeps_its_shape_through_the_shared_validator(bank, teacher):
     assert revalidated["prompt"] == created["prompt"]
     assert revalidated["options"] == created["options"]
     assert revalidated["answer"] == created["answer"]
+
+
+# ---- the quiz is a second grant (R9) ------------------------------------------
+
+
+def test_a_new_enrolment_has_no_quiz_yet(modules, teacher, student):
+    entry = modules.add(teacher, "lungs", student.id)
+    assert entry["quizAssigned"] is False
+    assert modules.quiz_assigned("lungs", student.id) is False
+
+
+def test_the_teacher_ticks_the_quiz_and_can_untick_it(modules, teacher, student):
+    modules.add(teacher, "lungs", student.id)
+    modules.set_quiz(teacher, "lungs", student.id, True)
+    assert modules.quiz_assigned("lungs", student.id) is True
+    modules.set_quiz(teacher, "lungs", student.id, False)
+    assert modules.quiz_assigned("lungs", student.id) is False
+
+
+def test_a_quiz_cannot_be_sat_before_the_teacher_sets_it(modules, teacher, student):
+    modules.add(teacher, "lungs", student.id)
+    with pytest.raises(AccountError) as exc:
+        modules.record_result(student, "lungs", {"score": 1, "total": 1})
+    assert exc.value.code == "forbidden"
+
+
+def test_only_a_teacher_sets_a_quiz(modules, teacher, student):
+    modules.add(teacher, "lungs", student.id)
+    with pytest.raises(AccountError) as exc:
+        modules.set_quiz(student, "lungs", student.id, True)
+    assert exc.value.code == "forbidden"
+
+
+def test_a_quiz_cannot_be_set_for_somebody_not_in_the_module(modules, teacher, student):
+    with pytest.raises(AccountError) as exc:
+        modules.set_quiz(teacher, "lungs", student.id, True)
+    assert exc.value.code == "invalid"
+
+
+def test_unticking_a_sat_quiz_keeps_the_result(modules, teacher, student):
+    # The score is a record of something that happened.
+    modules.add(teacher, "lungs", student.id)
+    modules.set_quiz(teacher, "lungs", student.id, True)
+    modules.record_result(student, "lungs", {"score": 2, "total": 3})
+    entry = modules.set_quiz(teacher, "lungs", student.id, False)
+    assert entry["result"]["score"] == 2
+
+
+# ---- the attention figures (R10) -----------------------------------------------
+
+
+def test_focus_figures_are_stored_with_the_result(modules, teacher, student):
+    modules.add(teacher, "liver", student.id)
+    modules.set_quiz(teacher, "liver", student.id, True)
+    stored = modules.record_result(
+        student,
+        "liver",
+        {
+            "score": 3,
+            "total": 4,
+            "focus": {
+                "onScreenPct": 82.4,
+                "facePresentPct": 95.0,
+                "lookAways": 3,
+                "longestAwayS": 6.25,
+                "alerts": 2,
+                "calibrated": True,
+            },
+        },
+    )
+    assert stored["focus"] == {
+        "onScreenPct": 82.4,
+        "facePresentPct": 95.0,
+        "lookAways": 3,
+        "longestAwayS": 6.2,
+        "alerts": 2,
+        "calibrated": True,
+    }
+
+
+def test_a_percentage_a_browser_invents_is_clamped(modules, teacher, student):
+    # "112 % focused" would make a teacher stop believing the whole page.
+    modules.add(teacher, "liver", student.id)
+    modules.set_quiz(teacher, "liver", student.id, True)
+    stored = modules.record_result(
+        student,
+        "liver",
+        {"score": 1, "total": 1, "focus": {"onScreenPct": 112, "lookAways": -4, "longestAwayS": "x"}},
+    )
+    assert stored["focus"]["onScreenPct"] == 100.0
+    assert stored["focus"]["lookAways"] == 0
+    assert stored["focus"]["longestAwayS"] == 0.0
+
+
+def test_a_result_without_focus_figures_is_still_accepted(modules, teacher, student):
+    modules.add(teacher, "liver", student.id)
+    modules.set_quiz(teacher, "liver", student.id, True)
+    stored = modules.record_result(student, "liver", {"score": 1, "total": 1})
+    assert stored["focus"] is None
