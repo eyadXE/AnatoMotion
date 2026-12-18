@@ -473,3 +473,14 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      likely to be lost was the one saying the route had finished. Found by checking the log after
      an end-to-end run rather than trusting the code. New `POST /api/logs`, local origins only,
      `text/plain` so a closing page is not held up by a CORS preflight.
+148. **One hand up and no pen: that hand gestures as well as points.** The gesture hand was defined
+     strictly as the non-dominant one, so with `dominant: right` a lone right hand was claimed as
+     the pen hand and the gesture engine was handed `None` every frame. The palm-hold menu, the
+     swipe back and the new pump all looked broken for the same reason, and no test caught it
+     because every fixture raises a `left` hand. The rule is now "the gesture hand is the hand that
+     is not holding the pen", which is the same thing with two hands up and the only sensible
+     reading with one.
+149. **In one-hand mode the skeleton stroke watcher stands down.** Both $1 trajectories would come
+     from the same hand, so a single sweep would be recognised twice and the handler would run
+     twice - a "Back" sweep would pop two screens. The pointer trajectory wins: it is mapped,
+     smoothed, and taken from the fingertip rather than the wrist.

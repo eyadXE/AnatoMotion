@@ -199,3 +199,97 @@ def test_the_pump_stands_down_where_a_fist_means_rotate(config):
 def test_the_pump_is_ignored_when_it_is_not_bound(config):
     engine = pump_engine(config, bindings=("pinch_tap",))
     assert names(feed(engine, config, [("open", 5), ("fist", 8), ("open", 5)])) == []
+
+
+# ---- one hand up, no pen (the gesture hand is the pointer hand) ---------------
+
+
+def one_hand_interpreter(config, bindings=("palm_hold", "swipe_right", "hand_pump")):
+    from anatomotion_vision.interpretation.interpreter import Interpreter
+
+    interp = Interpreter(config, aspect=ASPECT)
+    interp.set_bindings(list(bindings))
+    return interp
+
+
+def drive(interp, frames, handedness="right", start=100.0, step=1 / 30):
+    """Feed one hand's poses through the whole interpreter; return (events, last step)."""
+    import numpy as np
+
+    from anatomotion_vision.perception.hands import HandObservation
+
+    events = []
+    t = start
+    last = None
+    for pose, count in frames:
+        for _ in range(count):
+            obs = []
+            if pose is not None:
+                obs = [
+                    HandObservation(
+                        landmarks=np.asarray(
+                            Hand(pose, handedness=handedness).landmarks(), dtype=np.float32
+                        ),
+                        handedness=handedness,
+                        score=0.95,
+                    )
+                ]
+            last = interp.step(obs, t)
+            events.extend(last.events)
+            t += step
+    return events, last
+
+
+@pytest.mark.parametrize("handedness", ["left", "right"])
+def test_a_single_hand_gestures_whichever_hand_it_is(config, handedness):
+    """The regression: with dominant=right, a lone right hand used to be read as
+    the pen hand, so G4/G5/G7 saw no hand at all and nothing ever fired."""
+    interp = one_hand_interpreter(config)
+    events, last = drive(interp, [("open", 70)], handedness=handedness)
+    assert last.ndh.present
+    assert last.ndh.pose == "open"
+    assert ("palm_hold", "end") in names(events)
+
+
+def test_a_single_hand_can_pump(config):
+    interp = one_hand_interpreter(config)
+    events, _ = drive(interp, [("open", 5), ("fist", 8), ("open", 5)], handedness="right")
+    assert ("hand_pump", "end") in names(events)
+
+
+def test_one_hand_is_flagged_so_a_sweep_is_not_counted_twice(config):
+    interp = one_hand_interpreter(config)
+    _, last = drive(interp, [("open", 10)], handedness="right")
+    assert last.one_hand is True
+    assert last.ndh_obs is last.dh_obs
+
+
+def test_two_hands_still_split_into_pointer_and_gesture_hand(config):
+    """The two-handed rule is untouched: the non-dominant hand gestures and the
+    skeleton stroke watcher keeps its own trajectory."""
+    import numpy as np
+
+    from anatomotion_vision.perception.hands import HandObservation
+
+    interp = one_hand_interpreter(config)
+    t = 100.0
+    last = None
+    for _ in range(20):
+        obs = [
+            HandObservation(
+                landmarks=np.asarray(
+                    Hand("open", wrist=(0.65, 0.7), handedness=h).landmarks()
+                    if h == "right"
+                    else Hand("open", wrist=(0.3, 0.7), handedness=h).landmarks(),
+                    dtype=np.float32,
+                ),
+                handedness=h,
+                score=0.95,
+            )
+            for h in ("right", "left")
+        ]
+        last = interp.step(obs, t)
+        t += 1 / 30
+    assert last.one_hand is False
+    assert last.ndh_obs is not None and last.dh_obs is not None
+    assert last.ndh_obs is not last.dh_obs

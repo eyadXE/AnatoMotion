@@ -34,6 +34,7 @@ class Step:
     ndh_obs: HandObservation | None = None
     ndh_features: HandFeatures | None = None
     box: tuple[float, float, float, float] = (0.2, 0.2, 0.8, 0.8)
+    one_hand: bool = False  # the gesture hand is also the pointer hand (see Interpreter.step)
 
 
 class Interpreter:
@@ -71,21 +72,33 @@ class Interpreter:
         tip = self.pen_selector.select(pen or [], hands, t) if self.pointer.mode == "pen_hand" else None
         dh, ndh = self.assigner.assign(hands, tip.tip if tip else None)
         pointer, pen_state = self.pointer.update(t, tip, dh)
+
+        # The gesture hand is the hand that is not holding the pen. With both
+        # hands up that is the non-dominant one, as SPEC 7.1 describes. With a
+        # single hand up and no pen in it there is nothing else it could be, so
+        # it gestures as well as points: otherwise someone who picks up no pen
+        # and raises one hand gets a cursor and no gestures at all, which is
+        # how G4/G5/G7 came to look broken.
+        one_hand = ndh is None and dh is not None and tip is None
+        gesture = dh if one_hand else ndh
+
         f = (
-            compute_features(ndh.landmarks, ndh.handedness, ndh.score, self.aspect, self.thresholds)
-            if ndh is not None
+            compute_features(
+                gesture.landmarks, gesture.handedness, gesture.score, self.aspect, self.thresholds
+            )
+            if gesture is not None
             else None
         )
         out = self.engine.update(f, t)
-        if ndh is None:
+        if gesture is None:
             hand_state: TrackState = "lost"
         else:
-            hand_state = "ok" if ndh.score >= self.low_conf else "low"
+            hand_state = "ok" if gesture.score >= self.low_conf else "low"
         return Step(
             ndh=HandState(
-                present=ndh is not None,
+                present=gesture is not None,
                 pose=classify_pose(f, self.engine.pinch.cfg.pinch_on),  # type: ignore[arg-type]
-                conf=round(ndh.score, 3) if ndh else 0.0,
+                conf=round(gesture.score, 3) if gesture else 0.0,
             ),
             hand=hand_state,
             pointer=pointer,
@@ -94,7 +107,8 @@ class Interpreter:
             events=out.events,
             continuous=out.continuous,
             dh_obs=dh,
-            ndh_obs=ndh,
+            ndh_obs=gesture,
             ndh_features=f,
             box=self.pointer.box,
+            one_hand=one_hand,
         )

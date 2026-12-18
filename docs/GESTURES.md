@@ -2,6 +2,10 @@
 
 DH = dominant hand (holds the pen). NDH = non-dominant hand.
 
+The gesture hand is whichever hand is *not* holding the pen. With both hands up that is the
+NDH. With one hand up and no pen in it, that hand both points and gestures - otherwise
+someone who picks up no pen and raises one hand would get a cursor and no gestures at all.
+
 | ID | Input | Hand | How | Action | Where |
 |---|---|---|---|---|---|
 | P1 | Pen pointer | DH | Coloured pen tip in view | Moves the cursor | everywhere |
