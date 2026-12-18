@@ -418,3 +418,154 @@ def test_the_whole_path_fires_on_a_card_and_not_on_a_room(organ):
     rng = np.random.default_rng(7)
     room = cv2.GaussianBlur((rng.random((720, 1280, 3)) * 90 + 40).astype(np.uint8), (0, 0), 7)
     assert [detector.update(room, 200.0 + i / 30) for i in range(30)] == [None] * 30
+
+
+# ---- the AR pose, and holding it steady (item 3) ------------------------------
+
+
+def _angle_of(quaternion) -> float:
+    """How far a quaternion rotates, in degrees."""
+    import math
+
+    w = min(1.0, abs(quaternion[3]))
+    return math.degrees(2 * math.acos(w))
+
+
+def test_un_mirroring_and_reflecting_is_a_round_trip():
+    """Measured, not assumed.
+
+    The camera image is a selfie view - a left-handed view of the world - and
+    `solvePnP` assumes a right-handed one, so the principled thing is to
+    un-mirror the corners, solve, and reflect the answer back. It turns out
+    that for a *planar* target with consistently ordered corners the two
+    operations cancel exactly, and the pose is the same either way.
+
+    This test exists to record that, because the reflection looks like it
+    should matter and it does not. If the AR organ ever comes out mirrored, the
+    cause is downstream of here - which is why the viewer has a Flip button
+    rather than a cleverer solver.
+    """
+    from anatomotion_vision.perception.cards.quad import QuadConfig, find_card_quad, pose_from_quad
+
+    cfg = QuadConfig()
+    for angle in (0.0, 22.0, -22.0):
+        frame, truth = render_card_in_frame("heart", angle=angle, scale=0.45)
+        x0, y0 = truth[:, 0].min(), truth[:, 1].min()
+        x1, y1 = truth[:, 0].max(), truth[:, 1].max()
+        box = ((x0 + x1) / 2 / 1280, (y0 + y1) / 2 / 720, (x1 - x0) / 1280, (y1 - y0) / 720)
+        quad = find_card_quad(frame, box, "heart", cfg)
+        assert quad is not None
+
+        fixed = pose_from_quad(quad, frame.shape, cfg, mirrored=True)
+        naive = pose_from_quad(quad, frame.shape, cfg, mirrored=False)
+        assert fixed is not None and naive is not None
+        assert fixed.position == pytest.approx(naive.position, abs=0.002)
+        for a, b in zip(fixed.quaternion, naive.quaternion):
+            assert a == pytest.approx(b, abs=0.02)
+
+
+def test_a_card_held_flat_on_is_solved_flat_on():
+    from anatomotion_vision.perception.cards.quad import QuadConfig, find_card_quad, pose_from_quad
+
+    cfg = QuadConfig()
+    frame, truth = render_card_in_frame("heart", scale=0.45)
+    x0, y0 = truth[:, 0].min(), truth[:, 1].min()
+    x1, y1 = truth[:, 0].max(), truth[:, 1].max()
+    box = ((x0 + x1) / 2 / 1280, (y0 + y1) / 2 / 720, (x1 - x0) / 1280, (y1 - y0) / 720)
+    quad = find_card_quad(frame, box, "heart", cfg)
+    assert quad is not None
+    pose = pose_from_quad(quad, frame.shape, cfg)
+    assert pose is not None
+    assert _angle_of(pose.quaternion) < 25
+
+
+def test_a_card_rolled_in_the_picture_is_solved_rolled_the_same_way():
+    """Turn the card clockwise and the organ has to turn clockwise with it."""
+    from anatomotion_vision.perception.cards.quad import QuadConfig, find_card_quad, pose_from_quad
+
+    cfg = QuadConfig()
+    rolls = {}
+    for angle in (22.0, -22.0):
+        frame, truth = render_card_in_frame("brain", angle=angle, scale=0.45)
+        x0, y0 = truth[:, 0].min(), truth[:, 1].min()
+        x1, y1 = truth[:, 0].max(), truth[:, 1].max()
+        box = ((x0 + x1) / 2 / 1280, (y0 + y1) / 2 / 720, (x1 - x0) / 1280, (y1 - y0) / 720)
+        quad = find_card_quad(frame, box, "brain", cfg)
+        assert quad is not None
+        pose = pose_from_quad(quad, frame.shape, cfg)
+        assert pose is not None
+        rolls[angle] = pose.quaternion[2]  # z: roll about the view axis
+    assert rolls[22.0] * rolls[-22.0] < 0, "opposite rolls must come out opposite"
+    assert abs(rolls[22.0]) > 0.1
+
+
+def test_both_solutions_put_the_organ_on_the_card():
+    """Whichever way it is solved, the organ has to land where the card looks -
+    the reflection changes the *orientation*, not the placement."""
+    from anatomotion_vision.perception.cards.quad import QuadConfig, find_card_quad, pose_from_quad
+
+    cfg = QuadConfig()
+    frame, truth = render_card_in_frame("lungs", scale=0.4)
+    shift = 240
+    moved = np.roll(frame, -shift, axis=1)
+    truth = truth - np.array([shift, 0], np.float32)
+    x0, y0 = truth[:, 0].min(), truth[:, 1].min()
+    x1, y1 = truth[:, 0].max(), truth[:, 1].max()
+    box = ((x0 + x1) / 2 / 1280, (y0 + y1) / 2 / 720, (x1 - x0) / 1280, (y1 - y0) / 720)
+    quad = find_card_quad(moved, box, "lungs", cfg)
+    assert quad is not None
+
+    fixed = pose_from_quad(quad, moved.shape, cfg, mirrored=True)
+    naive = pose_from_quad(quad, moved.shape, cfg, mirrored=False)
+    assert fixed is not None and naive is not None
+    assert fixed.position[0] == pytest.approx(naive.position[0], abs=0.01)
+    assert fixed.position[2] == pytest.approx(naive.position[2], rel=0.05)
+
+
+def test_the_filter_holds_the_organ_through_a_missed_frame():
+    """A card missed to motion blur must not make the organ blink out."""
+    from anatomotion_vision.perception.anchor import AnchorPose
+    from anatomotion_vision.perception.cards import AnchorFilter
+
+    pose = AnchorPose("card", (0.0, 0.0, 0.4), (0.0, 0.0, 0.0, 1.0), 0.12, 1.0, None)
+    f = AnchorFilter()
+    assert f.update(pose, 0.0) is not None
+    assert f.update(None, 0.03) is not None  # coasting
+    assert f.update(None, 0.5) is None  # gone long enough to be gone
+
+
+def test_the_filter_smooths_jitter_but_not_movement():
+    from anatomotion_vision.perception.anchor import AnchorPose
+    from anatomotion_vision.perception.cards import AnchorFilter
+
+    def at(x):
+        return AnchorPose("card", (x, 0.0, 0.4), (0.0, 0.0, 0.0, 1.0), 0.12, 1.0, None)
+
+    f = AnchorFilter()
+    f.update(at(0.0), 0.0)
+    jittered = f.update(at(0.01), 0.03)  # 1 cm of noise
+    assert jittered is not None and 0.0 < jittered.position[0] < 0.01
+
+    f2 = AnchorFilter()
+    f2.update(at(0.0), 0.0)
+    moved = f2.update(at(0.3), 0.03)  # 30 cm: the card was moved
+    assert moved is not None and moved.position[0] == pytest.approx(0.3)
+
+
+def test_the_filter_never_spins_the_long_way_round():
+    """q and -q are the same rotation; interpolating between them is a tumble."""
+    from anatomotion_vision.perception.anchor import AnchorPose
+    from anatomotion_vision.perception.cards import AnchorFilter
+
+    half = np.deg2rad(45) / 2
+    q = (0.0, float(np.sin(half)), 0.0, float(np.cos(half)))  # 45 degrees about y
+    negated = tuple(-v for v in q)
+    f = AnchorFilter()
+    f.update(AnchorPose("card", (0.0, 0.0, 0.4), q, 0.12, 1.0, None), 0.0)
+    out = f.update(AnchorPose("card", (0.0, 0.0, 0.4), negated, 0.12, 1.0, None), 0.03)
+    assert out is not None
+    # Same rotation, so nothing should have moved.
+    assert abs(abs(out.quaternion[1]) - abs(q[1])) < 1e-6
+    assert abs(abs(out.quaternion[3]) - abs(q[3])) < 1e-6
+    # Had the hemisphere not been fixed, interpolating q towards -q would have
+    # passed through the identity: a full tumble between two identical poses.

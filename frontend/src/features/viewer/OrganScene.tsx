@@ -174,7 +174,7 @@ function Model({
       const g = group.current;
       if (g) {
         if (anchor) {
-          anchorMatrix(anchor, content.organ.realSizeM ?? 0.15, arMatrix);
+          anchorMatrix(anchor, content.organ.realSizeM ?? 0.15, arMatrix, useViewer.getState().arFlip);
           g.visible = true;
           g.matrixAutoUpdate = false;
           // Ease towards the new pose: a raw per-frame pose is jittery, and an

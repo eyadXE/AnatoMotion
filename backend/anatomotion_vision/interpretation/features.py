@@ -34,7 +34,12 @@ class FeatureThresholds:
     curl: float = 0.55  # finger tip-to-MCP / scale below this = curled
     extend_ratio: float = 1.15  # tip-wrist > pip-wrist * this = extended
     thumb_extend: float = 0.5  # thumb tip-to-MCP / scale above this = extended
-    thumb_up_cos: float = 0.8  # thumb direction within ~37 deg of straight up
+    #: A thumbs-up needs a *longer* thumb than merely "extended" does, because
+    #: the shape it has to be told apart from is a loose fist - where the thumb
+    #: is folded short against the fingers. Measured on the hand model: a fist
+    #: gives 0.42, an open palm 0.59, a thumbs-up 0.75.
+    thumb_up_extend: float = 0.66
+    thumb_up_cos: float = 0.9  # thumb direction within ~25 deg of straight up
 
     @classmethod
     def from_config(cls, cfg: dict[str, Any]) -> FeatureThresholds:
@@ -73,6 +78,14 @@ class HandFeatures:
 
     @property
     def thumbs_up(self) -> bool:
+        """A deliberate thumbs-up, not a fist with a lazy thumb.
+
+        The thumb has to be clearly extended *and* clearly pointing up, because
+        the alternative reading of "four fingers curled" is a fist - which is
+        the middle of a hand pump and half of a grab. The thresholds that
+        separate them are `thumb_extend` and `thumb_up_cos`, and both were
+        raised after the menu kept opening during a pump.
+        """
         return all(self.curled) and self.thumb_up
 
 
@@ -115,7 +128,8 @@ def compute_features(
         extended=extended,  # type: ignore[arg-type]
         curled=curled,  # type: ignore[arg-type]
         thumb_extended=thumb_extended,
-        thumb_up=thumb_extended and thumb_up_cos > th.thumb_up_cos,
+        # Deliberately *not* `thumb_extended`: see `thumb_up_extend`.
+        thumb_up=thumb_len > th.thumb_up_extend and thumb_up_cos > th.thumb_up_cos,
         palm_facing=palm_facing,
         conf=conf,
     )

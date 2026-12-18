@@ -26,9 +26,14 @@ from .interpretation.gestures.base import Continuous, GestureEvent
 from .interpretation.interpreter import Interpreter, Step
 from .interpretation.affect import AffectReader
 from .interpretation.gaze import GazeEstimator, on_screen, region_at
-from .perception.anchor import MarkerAnchor, PalmAnchor
-from .perception.cards import CardDetector, CardDetectorConfig
-from .perception.cards.quad import QuadConfig, pose_from_quad
+from .perception.cards import (
+    AnchorFilter,
+    AnchorFilterConfig,
+    CardDetector,
+    CardDetectorConfig,
+    QuadConfig,
+    pose_from_quad,
+)
 from .perception.face import FaceIdentifier, FaceTracker
 from .perception.hands import HandTracker
 from .perception.pen.base import PenDetector
@@ -88,12 +93,10 @@ class LivePipeline:
         self.context = ContextService(config.get("context", {}))
         # Action recognition (Phase IV item 5): $1 over two trajectories - the
         # tracked object (the pen tip) and the skeleton (the gesture wrist).
-        # AR anchors (Phase IV item 3): a marker when one is in view, the palm
-        # otherwise. Both are idle until the viewer turns the AR view on.
+        # AR (Phase IV item 3): the organ card is the anchor. Idle until the
+        # viewer turns the AR view on.
         arcfg = config.get("ar", {})
         self.ar_enabled = False
-        self.marker_anchor = MarkerAnchor(arcfg)
-        self.palm_anchor = PalmAnchor(arcfg)
         self.ar_stream_size = tuple(arcfg.get("stream_size", (960, 540)))
         self.ar_stream_quality: int = arcfg.get("stream_quality", 72)
         self.ar_stream_period = 1.0 / arcfg.get("stream_fps", 24)
@@ -131,6 +134,11 @@ class LivePipeline:
             CardDetectorConfig.from_config(ccfg),
             root=root,
             quad=QuadConfig.from_config(ccfg.get("quad", {})),
+        )
+        # Item 3: the AR pose is solved per frame, and a pose solved per frame
+        # jitters. This takes the noise out without hiding real movement.
+        self.anchor_filter = AnchorFilter(
+            AnchorFilterConfig.from_config(config.get("ar", {}).get("smoothing", {}))
         )
         self._ar_card_organ: str | None = None
         self.cards_enabled = False
@@ -576,26 +584,19 @@ class LivePipeline:
     def _update_ar(self, bgr: Any, hands: list[Any], now_hint: float) -> None:
         """Find something to anchor the organ to, and encode the clean stream.
 
-        Three things can hold the organ, tried in this order:
-
-        1. an **ArUco marker** - a true 6-DoF pose, and the most accurate;
-        2. an **organ card** - the same card that opens a module. Its four
-           corners come from the colour gate the detector already runs, and its
-           real size is known, so it gives a 6-DoF pose too. It is the better
-           marker for a lecture: it is the object the student is already
-           holding, and showing the heart card puts the heart in your hand;
-        3. the **open palm** - rougher, but it needs no printout at all.
+        **The organ card is the only anchor.** It used to try an ArUco marker,
+        then the card, then the open palm. Three ways to fail is not three ways
+        to succeed: the palm pose is inherently rough and wobbled badly, the
+        marker is a second object to carry, and having the organ silently
+        change which of the three it was following made a bad pose impossible
+        to diagnose. The card is the object the student is already holding, it
+        gives a true 6-DoF pose from its four corners, and its real size is
+        known - so the organ is drawn life-size and turns when the card turns.
 
         The card search costs about a millisecond and only runs while the AR
         view is open, which is why it is here rather than in the main loop.
         """
-        h, w = bgr.shape[:2]
-        pose = self.marker_anchor.detect(bgr)
-        if pose is None:
-            pose = self._card_pose(bgr)
-        if pose is None and hands:
-            # Prefer an open hand that is not holding the pen; any hand will do.
-            pose = self.palm_anchor.from_landmarks(hands[-1].landmarks, w, h)
+        pose = self.anchor_filter.update(self._card_pose(bgr), now_hint)
         self._anchor = (
             ARAnchor(
                 source=pose.source,
@@ -644,6 +645,7 @@ class LivePipeline:
         if enabled == self.ar_enabled:
             return
         self.ar_enabled = enabled
+        self.anchor_filter.reset()
         self._anchor = None
         self._ar_frame = None
         self._next_ar_frame = 0.0

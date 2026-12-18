@@ -13,7 +13,8 @@ someone who picks up no pen and raises one hand would get a cursor and no gestur
 | G1 | Pinch tap | NDH | Thumb + index together, release within 0.35 s, hand still | Select now | every target; on empty 3D space clears the selection |
 | G2 | Pinch hold + push/pull | NDH | Keep pinching; move toward / away from camera; up/down | Zoom; scroll when pointing at the info panel | Viewer |
 | G3 | Grab + move | NDH | Fist held 0.15 s, then move | Rotate the model | Viewer |
-| G6 | Thumbs-up | NDH | Thumb up, fingers curled, 0.4 s | **Menu** everywhere; **Confirm** inside a dialog | every screen; dialogs |
+| G6 | Thumbs-up | NDH | Thumb clearly out and up, fingers curled, held still 0.7 s | **Menu** everywhere; **Confirm** inside a dialog | every screen; dialogs |
+| G8 | Count 1–4 | NDH | That many fingers up, **thumb folded in**, 0.6 s | Pick that option | Quiz (choice questions) |
 | G7 | Hand pump | NDH | Open, close to a fist, open again, within 1.6 s | Open my modules | Start menu |
 | F1 | Finger pointer | DH | Index fingertip | Replaces the pen after 3 s without it, or always in *Hand only* | everywhere |
 
@@ -29,6 +30,13 @@ always says which of the two is in force.
 |---|---|---|
 | **G4 Palm hold → menu** | An open palm is also the resting shape of a hand that simply happens to be in frame, so the menu opened on its own. | **Thumbs-up.** A shape nobody makes by accident, and it is held for 0.4 s rather than 1 s. |
 | **G5 Swipe right → Back** | The one gesture fast enough to blur the hand, and the least reliable of the six in practice. | The **Back button** in the top-left corner, which was always there. Inside a dialog, a drawn **✗** cancels. |
+
+**The thumbs-up had to be made deliberate.** At 0.4 s with a looser thumb test
+it kept opening during a hand pump: the fist in the middle of a pump is "all
+four fingers curled", which is most of a thumbs-up, and nobody tucks their
+thumb in to make a quick fist. It now needs a *longer* thumb than "extended"
+does (`thumb_up_extend`), a 0.7 s still hold, and it stands down entirely while
+a pump is under way.
 
 The `sweep_right` $1 *stroke* still exists — it is one of the six templates the
 recognizer knows (item 5) — but it no longer means Back. In the viewer's air

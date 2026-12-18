@@ -141,6 +141,20 @@ export const B = {
   menu: (handler: () => void): GestureBinding => ({ gesture: 'thumbs_up', label: 'Menu', handler }),
   confirm: (label = 'Confirm', handler?: () => void): GestureBinding => ({ gesture: 'thumbs_up', label, handler }),
   rotate: (): GestureBinding => ({ gesture: 'grab', label: 'Rotate' }),
+  /**
+   * G8: hold up `n` fingers to pick option `n`.
+   *
+   * Pointing at a small target in the air and holding still is the slowest
+   * thing in the interface, and in a quiz it is pure overhead - the student
+   * has already decided. Counting needs no aim at all, and four answers are
+   * four *shapes* rather than four positions, so a shaky pointer cannot pick
+   * the wrong one.
+   */
+  option: (n: 1 | 2 | 3 | 4, label: string, handler: () => void): GestureBinding => ({
+    gesture: `fingers_${n}` as GestureName,
+    label,
+    handler,
+  }),
   /** G7: open, fist, open. The gesture route to your modules (item 2). */
   pump: (label: string, handler: () => void): GestureBinding => ({
     gesture: 'hand_pump',
@@ -170,5 +184,9 @@ export const LEGEND_NAME: Record<LegendInput, { icon: string; name: string }> = 
   pinch_hold: { icon: '🤏', name: 'Pinch hold + push/pull' },
   grab: { icon: '✊', name: 'Grab + move' },
   hand_pump: { icon: '✊', name: 'Open, close, open' },
+  fingers_1: { icon: '☝️', name: 'Hold up 1 finger' },
+  fingers_2: { icon: '✌️', name: 'Hold up 2 fingers' },
+  fingers_3: { icon: '🤟', name: 'Hold up 3 fingers' },
+  fingers_4: { icon: '🖖', name: 'Hold up 4 fingers' },
   thumbs_up: { icon: '👍', name: 'Thumbs-up' },
 };

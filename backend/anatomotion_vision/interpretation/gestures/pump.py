@@ -67,6 +67,16 @@ class PumpMachine:
     def active(self) -> bool:
         return self.state == "fist"
 
+    @property
+    def in_progress(self) -> bool:
+        """Any part of the movement is under way, including the opening palm.
+
+        The thumbs-up reads this: the fist in the middle of a pump is "all four
+        fingers curled", which is most of a thumbs-up, and nobody tucks their
+        thumb in to make a quick fist.
+        """
+        return self.state != "idle"
+
     def reset(self) -> None:
         self.state = "idle"
         self._fist_run = 0

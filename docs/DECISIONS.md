@@ -610,3 +610,42 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 184. **The right sweep became "previous structure".** It is one of the six templates the $1
      recognizer knows (item 5), so leaving it bound to nothing would have quietly reduced what item
      5 demonstrates. As the mirror of the left sweep it is also what the shape suggests.
+185. **The organ card is the only AR anchor.** It used to try an ArUco marker, then the card, then
+     the open palm. Three ways to fail is not three ways to succeed: the palm pose is inherently
+     rough and wobbled badly, the marker is a second object to carry, and the organ silently
+     changing which of the three it followed made a bad pose impossible to diagnose. The marker and
+     palm modules are deleted, not left dark.
+186. **The AR pose is smoothed, and the smoothing knows the difference between noise and movement.**
+     Four corners that shift a pixel or two per frame are a visible wobble on a model held at arm's
+     length. A move larger than `jump_m` in one frame resets the filter instead of dragging through
+     it, and a missed frame coasts rather than blinking the organ out.
+187. **The quaternion hemisphere is fixed before interpolating.** `q` and `-q` are the same
+     rotation; smoothing from one towards the other makes the organ tumble through the identity
+     between two poses that are nearly equal.
+188. **Un-mirroring the corners before `solvePnP` and reflecting the pose afterwards is a round
+     trip, and it was measured.** It looks like it ought to matter - the camera image is a
+     left-handed view of the world and the solver assumes a right-handed one - but for a planar
+     target with consistently ordered corners the two operations cancel. The parameter and the test
+     stay to record that, because the next person to see a mirrored organ will reach for the same
+     idea.
+189. **The AR view has a Flip button.** Which way round the organ should sit depends on the webcam
+     and how it is mounted, the maths cannot know that, and the difference is obvious the moment
+     you see it. A button beats a guess, and beats me guessing at a screen I cannot see.
+190. **The thumbs-up needs a longer thumb than "extended" does.** The menu kept opening during a
+     hand pump, because the fist in the middle of a pump is "all four fingers curled" - most of a
+     thumbs-up - and nobody tucks their thumb in to make a quick fist. A separate, higher
+     `thumb_up_extend` separates them (a fist measures 0.42, an open palm 0.59, a thumbs-up 0.75),
+     the hold went from 0.4 s to 0.7 s, and the thumbs-up stands down entirely while a pump is
+     under way.
+191. **G8: counting on one hand answers a multiple-choice question.** Pointing at a small target in
+     the air and holding still is the slowest thing in the interface, and in a quiz it is pure
+     overhead - the student has already decided. Four answers become four *shapes* rather than four
+     positions, so a shaky pointer cannot pick the wrong one. The thumb must be folded for every
+     count: that is how people count on one hand, and it keeps "four" from being the same shape as
+     a hand resting open in the frame.
+192. **Being focused is worth saying too.** The expression badge had something to say when a
+     student looked confused or tired and nothing at all when they were doing well, which is a
+     strange way to watch somebody. Forty-five seconds of engagement sends a few balloons up, and
+     then it stays quiet for three minutes - a reward that arrives constantly is wallpaper.
+193. **The reward is decoration and nothing else.** Nothing is scored, nothing reaches the teacher,
+     and the balloons never take the pointer.

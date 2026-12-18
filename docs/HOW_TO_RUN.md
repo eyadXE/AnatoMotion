@@ -107,22 +107,29 @@ Three things worth knowing:
 | 🤏 Pinch tap | Select now |
 | 🤏 Pinch and hold, push/pull | Zoom, or scroll the reading panel |
 | ✊ Fist and move | Rotate the model |
-| 👍 **Thumbs-up, held 0.4 s** | **The menu.** Inside a dialog it confirms instead |
+| 👍 **Thumbs-up, held still 0.7 s** | **The menu.** Inside a dialog it confirms instead |
 | ✊ **Open, close, open** | Your modules (student start menu) |
+| ☝️✌️🤟🖖 **1–4 fingers, thumb folded in** | Pick that answer in a quiz |
 | ◯ ✓ ✗ ? ← → drawn in the air | Screen-specific; the legend says which |
 
 ## The AR view
 
-Open a module (or *Start teaching → a module*), then **◳ AR** in the view tools.
-Three things can hold the organ, and the hint on screen says which one it found:
+Open a module (or *Start teaching → a module*), then **◳ AR** in the view tools,
+and hold an **organ card** up to the camera — on your phone, or printed from
+`training/cards/`.
 
-1. an **organ card** — the same card that opens a module. Turn the card and the
-   organ turns with it;
-2. the **ArUco marker** at `docs/ar-marker.png`;
-3. your **open palm**, if neither is in view.
+The card is the only anchor. It used to try an ArUco marker, then the card,
+then your open palm; the palm pose wobbled badly, and the organ silently
+switching between the three made a bad pose impossible to diagnose. The card's
+four corners and its known real height give a true 6-degree-of-freedom pose, so
+the organ is drawn **life-size** and turns when you turn the card.
 
-The card and the marker both give a true 6-degree-of-freedom pose and a real
-size, so the organ is drawn life-size. The palm is a rougher fallback.
+**If the organ looks mirrored, press ⇋ Flip.** Which way round it should sit
+depends on the webcam and how it is mounted, and the maths cannot know that.
+The button is only there while the AR view is on.
+
+If the card is small on screen, bring it closer: under about 10 % of the frame
+width it is ignored on purpose.
 
 ## Retraining the organ-card model
 

@@ -303,3 +303,113 @@ def test_two_hands_still_split_into_pointer_and_gesture_hand(config):
     assert last.one_hand is False
     assert last.ndh_obs is not None and last.dh_obs is not None
     assert last.ndh_obs is not last.dh_obs
+
+
+# ---- the menu must not open by accident ---------------------------------------
+
+
+def test_the_fist_inside_a_pump_does_not_open_the_menu(config):
+    """The accident that kept happening: a quick fist is "all four fingers
+    curled", which is most of a thumbs-up, and nobody tucks their thumb in."""
+    engine = pump_engine(config, bindings=("thumbs_up", "hand_pump"))
+    events = feed(engine, config, [("open", 5), ("fist", 10), ("open", 5)])
+    assert ("hand_pump", "end") in names(events)
+    assert all(name != "thumbs_up" for name, _ in names(events))
+
+
+def test_a_thumbs_up_still_opens_the_menu_when_no_pump_is_under_way(config):
+    engine = pump_engine(config, bindings=("thumbs_up", "hand_pump"))
+    # Start from a hand that is not open, so the pump never arms.
+    events = feed(engine, config, [("thumbs_up", 30)])
+    assert ("thumbs_up", "end") in names(events)
+
+
+def test_a_brief_thumbs_up_is_not_the_menu(config):
+    # 0.4 s used to be enough and the menu kept opening; it is 0.7 s now.
+    engine = pump_engine(config, bindings=("thumbs_up",))
+    assert names(feed(engine, config, [("thumbs_up", 15)]), "end") == []
+
+
+def test_a_thumbs_up_that_is_waved_about_is_not_the_menu(config):
+    import numpy as np
+
+    from anatomotion_vision.interpretation.gestures.engine import GestureEngine
+
+    engine = GestureEngine(config["gestures"])
+    engine.set_bindings(["thumbs_up"])
+    thresholds = FeatureThresholds.from_config(config["gestures"]["features"])
+    events, t = [], 0.0
+    for i in range(40):
+        landmarks = np.asarray(
+            Hand("thumbs_up", wrist=(0.35 + i * 0.01, 0.6)).landmarks(), dtype=np.float32
+        )
+        f = compute_features(landmarks, "left", 0.95, ASPECT, thresholds)
+        events.extend(engine.update(f, t).events)
+        t += 1 / 30
+    assert names(events, "end") == []
+
+
+# ---- G8: counting on one hand to answer a question ----------------------------
+
+
+FINGER_BINDINGS = ("fingers_1", "fingers_2", "fingers_3", "fingers_4")
+
+
+@pytest.mark.parametrize("count", [1, 2, 3, 4])
+def test_holding_up_n_fingers_answers_option_n(config, count):
+    engine = pump_engine(config, bindings=FINGER_BINDINGS)
+    events = feed(engine, config, [(f"count_{count}", 30)])
+    assert names(events, "end") == [(f"fingers_{count}", "end")]
+
+
+@pytest.mark.parametrize("count", [1, 2, 3, 4])
+def test_a_count_never_answers_a_different_option(config, count):
+    """Four fingers must not also read as one, two and three at once."""
+    engine = pump_engine(config, bindings=FINGER_BINDINGS)
+    fired = {n for n, phase in names(feed(engine, config, [(f"count_{count}", 30)]))}
+    assert fired == {f"fingers_{count}"}
+
+
+def test_a_hand_resting_open_answers_nothing(config):
+    """The commonest accidental pose there is, and the reason the thumb has to
+    be folded for every count."""
+    engine = pump_engine(config, bindings=FINGER_BINDINGS)
+    assert names(feed(engine, config, [("open", 60)]), "end") == []
+
+
+def test_a_fist_and_a_thumbs_up_answer_nothing(config):
+    engine = pump_engine(config, bindings=FINGER_BINDINGS)
+    assert names(feed(engine, config, [("fist", 40), ("thumbs_up", 40)]), "end") == []
+
+
+def test_a_hand_passing_through_two_fingers_does_not_answer(config):
+    # Going from one finger to four crosses two and three on the way.
+    engine = pump_engine(config, bindings=FINGER_BINDINGS)
+    events = feed(engine, config, [("count_1", 4), ("count_2", 4), ("count_3", 4), ("count_4", 30)])
+    assert names(events, "end") == [("fingers_4", "end")]
+
+
+def test_a_count_reports_progress_while_it_is_held(config):
+    engine = pump_engine(config, bindings=FINGER_BINDINGS)
+    events = feed(engine, config, [("count_2", 30)])
+    phases = [p for n, p in names(events) if n == "fingers_2"]
+    assert phases[0] == "start" and "progress" in phases and phases[-1] == "end"
+
+
+def test_counting_is_ignored_where_it_is_not_bound(config):
+    engine = pump_engine(config, bindings=("pinch_tap",))
+    assert names(feed(engine, config, [("count_3", 40)])) == []
+
+
+def test_changing_your_mind_mid_hold_cancels_the_first_answer(config):
+    engine = pump_engine(config, bindings=FINGER_BINDINGS)
+    events = feed(engine, config, [("count_1", 10), ("count_3", 30)])
+    assert ("fingers_1", "cancel") in names(events)
+    assert names(events, "end") == [("fingers_3", "end")]
+
+
+def test_only_one_answer_can_be_forming_at_a_time(config):
+    engine = pump_engine(config, bindings=FINGER_BINDINGS)
+    feed(engine, config, [("count_2", 10)])
+    forming = [n for n, m in engine.fingers.items() if m.active]
+    assert forming == [2]

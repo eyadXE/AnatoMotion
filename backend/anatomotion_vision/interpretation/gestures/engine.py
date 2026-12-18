@@ -14,6 +14,7 @@ from typing import Any, Protocol
 from ..features import HandFeatures
 from .base import ALL_GESTURES, GestureName, Output
 from .grab import GrabConfig, GrabMachine
+from .fingers import COUNTS, finger_pose
 from .hold import HoldConfig, HoldMachine, thumbs_up_pose
 from .pinch import PinchConfig, PinchMachine
 from .pump import PumpConfig, PumpMachine
@@ -35,17 +36,33 @@ class GestureEngine:
         self.thumbs_up = HoldMachine(
             "thumbs_up",
             thumbs_up_pose,
-            HoldConfig.from_config({"hold_s": 0.4, "still_tol": 0.06, **cfg.get("thumbs_up", {})}),
+            HoldConfig.from_config({"hold_s": 0.7, "still_tol": 0.045, **cfg.get("thumbs_up", {})}),
         )
         self.pump = PumpMachine(PumpConfig.from_config(cfg.get("hand_pump", {})))
+        # G8: counting on one hand. One held-pose machine per count, which is
+        # the same machinery the thumbs-up uses - a count is a pose you hold.
+        finger_cfg = HoldConfig.from_config(
+            {"hold_s": 0.6, "still_tol": 0.06, **cfg.get("fingers", {})}
+        )
+        self.fingers = {
+            n: HoldMachine(f"fingers_{n}", finger_pose(n), finger_cfg) for n in COUNTS
+        }
         # machine -> gestures it can emit
         self._machines: list[tuple[Machine, frozenset[GestureName]]] = [
             (self.pinch, frozenset({"pinch_tap", "pinch_hold"})),
             (self.grab, frozenset({"grab"})),
             (self.thumbs_up, frozenset({"thumbs_up"})),
             (self.pump, frozenset({"hand_pump"})),
+            *((m, frozenset({f"fingers_{n}"})) for n, m in self.fingers.items()),
         ]
-        self._exclusive: list[Machine] = [self.pinch, self.grab, self.thumbs_up]
+        # Only one timed hold may be forming at a time, so a hand on its way
+        # from one shape to another cannot start two answers at once.
+        self._exclusive: list[Machine] = [
+            self.pinch,
+            self.grab,
+            self.thumbs_up,
+            *self.fingers.values(),
+        ]
         self.bindings: frozenset[GestureName] = frozenset(ALL_GESTURES)
 
     def set_bindings(self, bindings: Iterable[str] | None) -> None:
@@ -68,6 +85,14 @@ class GestureEngine:
             # stands down. In practice they are never bound together: the pump
             # belongs to the start menu, grab to the viewer.
             if machine is self.pump and "grab" in self.bindings:
+                machine.reset()
+                continue
+            # The other half of that problem, and the one that actually bit:
+            # the fist in the middle of a pump is "all four fingers curled",
+            # which is most of a thumbs-up. People do not tuck the thumb in
+            # when they make a quick fist, so pumping opened the menu. While a
+            # pump is under way the thumbs-up stands down.
+            if machine is self.thumbs_up and self.pump.in_progress:
                 machine.reset()
                 continue
             blocked = any(m.active for m in self._exclusive if m is not machine)

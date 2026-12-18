@@ -61,6 +61,32 @@ class Intrinsics:
         return np.zeros((4, 1), dtype=np.float64)
 
 
+def mirror_pose_x(
+    position: tuple[float, float, float], quaternion: tuple[float, float, float, float]
+) -> tuple[tuple[float, float, float], tuple[float, float, float, float]]:
+    """Reflect a pose across the YZ plane.
+
+    **Why any of this is needed.** The service mirrors the camera image, because
+    an interface where moving your hand right moves the cursor left is unusable.
+    But `solvePnP` assumes a right-handed camera, and a mirrored image is a
+    left-handed view of the world - so feeding it mirrored pixels returns a pose
+    whose *chirality* is wrong. On screen that is an organ turned inside out:
+    it looks almost right, and it is backwards.
+
+    The fix has two halves and both are required. The corners are un-mirrored
+    before solving, which gives the true pose in real camera coordinates; then
+    that pose is reflected here, because the picture it will be drawn over is
+    still the mirrored one.
+
+    Reflecting across x negates the x of the position, and negates the y and z
+    of the quaternion - which is the standard result for conjugating a rotation
+    by `diag(-1, 1, 1)`.
+    """
+    x, y, z = position
+    qx, qy, qz, qw = quaternion
+    return (-x, y, z), (qx, -qy, -qz, qw)
+
+
 @dataclass(frozen=True)
 class AnchorPose:
     """Where the organ should sit, in camera space."""

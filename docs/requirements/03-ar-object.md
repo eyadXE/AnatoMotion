@@ -2,17 +2,28 @@
 
 > **What the brief asks:** *"Display AR Object."*
 
-**Status: built.** 28 backend tests (real pose recovery, no webcam needed),
-12 frontend unit tests, 2 Playwright tests.
+**Status: built.** The anchor is the **organ card** — the same card that opens
+a module. Pose recovery, the geometric gate that finds the card's corners, and
+the smoothing are tested without a webcam.
+
+> **What changed after testing on real hardware.** This used to try an ArUco
+> marker, then the card, then the open palm. Three ways to fail is not three
+> ways to succeed: the palm pose is inherently rough and wobbled badly, the
+> marker is a second object to carry, and the organ silently changing which of
+> the three it was following made a bad pose impossible to diagnose. The marker
+> and palm providers are gone. See §6.
 
 ---
 
 ## 1. What it does
 
-Hold a marker card up to the camera — printed, or just shown on a phone screen —
-and **the organ appears sitting on it, at life size**, on the live camera image.
-Turn the card and the heart turns with it. No marker to hand? Hold an open palm
-up instead and the organ floats above it.
+Hold an **organ card** up to the camera — printed from `training/cards/`, or
+just shown on a phone screen — and **the organ appears sitting on it, at life
+size**, on the live camera image. Turn the card and the heart turns with it.
+
+The card is the same object that opens a module (item 2), which is the point:
+one physical thing, two jobs. Show the heart card on the start menu and the
+heart module opens; show it in the AR view and you are holding a heart.
 
 In the lecture scenario this is the moment Dr. Hani holds up a card and the
 class, watching the projector, sees a heart in his hand at its real 12 cm.
@@ -202,3 +213,79 @@ all. Exactly the class of mistake these conventions cause.
 5. Take the card away and hold up an open palm: the organ reappears above your
    hand, from the fallback.
 6. Press **◳** again to go back to the ordinary 3D view.
+
+
+---
+
+## 6. What the card anchor does that the marker did not
+
+### The four corners come from the colour gate the detector already runs
+
+The classifier names the card, so the gate knows which hue to look for; it masks
+that hue, closes the ring (the white panel would otherwise split the coloured
+band in two), fits a quadrilateral to the convex hull, and checks the shape is
+convex and plausible. Those corners verify the classification **and** are what
+`solvePnP` needs — the check pays for itself twice.
+
+```python
+ok, rvec, tvec = cv2.solvePnP(
+    object_points, quad, intrinsics.matrix, intrinsics.distortion,
+    flags=cv2.SOLVEPNP_IPPE,   # the planar solver: the card is flat
+)
+```
+
+`SOLVEPNP_IPPE` is the planar solver. The card is flat, and saying so is both
+faster and far more stable than the general four-point case.
+
+### The pose is smoothed, and the smoothing knows noise from movement
+
+```python
+moved = math.dist(previous.position, pose.position)
+if moved > self.cfg.jump_m:
+    self._pose = pose       # a real movement: do not drag the organ behind it
+    return pose
+```
+
+Corners that shift a pixel or two between frames are a visible wobble by the
+time they reach a model held at arm's length. That is noise and it is filtered.
+A move bigger than `jump_m` in one frame is a card being moved, and the filter
+restarts rather than lagging. A missed frame — usually motion blur — coasts for
+`coast_s` instead of blinking the organ out of existence.
+
+The rotation is smoothed as a quaternion **with the hemisphere fixed first**:
+`q` and `-q` are the same rotation, and interpolating from one towards the
+other makes the organ tumble through the identity between two poses that are
+nearly equal.
+
+### The mirror: a thing that looks like it should matter, and does not
+
+The service mirrors the camera image, because an interface where moving your
+hand right moves the cursor left is unusable. A mirrored image is a
+**left-handed** view of the world and `solvePnP` assumes a right-handed one, so
+the principled thing is to un-mirror the corners, solve, and reflect the answer
+back.
+
+It was implemented, and then measured: for a *planar* target with consistently
+ordered corners **the two operations cancel exactly**. Same position, same
+rotation, to within a thousandth. The parameter and the test stay to record
+that, because the next person to see a mirrored organ will reach for the same
+idea.
+
+Which leaves the honest position: if the organ comes out mirrored on a
+particular webcam, the cause is downstream of the solver, and the viewer has a
+**⇋ Flip** button rather than a cleverer solver. Which way round the organ
+should sit depends on the camera and how it is mounted; the maths cannot know
+that, and the difference is obvious the moment you see it.
+
+### Limitations
+
+* **One card at a time**, and no tracking between frames beyond the smoothing.
+* **A card under ~10 % of the frame width is ignored** — too small to find
+  corners in reliably, and not a deliberate "look at this" either.
+* **The card's real height is a configured number** (`cards.quad.card_height_m`,
+  12 cm — about a phone held up). Life size is only life size if that is right:
+  measure it if you print the cards at another scale.
+* **The camera is assumed to be a pinhole** at the configured field of view.
+  A chessboard calibration would be more accurate; for an organ floating on a
+  card the error is far below what anyone can see, and asking a student to
+  calibrate their webcam before a lecture is not a design.

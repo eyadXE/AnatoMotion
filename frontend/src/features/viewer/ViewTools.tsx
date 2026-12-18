@@ -16,6 +16,7 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
   const inside = useViewer((v) => v.inside);
   const airCommands = useViewer((v) => v.airCommands);
   const arView = useViewer((v) => v.arView);
+  const arFlip = useViewer((v) => v.arFlip);
   const limitFlash = useViewer((v) => v.limitFlash);
   const { zoomBy, resetView, set } = useViewer.getState();
   const [flashing, setFlashing] = useState(false);
@@ -50,6 +51,23 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
         selected={arView}
         onSelect={() => set({ arView: !arView })}
       />
+      {/* Which way round the organ sits depends on the webcam and how it is
+          mounted, and the difference is obvious the moment you see it - so it
+          is a button rather than a guess. Only while AR is on. */}
+      {arView && (
+        <GestureButton
+          id="viewer:ar-flip"
+          className={s.tool}
+          label={
+            <>
+              ⇋<span className={s.toolLabel}>Flip</span>
+            </>
+          }
+          ariaLabel={arFlip ? 'Organ flipped: put it back' : 'Organ looks mirrored? Flip it'}
+          selected={arFlip}
+          onSelect={() => set({ arFlip: !arFlip })}
+        />
+      )}
       <GestureButton
         id="viewer:air"
         className={s.tool}

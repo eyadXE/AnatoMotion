@@ -44,10 +44,25 @@ export const CV_TO_THREE = new THREE.Matrix4().makeScale(1, -1, -1);
  * `modelSizeM` is the organ's real longest dimension; the model spans 2 units,
  * so the scale is half of it.
  */
-export function anchorMatrix(anchor: Anchor, modelSizeM: number, out: THREE.Matrix4): THREE.Matrix4 {
+export function anchorMatrix(
+  anchor: Anchor,
+  modelSizeM: number,
+  out: THREE.Matrix4,
+  flip = false,
+): THREE.Matrix4 {
   const position = new THREE.Vector3(...anchor.position);
   const quaternion = new THREE.Quaternion(...anchor.quaternion);
   const scale = Math.max(1e-4, modelSizeM / 2);
+  if (flip) {
+    // Reflect the placement left-right. The camera image is a selfie view and
+    // the 3D scene is not, and which of the two the organ should agree with
+    // depends on the webcam and on which way round it is mounted. The maths
+    // here cannot know that, and the difference is obvious the moment you see
+    // it, so it is a button rather than a guess - see MIRROR in ViewTools.
+    position.x = -position.x;
+    quaternion.y = -quaternion.y;
+    quaternion.z = -quaternion.z;
+  }
   out.compose(position, quaternion, new THREE.Vector3(scale, scale, scale));
   return out.premultiply(CV_TO_THREE);
 }

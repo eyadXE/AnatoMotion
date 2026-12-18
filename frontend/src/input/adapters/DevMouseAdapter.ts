@@ -91,6 +91,9 @@ export class DevMouseAdapter implements InputAdapter {
         // the menu is now a thumbs-up, which is also what 't' sends.
         if (['m', 'M', 't', 'T'].includes(ev.key)) this.tap('thumbs_up');
         if (ev.key === 'p' || ev.key === 'P') this.tap('hand_pump');
+        // 7-0 stand in for holding up 1-4 fingers (G8).
+        const counted = { '7': 1, '8': 2, '9': 3, '0': 4 }[ev.key];
+        if (counted) this.tap(`fingers_${counted}` as GestureName);
         const stroke = STROKE_KEYS[ev.key];
         if (stroke) {
           this.emit({ kind: 'action', name: stroke, source: stroke.startsWith('sweep') ? 'hand' : 'pen', score: 1 });

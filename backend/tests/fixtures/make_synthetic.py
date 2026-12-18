@@ -64,12 +64,12 @@ def build() -> None:
     # resting shape of a hand that is simply in frame, so the menu opened on
     # its own; the fixtures below are the ones that used to prove the palm hold
     # and now prove that an open palm fires nothing at all.
-    Script().hold(5, open_).hold(20, thumbs).hold(5, open_).write(
+    Script().hold(5, open_).hold(30, thumbs).hold(5, open_).write(
         OUT / "g6_thumbs_up.jsonl", [["thumbs_up", "end"]],
-        "thumbs-up 0.66 s fires once and is never read as a grab")
+        "thumbs-up held 1 s fires once and is never read as a grab")
 
-    Script().hold(5, open_).hold(6, thumbs).hold(5, open_).write(
-        OUT / "g6_thumbs_up_brief.jsonl", [], "200 ms thumbs-up (< 400 ms) does not open the menu")
+    Script().hold(5, open_).hold(15, thumbs).hold(5, open_).write(
+        OUT / "g6_thumbs_up_brief.jsonl", [], "500 ms thumbs-up (< 700 ms) does not open the menu")
 
     Script().hold(60, open_).write(
         OUT / "g6_open_palm_does_nothing.jsonl", [],

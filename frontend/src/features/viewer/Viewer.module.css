@@ -91,3 +91,47 @@
   color: var(--text-muted);
   font-size: var(--fs-caption);
 }
+
+/* Item 7: a small reward for staying with it. Decoration, and never a target. */
+.reward {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.balloon {
+  position: absolute;
+  bottom: -10%;
+  font-size: clamp(32px, 4vw, 56px);
+  animation: rise 6s ease-in forwards;
+}
+
+.rewardWord {
+  position: absolute;
+  inset-inline: 0;
+  top: 18%;
+  text-align: center;
+  color: var(--accent);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  animation: fadeAway 4s ease-out forwards;
+}
+
+@keyframes rise {
+  from { transform: translateY(0) rotate(-6deg); opacity: 0; }
+  12%  { opacity: 1; }
+  to   { transform: translateY(-115vh) rotate(6deg); opacity: 0; }
+}
+
+@keyframes fadeAway {
+  from { opacity: 0; transform: scale(0.85); }
+  25%  { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balloon { animation-duration: 0.01s; opacity: 0; }
+  .rewardWord { animation: none; opacity: 1; }
+}

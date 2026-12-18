@@ -41,8 +41,12 @@ gestures:
   features:
     curl: 0.55          # finger tip-to-MCP below this = curled (fist / thumbs-up)
     extend_ratio: 1.15  # tip-to-wrist > PIP-to-wrist * this = extended
-    thumb_extend: 0.5
-    thumb_up_cos: 0.8
+    thumb_extend: 0.5   # thumb tip-to-MCP / hand scale above this = extended
+    # These two separate a deliberate thumbs-up from a fist with a lazy thumb,
+    # which is what kept opening the menu during a hand pump. A thumbs-up needs
+    # a *longer* thumb than "extended" does: a fist folds it short.
+    thumb_up_extend: 0.66
+    thumb_up_cos: 0.90  # within ~25 deg of straight up, not ~37
   pinch:                # G1 pinch-tap + G2 pinch-hold
     pinch_on: 0.25
     pinch_off: 0.40
@@ -58,6 +62,11 @@ gestures:
     release_frames: 2
     rotate_gain: 1.0
     deadband: 0.0015
+  fingers:              # G8: hold up 1-4 fingers to answer a multiple-choice question
+    hold_s: 0.6         # a hand passing through "two" must not answer
+    still_tol: 0.06
+    progress_hz: 15
+    release_frames: 2
   hand_pump:            # G7 (Phase IV item 2): open -> fist -> open = show my modules
     window_s: 1.6       # the whole movement must finish inside this
     open_min: 3         # fingers extended for the hand to count as open
@@ -66,8 +75,8 @@ gestures:
     refractory_s: 1.2   # one pump must not read as two
     progress_hz: 15
   thumbs_up:            # the menu: a shape nobody holds by accident
-    hold_s: 0.4
-    still_tol: 0.06
+    hold_s: 0.7         # long enough to be a decision; it kept firing at 0.4
+    still_tol: 0.045    # and it has to be held still, not waved
     progress_hz: 15
     release_frames: 2
 
@@ -151,13 +160,17 @@ face:                             # Phase IV items 6, 7, 8: one face pipeline, t
     ridge: 0.001                  # regularisation for the 5-point calibration fit
 
 ar:                               # Phase IV item 3: the organ anchored in the real world
-  dictionary: 4x4_50              # ArUco dictionary; docs/ar-marker.png uses this one
-  marker_id: 7                    # null = accept any marker from the dictionary
-  marker_mm: 80                   # the printed marker's edge length - this is what makes
-                                  # the organ appear at LIFE SIZE, so measure it if you resize
+  # The anchor is the ORGAN CARD (see cards.quad): its four corners and its
+  # known real height give a 6-DoF pose, so the organ is life-size and turns
+  # when the card turns. The ArUco marker and the open-palm fallback were
+  # removed - three ways to fail is not three ways to succeed, the palm pose
+  # wobbled badly, and switching silently between them made a bad pose
+  # impossible to diagnose. The card's real height is `cards.quad.card_height_m`.
   fov_deg: 60                     # camera horizontal field of view; the browser must match
-  palm_width_mm: 85               # assumed real palm width, for the no-marker fallback
-  lift: 0.6                       # how far the organ floats above the palm, in palm widths
+  smoothing:                      # a pose solved per frame jitters; this is not movement
+    smoothing: 0.35               # 0..1 per frame. Lower is steadier and laggier
+    jump_m: 0.08                  # a bigger move in one frame is real: do not drag behind it
+    coast_s: 0.25                 # hold the last pose this long when the card is missed
   stream_size: [960, 540]         # the clean /camera MJPEG used as the AR background
   stream_fps: 24
   stream_quality: 72

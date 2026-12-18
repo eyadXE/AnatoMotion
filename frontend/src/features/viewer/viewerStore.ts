@@ -18,6 +18,8 @@ interface ViewerState {
   airCommands: boolean;
   /** Item 3: show the organ anchored in the real world, over the camera image. */
   arView: boolean;
+  /** Reflect the AR placement left-right; see `anchorMatrix`. */
+  arFlip: boolean;
   limitFlash: number; // timestamp of the last time a zoom clamp was hit
   reset: { at: number; yaw: number; pitch: number } | null;
   defaults: { yaw: number; pitch: number };
@@ -30,7 +32,7 @@ interface ViewerState {
     patch: Partial<
       Pick<
         ViewerState,
-        'autoRotate' | 'inside' | 'panelOpen' | 'airCommands' | 'arView' | 'yaw' | 'pitch' | 'reset'
+        | 'autoRotate' | 'inside' | 'panelOpen' | 'airCommands' | 'arView' | 'arFlip' | 'yaw' | 'pitch' | 'reset'
       >
     >,
   ) => void;
@@ -47,6 +49,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
   panelOpen: true,
   airCommands: false,
   arView: false,
+  arFlip: false,
   limitFlash: 0,
   reset: null,
   defaults: { yaw: 0, pitch: 0 },

@@ -44,7 +44,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from ..anchor.base import AnchorPose, Intrinsics, rotation_to_quaternion
+from ..anchor.base import AnchorPose, Intrinsics, mirror_pose_x, rotation_to_quaternion
 
 #: The band colour of each card, in BGR, straight from `training/make_cards.py`.
 #: If the cards are redrawn these must move with them.
@@ -183,15 +183,29 @@ def find_card_quad(
 
 
 def pose_from_quad(
-    quad: np.ndarray, frame_shape: tuple[int, ...], cfg: QuadConfig
+    quad: np.ndarray, frame_shape: tuple[int, ...], cfg: QuadConfig, mirrored: bool = True
 ) -> AnchorPose | None:
-    """Turn four image corners into a 6-DoF pose, the way the ArUco path does.
+    """Turn four image corners into a 6-DoF pose.
 
     `SOLVEPNP_IPPE` is the planar solver: the card is flat, and telling the
     solver so is both faster and far more stable than the general case with
     only four points.
+
+    `mirrored` says the frame is the selfie view the service produces, which it
+    is everywhere in this app. A mirrored image is a **left-handed** view of
+    the world and `solvePnP` assumes a right-handed one, so solving on mirrored
+    pixels returns a pose of the wrong chirality - an organ turned inside out,
+    which looks almost right and is backwards. The corners are un-mirrored
+    before solving and the answer is reflected after, because the picture it
+    will be drawn over is still the mirrored one.
     """
     h, w = frame_shape[:2]
+    if mirrored:
+        quad = quad.copy()
+        quad[:, 0] = (w - 1) - quad[:, 0]
+        # Reflecting reverses the winding, so the corners have to be put back
+        # in order or object point i stops corresponding to image point i.
+        quad = _order_corners(quad)
     half_h = cfg.card_height_m / 2
     half_w = half_h * CARD_ASPECT
     # Clockwise from the top-left, in the card's own plane (z = 0).
@@ -224,10 +238,15 @@ def pose_from_quad(
     distance = float(np.linalg.norm(tvec))
     if not math.isfinite(distance) or not 0.05 < distance < 5.0:
         return None  # a solution that puts the card inside the lens is not one
+
+    position = tuple(float(v) for v in tvec.flatten())
+    quaternion = rotation_to_quaternion(rotation)
+    if mirrored:
+        position, quaternion = mirror_pose_x(position, quaternion)  # type: ignore[arg-type]
     return AnchorPose(
         source="card",
-        position=tuple(float(v) for v in tvec.flatten()),  # type: ignore[arg-type]
-        quaternion=rotation_to_quaternion(rotation),
+        position=position,  # type: ignore[arg-type]
+        quaternion=quaternion,
         size_m=cfg.card_height_m,
         conf=conf,
         id=None,

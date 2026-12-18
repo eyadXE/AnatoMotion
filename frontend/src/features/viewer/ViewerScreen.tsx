@@ -15,6 +15,7 @@ import { ExpressionBadge } from '../../ui/ExpressionBadge';
 import { Screen } from '../../ui/Screen';
 import { ArBackground } from './ArBackground';
 import { ArHint } from './ArHint';
+import { FocusReward } from './FocusReward';
 import { OrganScene, type SceneApi } from './OrganScene';
 import s from './Viewer.module.css';
 import { useViewer } from './viewerStore';
@@ -258,6 +259,7 @@ export function ViewerScreen() {
               is shown back to them. Not in a lecture - a teacher presenting to a
               room is not the person being read. */}
           {!lectureMode && <ExpressionBadge className={s.affect} />}
+          {!lectureMode && <FocusReward />}
           <ViewTools hasShells={hasShells} />
           {module && content && (
             <div className={s.moduleStrip}>
