@@ -52,6 +52,12 @@ class Interpreter:
         self.pen_selector = PenSelector(pcfg, aspect)
         self.pointer = PointerMapper(pcfg, smoothing_presets(config.get("smoothing", {})))
         self.pointer.set_smoothing(config.get("pointer", {}).get("smoothing", "medium"))
+        # Hysteresis on "is this single hand the pen hand" - see `step`.
+        self._pen_owns = 0
+        self._pen_free = 0
+        self._one_hand = False
+        self.pen_claim_frames: int = config.get("hands", {}).get("pen_claim_frames", 6)
+        self.pen_release_frames: int = config.get("hands", {}).get("pen_release_frames", 3)
 
     def set_dominant(self, hand: Handedness) -> None:
         self.assigner.dominant = hand
@@ -81,11 +87,29 @@ class Interpreter:
         # how G4/G5/G7 came to look broken.
         #
         # The test is "is the pen actually driving the cursor", not "was a tip
-        # seen this frame". The colour detector can flicker on anything green
-        # near the hand, and a single frame of that must not silence every
-        # gesture - a tip has to win the pointer before the hand counts as the
-        # pen hand.
-        one_hand = ndh is None and dh is not None and self.pointer.src != "pen"
+        # seen this frame" - and it is **debounced in both directions**.
+        #
+        # Pointed at an ordinary room, the colour pen detector fires on about
+        # 4 % of frames. Undebounced, each of those flipped the single hand
+        # from "gesture hand" to "pen hand" for a frame: the HAND chip
+        # flickered, every gesture machine was handed `None`, and a swipe in
+        # progress had its trajectory wiped. That is what "the hand is so
+        # flickery and the swipe never works" was.
+        #
+        # So the pen has to own the pointer for `pen_claim_frames` in a row
+        # before the hand stops gesturing, and give it up for
+        # `pen_release_frames` before it starts again.
+        if self.pointer.src == "pen":
+            self._pen_owns += 1
+            self._pen_free = 0
+        else:
+            self._pen_free += 1
+            self._pen_owns = 0
+        if self._one_hand and self._pen_owns >= self.pen_claim_frames:
+            self._one_hand = False
+        elif not self._one_hand and self._pen_free >= self.pen_release_frames:
+            self._one_hand = True
+        one_hand = self._one_hand and ndh is None and dh is not None
         gesture = dh if one_hand else ndh
 
         f = (

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../../core/auth';
 import { useContext } from '../../core/context';
 import { ALERT_TEXT, FocusMonitor, type FocusReason } from '../../core/focusMonitor';
 import { sessionHeatmap } from '../../core/heatmap';
@@ -15,6 +16,7 @@ import { useGestureTarget } from '../../input/useGestureTarget';
 import { GestureButton } from '../../ui/GestureButton';
 import { HeatmapView } from '../../ui/HeatmapView';
 import { Screen } from '../../ui/Screen';
+import { AttentionStrip } from './AttentionStrip';
 import { OrganScene, type SceneApi } from '../viewer/OrganScene';
 import { useViewer } from '../viewer/viewerStore';
 import s from './Quiz.module.css';
@@ -47,6 +49,7 @@ export function QuizScreen() {
   useScreen('quiz');
   const moduleId = useApp((st) => currentRoute(st).params?.module ?? '');
   const back = useApp((st) => st.back);
+  const navigate = useApp((st) => st.navigate);
   const setPaused = useApp((st) => st.setPaused);
   const paused = useApp((st) => st.paused);
   const showToast = useApp((st) => st.showToast);
@@ -61,6 +64,9 @@ export function QuizScreen() {
   const [error, setError] = useState<string | null>(null);
   /** R5: shown while the spoken alert is being heard. */
   const [alert, setAlert] = useState<FocusReason | null>(null);
+  /** R5: the quiz does not begin until the student has seen what is watched. */
+  const [started, setStarted] = useState(false);
+  const gazeReady = useAuth((st) => Boolean(st.profile?.calibration?.gaze));
 
   const api = useRef<SceneApi | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -91,7 +97,7 @@ export function QuizScreen() {
    */
   const focus = useRef(new FocusMonitor());
   useEffect(() => {
-    if (done) return;
+    if (done || !started) return;
     const monitor = focus.current;
     monitor.reset();
     let timer: number | undefined;
@@ -108,7 +114,7 @@ export function QuizScreen() {
       off();
       window.clearTimeout(timer);
     };
-  }, [done]);
+  }, [done, started]);
 
   /**
    * The quiz that ends a module: its questions come from the ready-made bank
@@ -256,6 +262,52 @@ export function QuizScreen() {
     );
   }
 
+  /**
+   * R5: before the first question, say what the quiz watches.
+   *
+   * It also catches the thing that made the feature look missing: a student
+   * who skipped the gaze step has no gaze estimate at all, so only "your face
+   * left the camera" could ever fire. Here that is visible, and fixable in one
+   * step rather than buried in Settings.
+   */
+  if (!started && !error && questions.length > 0) {
+    return (
+      <Screen crumbs={['Module', module?.name ?? '…', 'Before you start']}>
+        <div className={s.gate}>
+          <h1>{module?.name} quiz</h1>
+          <p>
+            {questions.length} questions. While it is open the camera watches whether you are still looking at
+            the screen, and <b>says something out loud</b> if you are not. Your teacher is sent the score and how
+            much of the quiz you spent looking at it — never a recording.
+          </p>
+          <p>
+            {gazeReady
+              ? '👁 Gaze is calibrated: the full check is on.'
+              : '👁 Gaze is not calibrated, so only "your face left the camera" can be detected. Calibrating takes about twenty seconds.'}
+          </p>
+          <div className={s.gateActions}>
+            {!gazeReady && (
+              <GestureButton
+                id="quiz:calibrate"
+                label="Calibrate gaze first"
+                icon="◎"
+                onSelect={() => navigate({ name: 'calibration' })}
+              />
+            )}
+            <GestureButton
+              id="quiz:start"
+              label="Start the quiz"
+              icon="▶"
+              variant="primary"
+              onSelect={() => setStarted(true)}
+            />
+            <GestureButton id="quiz:leave" label="Not now" icon="◀" onSelect={back} />
+          </div>
+        </div>
+      </Screen>
+    );
+  }
+
   if (done && !handedIn) {
     const answered = answers.length;
     return (
@@ -313,14 +365,21 @@ export function QuizScreen() {
           {/* R5/R10: the same figures the teacher sees, shown to the student
               too. Measuring attention and only telling somebody else about it
               is the part people object to. */}
-          {report.calibrated && (
-            <p className={s.focusLine}>
-              👁 You were looking at the quiz for <b>{report.onScreenPct}%</b> of it
-              {report.lookAways > 0
-                ? ` · looked away ${report.lookAways} time${report.lookAways === 1 ? '' : 's'}`
-                : ' · never looked away'}
-            </p>
-          )}
+          <p className={s.focusLine}>
+            {report.calibrated ? (
+              <>
+                👁 You were looking at the quiz for <b>{report.onScreenPct}%</b> of it
+              </>
+            ) : (
+              <>
+                👁 Your face was in view for <b>{report.facePresentPct}%</b> of the quiz (gaze was not
+                calibrated)
+              </>
+            )}
+            {report.lookAways > 0
+              ? ` · attention left ${report.lookAways} time${report.lookAways === 1 ? '' : 's'}`
+              : ' · it never left'}
+          </p>
           <div className={s.resultActions}>
             <GestureButton id="quiz:done" label="Back to the module" icon="◀" variant="primary" onSelect={back} />
           </div>
@@ -346,6 +405,7 @@ export function QuizScreen() {
           </span>
         </div>
 
+        <AttentionStrip monitor={focus.current} />
         <p className={s.prompt}>{question?.prompt ?? 'Loading…'}</p>
 
         <div className={s.body}>

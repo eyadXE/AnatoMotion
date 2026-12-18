@@ -66,6 +66,11 @@ test('capture the context adaptations: assigned work, quiz and lecture', async (
   await page.screenshot({ path: `${DIR}/07-module-viewer.png` });
 
   await tap(page, /Take the quiz/);
+  await expect(page.getByRole('heading', { name: /Heart quiz/ })).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${DIR}/07b-quiz-gate.png` });
+
+  await tap(page, /Start the quiz/);
   await expect(page.getByText('Question 1 of')).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: `${DIR}/08-quiz-choice.png` });
 
@@ -75,7 +80,7 @@ test('capture the context adaptations: assigned work, quiz and lecture', async (
   await tap(page, /Open the Heart module/);
   await page.waitForTimeout(2500);
   await tap(page, /AR view off/);
-  await expect(page.getByText(/hold the marker up/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/Hold an organ card up/)).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${DIR}/11-ar-view.png` });
 

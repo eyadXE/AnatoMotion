@@ -28,9 +28,16 @@ test('student: a module, then a quiz that hides the answers', async ({ page, req
 
   await tap(page, /Take the quiz/);
 
+  // R5: the quiz says what it watches before it starts, so a student is never
+  // measured without being told.
+  await expect(page.getByRole('heading', { name: /Kidney quiz/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/says something out loud/)).toBeVisible();
+  await tap(page, /Start the quiz/);
+
   // ...and gone in the quiz, together with the structure names. That is the
   // context rule firing, not anything the quiz screen does itself.
   await expect(page.getByText('Question 1 of')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Watching your attention/)).toBeVisible();
   await expect(page.getByText('Organ overview')).toBeHidden();
   await expect(page.getByText(/Quiz: structure names are hidden/)).toBeVisible();
 

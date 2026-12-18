@@ -31,6 +31,11 @@ hands:
   low_conf: 0.7         # below this the HAND chip shows "low"
   dominant: right       # overridden by the frontend `settings` message
   handedness_window: 10 # frames of label votes per hand (prevents DH/NDH swaps)
+  # With one hand up and no pen, that hand both points and gestures. These
+  # debounce the switch: the colour pen detector fires on ~4 % of frames of an
+  # ordinary room, and an undebounced switch made every gesture flicker.
+  pen_claim_frames: 6   # the pen must own the pointer this long to take the hand
+  pen_release_frames: 3 # and give it up this long before the hand gestures again
 
 gestures:
   features:
@@ -59,11 +64,12 @@ gestures:
     progress_hz: 15
     release_frames: 2
   swipe:                # G5
-    window_s: 0.4
-    min_travel: 0.25    # 25 % of frame width
-    min_velocity: 0.8   # frame widths / s
-    velocity_s: 0.1
+    window_s: 0.5       # a comfortable swipe takes longer than a demo one
+    min_travel: 0.18    # 18 % of frame width
+    min_velocity: 0.55  # frame widths / s
+    velocity_s: 0.12
     min_extended: 3
+    miss_frames: 4      # blurred frames tolerated mid-swipe (a fast hand blurs)
     refractory_s: 0.6
   hand_pump:            # G7 (Phase IV item 2): open -> fist -> open = show my modules
     window_s: 1.6       # the whole movement must finish inside this
@@ -106,6 +112,10 @@ pointer:
   track_gate: 0.12      # max tip jump per frame to stay on the same pen track (frame fraction)
   track_memory_s: 0.3
   hand_gate: 2.5        # a new pen track must start within this many hand scales of a hand
+  require_hand: true    # and a hand must be in view at all: a pen is held in one.
+                        # Without this, any green thing in the room became the
+                        # cursor whenever no hand was visible (~24 % of frames
+                        # of an ordinary desk).
   min_conf: 0.2
   low_conf: 0.5         # below this the PEN chip shows "low"
   coast_s: 0.1          # keep the last position through brief misses
@@ -236,3 +246,15 @@ cards:                  # Phase IV item 2: the object route to a module
   every_s: 0.08         # how often the network runs; the card is not going anywhere
   refractory_s: 3.0     # one card held up must not open two modules
   min_width: 0.10       # a card smaller than this is across the room, not held up
+  require_quad: true    # never act on the classifier alone; see perception/cards/quad.py
+  quad:                 # the geometric gate, and the AR pose it produces
+    margin: 0.35        # grow the classifier's box before looking; its box is loose
+    hue_tol: 18         # how far the band's colour may drift (warm light shifts it)
+    min_sat: 70
+    min_val: 45
+    min_fill: 0.04      # the band must cover this share of the search window
+    min_solidity: 0.80  # the quad must fill this share of its own convex hull
+    min_aspect: 0.35    # a long thin smear of the right colour is not a card
+    max_aspect: 1.9
+    card_height_m: 0.12 # how tall the card really is: a phone held up is about this
+    fov_deg: 60.0

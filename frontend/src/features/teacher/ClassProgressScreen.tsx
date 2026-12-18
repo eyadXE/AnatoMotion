@@ -124,13 +124,23 @@ export function ClassProgressScreen() {
                                   {entry.quizAssigned ? 'quiz open, not taken' : 'material only'}
                                 </small>
                               )}
-                              {result?.focus?.calibrated && (
-                                <small className={s.focus}>
-                                  👁 {result.focus.onScreenPct}% on screen
+                              {/* R10: shown whatever was measured. Hiding it
+                                  when the student skipped gaze calibration made
+                                  the whole feature look missing. */}
+                              {result?.focus && (
+                                <small
+                                  className={`${s.focus} ${result.focus.lookAways >= 3 ? s.focusPoor : ''}`}
+                                >
+                                  👁{' '}
+                                  {result.focus.calibrated
+                                    ? `${result.focus.onScreenPct}% on screen`
+                                    : `${result.focus.facePresentPct}% face in view (gaze not calibrated)`}
                                   {result.focus.lookAways > 0
                                     ? ` · away ${result.focus.lookAways}× (longest ${result.focus.longestAwayS}s)`
-                                    : ' · never looked away'}
-                                  {result.focus.alerts > 0 ? ` · ${result.focus.alerts} alert${result.focus.alerts === 1 ? '' : 's'}` : ''}
+                                    : ' · attention never left'}
+                                  {result.focus.alerts > 0
+                                    ? ` · ${result.focus.alerts} alert${result.focus.alerts === 1 ? '' : 's'}`
+                                    : ''}
                                 </small>
                               )}
                             </span>

@@ -91,3 +91,8 @@
   color: var(--text-muted);
   font-size: calc(var(--fs-caption) * 0.85);
 }
+
+/* Three or more absences: worth a conversation, not an accusation. */
+.focusPoor {
+  color: var(--warning);
+}

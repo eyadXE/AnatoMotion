@@ -48,7 +48,9 @@ it to a fist, open it again — all within about 1.6 seconds. The module list
 appears; point at one to open it. Two steps.
 
 **The object route.** Hold an organ card up to the camera. The app recognises
-which one it is and opens **that module** directly. One step.
+which one it is and opens **that module** directly. One step. Put the card down
+before showing it again — the detector waits to see an empty frame, so that
+holding it up cannot re-open the module over and over.
 
 The cards are in `training/cards/` — one PNG per organ plus `sheet.png` with all
 six. Open one on a phone and hold the phone up, or print the sheet.
@@ -93,9 +95,38 @@ Two things worth knowing:
   the viewer. The legend bar is never out of date — it is generated from the same
   list the service is sent.
 
+## The AR view
+
+Open a module (or *Start teaching → a module*), then **◳ AR** in the view tools.
+Three things can hold the organ, and the hint on screen says which one it found:
+
+1. an **organ card** — the same card that opens a module. Turn the card and the
+   organ turns with it;
+2. the **ArUco marker** at `docs/ar-marker.png`;
+3. your **open palm**, if neither is in view.
+
+The card and the marker both give a true 6-degree-of-freedom pose and a real
+size, so the organ is drawn life-size. The palm is a rougher fallback.
+
 ## Retraining the organ-card model
 
-Only needed if you change the cards.
+**Do this if the card detection misbehaves in your room.** The model is trained
+partly on real frames of *one* room, and another room is another distribution.
+Seven minutes, start to finish:
+
+```bash
+cd training
+uv run python capture_frames.py negatives --seconds 40   # point the camera at your room, NO card in shot
+uv run python build_dataset.py                           # the frames become the "no card" class
+uv run python train.py --epochs 22
+cp out/organ_cards.onnx ../backend/models/
+```
+
+`training/negatives/` holds photographs of whatever was in shot. It is
+gitignored, it never leaves the machine, and `rm -rf training/negatives` after
+training is safe — the model keeps what it learned.
+
+### If you change the cards themselves
 
 ```bash
 cd training

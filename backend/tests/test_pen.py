@@ -128,11 +128,39 @@ def test_selector_rejects_green_things_far_from_hands():
 
 def test_selector_keeps_the_current_track_over_a_bigger_blob():
     sel = PenSelector(PointerConfig(), ASPECT)
+    dh = Hand("open", (0.5, 0.56), handedness="right")
     a = PenCandidate(tip=(0.5, 0.5), area=0.0002, conf=0.8)
-    assert sel.select([a], [], 0.0) == a
+    assert sel.select([a], [obs(dh)], 0.0) == a
     moved = PenCandidate(tip=(0.52, 0.5), area=0.0002, conf=0.8)
     big = PenCandidate(tip=(0.3, 0.3), area=0.002, conf=1.0)
+    # The hand has gone for a frame; an established track still coasts.
     assert sel.select([big, moved], [], 1 / FPS) == moved
+
+
+def test_a_new_track_needs_a_hand_in_view():
+    """A pen is held in a hand. Without this rule, any green thing in the room
+    became the cursor the moment no hand was visible - which on an ordinary
+    desk was about a quarter of all frames."""
+    sel = PenSelector(PointerConfig(), ASPECT)
+    blob = PenCandidate(tip=(0.3, 0.3), area=0.002, conf=1.0)
+    assert sel.select([blob], [], 0.0) is None
+    assert sel.select([blob], [], 0.1) is None
+
+
+def test_an_established_track_does_not_survive_a_long_absence():
+    sel = PenSelector(PointerConfig(), ASPECT)
+    dh = Hand("open", (0.5, 0.56), handedness="right")
+    tip = PenCandidate(tip=(0.5, 0.5), area=0.0002, conf=0.8)
+    assert sel.select([tip], [obs(dh)], 0.0) == tip
+    # Past track_memory_s with no hand: the track is not re-established.
+    assert sel.select([tip], [], 5.0) is None
+
+
+def test_the_rule_can_be_switched_off():
+    # Keeps the door open for a setup with no hand tracking at all.
+    sel = PenSelector(PointerConfig(require_hand=False), ASPECT)
+    blob = PenCandidate(tip=(0.3, 0.3), area=0.002, conf=1.0)
+    assert sel.select([blob], [], 0.0) == blob
 
 
 # ---- interaction box + fallback ------------------------------------------------------

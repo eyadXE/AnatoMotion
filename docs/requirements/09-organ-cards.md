@@ -64,6 +64,62 @@ image has no box, and asking the network to predict one would train it to emit
 something plausible for an empty frame — exactly the behaviour that makes a
 detector open a module when nobody held anything up.
 
+### The geometric gate: why the classifier is never believed on its own
+
+The first version of this detector shipped with only the network, and measured
+against the real webcam it called an **empty room "heart" on 81 % of frames**.
+It opened the heart module, the student went back, and it opened it again — a
+loop with no way out. Two changes fixed it, and both were needed.
+
+**Real camera frames in the training set.** `training/capture_frames.py`
+records a few hundred frames of the room the app will be used in. They become
+the background class, *and* the backgrounds behind composited cards. Measured
+on the same room afterwards: the model says `background` on 100 % of frames.
+
+**A colour quadrilateral.** A classification only counts when the picture
+actually contains a card:
+
+```python
+corners = find_card_quad(bgr, found.box, organ, self.quad_cfg)
+if corners is None:
+    return None  # the classifier said card; the picture says room
+```
+
+The classifier has already said *which* card, so the gate knows which hue to
+look for — it searches for that colour, not for "a rectangle". It masks pixels
+near that hue, closes the ring (the white panel would otherwise split the band
+in two), takes the largest contour's convex hull, and sweeps the
+`approxPolyDP` epsilon until exactly four corners come out. A fixed epsilon
+gives three corners on one frame and six on the next; sweeping it does not.
+
+Then it checks the shape is convex, fills most of its own hull, and is not an
+absurd aspect ratio. A room contains no such thing. A card always does.
+
+*The gate verifies that a card is there, not which one.* Liver (hue 19) and arm
+(hue 11) are close enough to match each other's masks; telling them apart is
+the classifier's job, and the picture on the card is what it uses.
+
+### The AR pose comes free
+
+The same four corners, with the card's known real height, are exactly what
+`solvePnP` needs:
+
+```python
+ok, rvec, tvec = cv2.solvePnP(
+    object_points, quad, intrinsics.matrix, intrinsics.distortion,
+    flags=cv2.SOLVEPNP_IPPE,   # the planar solver: the card is flat
+)
+```
+
+So **the card is an AR marker** — and a better one than the ArUco pattern for a
+lecture, because it is the object the student is already holding and it carries
+its own meaning. Show the heart card, hold the heart. The AR view tries the
+marker first, then the card, then the open palm, and says on screen which one
+it found.
+
+`SOLVEPNP_IPPE` is the planar solver. The card is flat, and saying so is both
+faster and far more stable than the general four-point case.
+
 ### Deciding that a card is being held up
 
 A single confident frame is not enough:
@@ -86,6 +142,11 @@ forgiven miss (`misses: 2`) absorbs a blurred frame without restarting the count
 
 A card narrower than `min_width` of the frame is ignored: a card across the room
 is not a deliberate "look at this", and is too small to be read reliably anyway.
+
+**After it fires, nothing fires again until a frame with no card in it.** The
+card is still in shot when the module opens, so a plain refractory window just
+re-opened the module a few seconds later, and again, and again. Put the card
+down and show it again.
 
 ## The data, and what is honest about it
 
@@ -110,18 +171,20 @@ Two choices in the generator are worth defending:
 | | |
 |---|---|
 | Parameters | 214,459 |
-| Validation accuracy | 99.3 % |
-| Mean IoU | 0.63 |
-| IoU ≥ 0.5 | 81 % of cards |
+| Validation accuracy | 99.2 % |
+| Mean IoU | 0.66 |
 | Training time | ~5 minutes, laptop CPU |
 | Model on disk | 861 KB |
+| **False positives on the real room** | **0 of 452 frames** (was 368 of 452) |
 
-**The accuracy figure should be read carefully.** The validation set came from
-the same generator as the training set, so 99.3 % establishes that the model
-learned the generator — not that the object route works in a room. What it does
-prove is that nothing is broken: the preprocessing matches end to end, the two
-heads train together, and the export computes the same thing as PyTorch (the
-notebook checks that explicitly, to ~1e-5).
+**The accuracy figure should still be read carefully**, even though the
+training set now contains real frames. The validation set comes from the same
+generator, so 99.2 % establishes that the model learned the generator — it is
+the last row that says something about the room.
+
+That last row is the measurement worth quoting. Before real frames were added,
+the model answered "heart" on 368 of 452 frames of an empty room; after, on
+none of them. No threshold was changed to achieve that.
 
 The mean IoU is well below the accuracy, which is expected. An axis-aligned box
 around a card rotated 25° is noticeably bigger than the card, and nothing in the
@@ -131,8 +194,13 @@ the box for one decision — is this card close enough to count as held up — a
 
 ## Limitations
 
-* **Trained on simulated photographs.** `check_live.py` is the test that can
-  actually fail; the held-out set cannot.
+* **The real frames come from one room.** A few hundred frames of one desk in
+  one light. Another room is another distribution, and the honest expectation is
+  that the gate carries more of the weight there than the classifier does. Run
+  `capture_frames.py` wherever the demo will happen and retrain; it takes about
+  seven minutes end to end.
+* **Trained mostly on simulated photographs.** `check_live.py` is the test that
+  can actually fail; the held-out set cannot.
 * **A phone screen is not paper.** It is backlit and reflects; the generator
   models that with a crude bright streak.
 * **Colour is the strongest cue, and warm indoor light shifts it.** Liver (amber)

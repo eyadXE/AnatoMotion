@@ -3,6 +3,15 @@
 Fires when an open hand travels right by more than `min_travel` of the frame
 width within `window_s`, and is still moving faster than `min_velocity`.
 Frames are mirrored, so +x in the image is the user's right.
+
+**A swipe is the hardest gesture to see.** It is the one movement fast enough
+to blur the hand, and a blurred hand is where MediaPipe drops a frame or
+reports fingers curled that are not. The first version cleared the whole
+trajectory the moment one frame failed either test, so the fastest swipes - the
+ones a person actually makes - were the ones most likely to be thrown away
+halfway through. `miss_frames` now tolerates a short gap: the position is simply
+not sampled for those frames, and the ones either side still measure the travel
+between them.
 """
 
 from __future__ import annotations
@@ -22,6 +31,7 @@ class SwipeConfig:
     min_velocity: float = 0.8  # frame widths per second, over the last `velocity_s`
     velocity_s: float = 0.1
     min_extended: int = 3  # fingers extended to count as an open hand (motion blur tolerant)
+    miss_frames: int = 4  # blurred frames tolerated before the trajectory is dropped
     refractory_s: float = 0.6
 
     @classmethod
@@ -34,6 +44,7 @@ class SwipeMachine:
         self.cfg = cfg
         self._track: deque[tuple[float, float]] = deque()
         self._quiet_until = 0.0
+        self._misses = 0
 
     @property
     def active(self) -> bool:
@@ -41,13 +52,23 @@ class SwipeMachine:
 
     def reset(self) -> None:
         self._track.clear()
+        self._misses = 0
 
     def update(self, f: HandFeatures | None, t: float, allow_start: bool = True) -> Output:
         out = Output()
         c = self.cfg
         if f is None or not allow_start or sum(f.extended) < c.min_extended:
-            self._track.clear()
+            # A gap, not necessarily the end: a hand moving fast enough to be a
+            # swipe is a hand that blurs.
+            self._misses += 1
+            if self._misses > c.miss_frames:
+                self.reset()
+            else:
+                # Drop stale samples anyway, or a gap would let the window grow.
+                while self._track and t - self._track[0][0] > c.window_s:
+                    self._track.popleft()
             return out
+        self._misses = 0
         self._track.append((t, f.wrist[0]))
         while self._track and t - self._track[0][0] > c.window_s:
             self._track.popleft()

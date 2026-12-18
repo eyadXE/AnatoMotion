@@ -28,6 +28,7 @@ from .interpretation.affect import AffectReader
 from .interpretation.gaze import GazeEstimator, on_screen, region_at
 from .perception.anchor import MarkerAnchor, PalmAnchor
 from .perception.cards import CardDetector, CardDetectorConfig
+from .perception.cards.quad import QuadConfig, pose_from_quad
 from .perception.face import FaceIdentifier, FaceTracker
 from .perception.hands import HandTracker
 from .perception.pen.base import PenDetector
@@ -125,9 +126,13 @@ class LivePipeline:
         # Item 2, the object route: a CNN of our own that recognises the six
         # organ cards. Off until a screen asks for it (`set_cards`), because
         # most screens could do nothing with a card anyway.
+        ccfg = config.get("cards", {})
         self.cards = CardDetector(
-            CardDetectorConfig.from_config(config.get("cards", {})), root=root
+            CardDetectorConfig.from_config(ccfg),
+            root=root,
+            quad=QuadConfig.from_config(ccfg.get("quad", {})),
         )
+        self._ar_card_organ: str | None = None
         self.cards_enabled = False
         self._card_events: list[CardEvent] = []
 
@@ -571,11 +576,23 @@ class LivePipeline:
     def _update_ar(self, bgr: Any, hands: list[Any], now_hint: float) -> None:
         """Find something to anchor the organ to, and encode the clean stream.
 
-        A marker gives a true 6-degree-of-freedom pose, so it wins whenever one
-        is in view. The palm is the fallback: rougher, but it needs no printout.
+        Three things can hold the organ, tried in this order:
+
+        1. an **ArUco marker** - a true 6-DoF pose, and the most accurate;
+        2. an **organ card** - the same card that opens a module. Its four
+           corners come from the colour gate the detector already runs, and its
+           real size is known, so it gives a 6-DoF pose too. It is the better
+           marker for a lecture: it is the object the student is already
+           holding, and showing the heart card puts the heart in your hand;
+        3. the **open palm** - rougher, but it needs no printout at all.
+
+        The card search costs about a millisecond and only runs while the AR
+        view is open, which is why it is here rather than in the main loop.
         """
         h, w = bgr.shape[:2]
         pose = self.marker_anchor.detect(bgr)
+        if pose is None:
+            pose = self._card_pose(bgr)
         if pose is None and hands:
             # Prefer an open hand that is not holding the pen; any hand will do.
             pose = self.palm_anchor.from_landmarks(hands[-1].landmarks, w, h)
@@ -597,6 +614,27 @@ class LivePipeline:
             small = cv2.resize(bgr, self.ar_stream_size, interpolation=cv2.INTER_AREA)
             ok, buf = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, self.ar_stream_quality])
             self._ar_frame = buf.tobytes() if ok else None
+
+    def _card_pose(self, bgr: Any) -> Any | None:
+        """An organ card held up, as an AR anchor.
+
+        The classifier names the card, which tells the colour gate which hue to
+        look for; the gate returns the four corners; `solvePnP` turns those into
+        a pose. The organ shown is whichever card is being held, so a teacher
+        can change organs mid-lecture by picking up a different card.
+        """
+        if not self.cards.ready:
+            return None
+        found = self.cards.predict(bgr)
+        if found is None or found.quad is None or found.conf < self.cards.cfg.conf:
+            return None
+        self._ar_card_organ = found.organ
+        return pose_from_quad(found.quad, bgr.shape, self.cards.quad_cfg)
+
+    @property
+    def ar_card_organ(self) -> str | None:
+        """Which card the AR view is currently anchored to, if any."""
+        return getattr(self, "_ar_card_organ", None)
 
     def ar_jpeg(self) -> bytes | None:
         """Latest clean camera frame for the AR background, or None when AR is off."""
@@ -663,7 +701,9 @@ class LivePipeline:
         if enabled == self.cards_enabled:
             return
         self.cards_enabled = enabled
-        self.cards.reset()
+        # A screen that starts watching should not inherit "a card is still in
+        # shot" from the screen before it.
+        self.cards.rearm()
         log.info("organ-card detector %s", "on" if enabled else "off")
 
     def drain_actions(self) -> list[ActionEvent]:

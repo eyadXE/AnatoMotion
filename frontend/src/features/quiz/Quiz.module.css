@@ -71,3 +71,55 @@
   color: var(--text-muted);
   font-size: var(--fs-caption);
 }
+
+/* R5: the invigilation says what it is doing, for as long as it is doing it. */
+.attention {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+
+.attention small {
+  margin-left: auto;
+  color: var(--text-disabled);
+  font-size: calc(var(--fs-caption) * 0.85);
+}
+
+.attentionAway {
+  border-color: var(--warning);
+  color: var(--text);
+}
+
+/* The screen shown before a quiz starts. */
+.gate {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  align-content: center;
+  height: 100%;
+  text-align: center;
+  padding: var(--space-4);
+}
+
+.gate h1 {
+  margin: 0;
+}
+
+.gate p {
+  margin: 0;
+  max-width: 48rem;
+  color: var(--text-muted);
+}
+
+.gateActions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: center;
+}

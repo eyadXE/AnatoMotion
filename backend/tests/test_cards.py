@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pytest
 
@@ -32,10 +33,19 @@ class Stub(CardDetector):
         self.answers = list(answers)
         self.calls = 0
 
-    def predict(self, bgr):  # type: ignore[override]
+    def predict(self, bgr, verify=None):  # type: ignore[override]
         answer = self.answers[min(self.calls, len(self.answers) - 1)]
         self.calls += 1
         return answer
+
+    @property
+    def answers(self):
+        return self._answers
+
+    @answers.setter
+    def answers(self, value):
+        self._answers = list(value)
+        self.calls = 0
 
 
 def card(organ="heart", conf=0.97, width=0.4) -> CardDetection:
@@ -118,10 +128,23 @@ def test_holding_one_card_up_does_not_open_the_module_twice():
     assert len(fired) == 1
 
 
+def test_holding_it_up_without_putting_it_down_never_fires_twice():
+    """The loop a student cannot escape: the card is still in shot when the
+    module opens, so after the refractory window it opens again, and again."""
+    detector = Stub([card()])
+    first = feed(detector, 10, start=100.0)
+    second = feed(detector, 200, start=110.0)  # six seconds of still holding it
+    assert len(first) == 1
+    assert second == []
+
+
 def test_putting_it_down_and_holding_it_up_again_fires_again():
     detector = Stub([card()])
     first = feed(detector, 10, start=100.0)
-    second = feed(detector, 10, start=110.0)  # past the refractory window
+    detector.answers = [None]  # put it down
+    feed(detector, 10, start=105.0)
+    detector.answers = [card()]  # and show it again
+    second = feed(detector, 10, start=110.0)
     assert len(first) == len(second) == 1
 
 
@@ -183,7 +206,9 @@ def test_the_trained_model_recognises_each_card(organ):
             image, label, _ = sample(cards, rng, 112, p_background=0.0)
             if label == ORGANS.index(organ):
                 break
-        found = detector.predict(image)
+        # The classifier alone: at 112 px a card can be 13 px across, far too
+        # small for the geometric gate, which is a full-frame check.
+        found = detector.predict(image, verify=False)
         if found is not None and found.organ == organ:
             right += 1
     assert right >= int(tries * 0.8), f"{organ}: {right}/{tries}"
@@ -202,7 +227,7 @@ def test_the_trained_model_leaves_an_empty_room_alone():
     false_alarms = 0
     for _ in range(40):
         image, _, _ = sample(cards, rng, 112, p_background=1.0)
-        found = detector.predict(image)
+        found = detector.predict(image, verify=False)
         if found is not None and found.conf >= 0.8:
             false_alarms += 1
     assert false_alarms <= 4
@@ -259,3 +284,116 @@ def test_switching_the_detector_off_clears_what_it_had_seen():
 
     pipeline.set_cards(False)
     assert pipeline.cards.pending == (None, 0.0)
+
+
+# ---- the geometric gate (R2a: a classification is never acted on alone) -------------
+
+
+def render_card_in_frame(organ: str, angle: float = 0.0, scale: float = 0.45, rng=None):
+    """Put a real card image into a 1280 x 720 frame, the size a webcam sees."""
+    import sys
+
+    sys.path.insert(0, str(MODEL.parents[2] / "training"))
+    from make_cards import OUT as CARDS  # type: ignore[import-not-found]
+
+    card_img = cv2.imread(str(CARDS / f"{organ}.png"), cv2.IMREAD_COLOR)
+    frame = np.full((720, 1280, 3), 60, np.uint8)
+    frame[:, :, 1] = 75  # a dull room, not black
+    ch, cw = card_img.shape[:2]
+    target_h = scale * 720
+    target_w = target_h * cw / ch
+    cx, cy = 640.0, 360.0
+    hw, hh = target_w / 2, target_h / 2
+    dst = np.array(
+        [[cx - hw, cy - hh], [cx + hw, cy - hh], [cx + hw, cy + hh], [cx - hw, cy + hh]], np.float32
+    )
+    if angle:
+        rad = np.deg2rad(angle)
+        rot = np.array([[np.cos(rad), -np.sin(rad)], [np.sin(rad), np.cos(rad)]], np.float32)
+        centre = dst.mean(axis=0)
+        dst = ((dst - centre) @ rot.T + centre).astype(np.float32)
+    src = np.array([[0, 0], [cw, 0], [cw, ch], [0, ch]], np.float32)
+    matrix = cv2.getPerspectiveTransform(src, dst)
+    warped = cv2.warpPerspective(card_img, matrix, (1280, 720))
+    mask = cv2.warpPerspective(np.full((ch, cw), 255, np.uint8), matrix, (1280, 720))
+    frame[mask > 0] = warped[mask > 0]
+    return frame, dst
+
+
+@pytest.mark.parametrize("organ", ["heart", "brain", "lungs", "liver", "kidney", "arm"])
+def test_the_gate_finds_the_four_corners_of_a_real_card(organ):
+    from anatomotion_vision.perception.cards.quad import QuadConfig, find_card_quad
+
+    frame, truth = render_card_in_frame(organ)
+    # Give it the box the classifier would produce, loosely.
+    x0, y0 = truth[:, 0].min(), truth[:, 1].min()
+    x1, y1 = truth[:, 0].max(), truth[:, 1].max()
+    box = ((x0 + x1) / 2 / 1280, (y0 + y1) / 2 / 720, (x1 - x0) / 1280, (y1 - y0) / 720)
+
+    quad = find_card_quad(frame, box, organ, QuadConfig())
+    assert quad is not None, f"{organ}: no quad found"
+    # Each corner within a few per cent of the frame of where it really is.
+    for corner in quad:
+        nearest = min(float(np.linalg.norm(corner - t)) for t in truth)
+        assert nearest < 40, f"{organ}: corner off by {nearest:.0f}px"
+
+
+def test_the_gate_rejects_an_empty_room():
+    """This is the check that stops the classifier opening a module at a wall."""
+    from anatomotion_vision.perception.cards.quad import QuadConfig, find_card_quad
+
+    rng = np.random.default_rng(5)
+    for organ in ["heart", "brain", "lungs", "liver", "kidney", "arm"]:
+        room = (rng.random((720, 1280, 3)) * 90 + 40).astype(np.uint8)
+        room = cv2.GaussianBlur(room, (0, 0), 9)
+        assert find_card_quad(room, (0.5, 0.5, 0.4, 0.5), organ, QuadConfig()) is None
+
+
+def test_the_gate_rejects_a_plain_coloured_rectangle_with_no_card_in_it():
+    # A red notebook is not the heart card: the band has to surround something.
+    from anatomotion_vision.perception.cards.quad import CARD_BGR, QuadConfig, find_card_quad
+
+    frame = np.full((720, 1280, 3), 50, np.uint8)
+    cv2.rectangle(frame, (500, 200), (560, 520), CARD_BGR["heart"], -1)  # a thin strip
+    quad = find_card_quad(frame, (0.41, 0.5, 0.1, 0.5), "heart", QuadConfig())
+    assert quad is None
+
+
+def test_a_card_at_an_angle_still_gives_a_pose():
+    from anatomotion_vision.perception.cards.quad import QuadConfig, find_card_quad, pose_from_quad
+
+    cfg = QuadConfig()
+    frame, truth = render_card_in_frame("brain", angle=18.0)
+    x0, y0 = truth[:, 0].min(), truth[:, 1].min()
+    x1, y1 = truth[:, 0].max(), truth[:, 1].max()
+    box = ((x0 + x1) / 2 / 1280, (y0 + y1) / 2 / 720, (x1 - x0) / 1280, (y1 - y0) / 720)
+    quad = find_card_quad(frame, box, "brain", cfg)
+    assert quad is not None
+
+    pose = pose_from_quad(quad, frame.shape, cfg)
+    assert pose is not None
+    assert pose.source == "card"
+    # Centred in frame and facing the camera: it should be roughly straight ahead.
+    x, y, z = pose.position
+    assert abs(x) < 0.05 and abs(y) < 0.05
+    assert 0.1 < z < 1.5
+    assert pose.size_m == cfg.card_height_m
+
+
+def test_a_bigger_card_is_solved_as_a_nearer_one():
+    """Sanity on the pose: the only cue for distance is how big it looks."""
+    from anatomotion_vision.perception.cards.quad import QuadConfig, find_card_quad, pose_from_quad
+
+    cfg = QuadConfig()
+    distances = []
+    for scale in (0.30, 0.60):
+        frame, truth = render_card_in_frame("lungs", scale=scale)
+        x0, y0 = truth[:, 0].min(), truth[:, 1].min()
+        x1, y1 = truth[:, 0].max(), truth[:, 1].max()
+        box = ((x0 + x1) / 2 / 1280, (y0 + y1) / 2 / 720, (x1 - x0) / 1280, (y1 - y0) / 720)
+        quad = find_card_quad(frame, box, "lungs", cfg)
+        assert quad is not None
+        pose = pose_from_quad(quad, frame.shape, cfg)
+        assert pose is not None
+        distances.append(pose.position[2])
+    assert distances[1] < distances[0] * 0.75

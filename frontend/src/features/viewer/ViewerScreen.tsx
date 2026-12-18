@@ -14,6 +14,7 @@ import { InfoPanel } from '../info/InfoPanel';
 import { ExpressionBadge } from '../../ui/ExpressionBadge';
 import { Screen } from '../../ui/Screen';
 import { ArBackground } from './ArBackground';
+import { ArHint } from './ArHint';
 import { OrganScene, type SceneApi } from './OrganScene';
 import s from './Viewer.module.css';
 import { useViewer } from './viewerStore';
@@ -244,11 +245,7 @@ export function ViewerScreen() {
           {effects.labelScale === 1 && !arView && (
             <div className={s.hint}>🖊️ Point at a structure to name it · hold still to learn about it</div>
           )}
-          {arView && (
-            <div className={s.arHint}>
-              ◳ AR view · hold the marker up to the camera, or show an open palm. The organ is drawn at life size.
-            </div>
-          )}
+          {arView && <ArHint />}
           <div
             ref={label}
             className={s.label}

@@ -550,3 +550,44 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 169. **Trained on the CPU.** The model is 214 000 parameters and trains in five minutes; the CUDA
      build of PyTorch is ~2.5 GB and this machine had 4.5 GB of disk free. The GPU would have saved
      nothing worth the space.
+170. **The classifier is never acted on alone.** Trained only on synthesised photographs, the
+     organ-card model called an **empty room "heart" on 81 % of frames** - measured against the
+     real webcam, not guessed. Raising the threshold would not have fixed that: it is what a model
+     does when the input is unlike anything it was trained on. Two things did.
+171. **Real camera frames in the training set.** `training/capture_frames.py` records a few hundred
+     frames of the actual room; they are used both as the background class and as backgrounds
+     behind a card. With them the false-positive rate on that room went from 81 % to **zero**. The
+     folder is gitignored: it is a photograph of whoever was in shot.
+172. **A geometric gate: the colour quadrilateral.** A classification only counts when the picture
+     contains a convex four-sided shape of the colour that card is supposed to be. A room has no
+     such thing in it; a card always does. The gate is cheap because the classifier has already
+     said *which* hue to look for, so the search is for that colour rather than for "a rectangle".
+173. **The same four corners are the AR pose.** `solvePnP` on the card's corners with its known
+     real height gives a true 6-DoF pose, so the verification pays for itself twice. The card is a
+     better AR marker than the ArUco pattern for a lecture: it is the object the student is already
+     holding, and it carries its own meaning - show the heart card, hold the heart.
+174. **After firing, the detector waits to see an empty frame.** Holding a card up used to re-open
+     the module every refractory window, which is a loop a student cannot get out of: the card is
+     still in shot when the module appears. Put it down, show it again.
+175. **The one-hand switch is debounced in both directions.** Pointed at an ordinary room the colour
+     pen detector fires on a few per cent of frames. Undebounced, each one flipped the single hand
+     from "gesture hand" to "pen hand" for a frame: the HAND chip flickered, every gesture machine
+     was handed `None`, and a swipe in progress had its trajectory wiped. That was "the hand is so
+     flickery and the swipe never works".
+176. **A new pen track must start near a hand, and a hand must be in view at all.** A pen is held in
+     a hand. Without the rule, any green thing in the room became the cursor the moment no hand was
+     visible - on an ordinary desk, about a quarter of all frames. An established track still
+     coasts through a short absence, which covers a dropped hand-tracking frame.
+177. **A swipe survives a few blurred frames.** It is the one gesture fast enough to blur the hand,
+     and a blurred hand is where the tracker drops a frame. Clearing the whole trajectory on the
+     first bad frame threw away exactly the swipes people actually make. The window also grew to
+     0.5 s and the travel dropped to 18 % of the frame: the old numbers described a demo swipe, not
+     a comfortable one.
+178. **The quiz says what it is watching, before it starts and while it runs.** The invigilation was
+     invisible, which made it look broken in two ways at once: a student who had skipped the gaze
+     calibration had no gaze estimate at all, so only "your face left the camera" could fire, and
+     nothing said so. The start gate now says which half is working and offers to fix it in one
+     step; a strip above the question says what it currently sees.
+179. **The teacher's attention figures show whatever was measured.** Hiding them when the student
+     skipped gaze calibration made the whole feature look missing. They are now labelled by what
+     was actually measured - "74 % on screen" or "92 % face in view (gaze not calibrated)".

@@ -13,7 +13,8 @@ export type TrackState = 'ok' | 'low' | 'lost';
  * browser flips two axes - see `useAnchor.ts`.
  */
 export interface Anchor {
-  source: 'marker' | 'palm';
+  /** `card` is an organ card: the same object that opens a module. */
+  source: 'marker' | 'card' | 'palm';
   id: number | null;
   position: [number, number, number];
   quaternion: [number, number, number, number];

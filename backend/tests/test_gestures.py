@@ -293,3 +293,66 @@ def test_two_hands_still_split_into_pointer_and_gesture_hand(config):
     assert last.one_hand is False
     assert last.ndh_obs is not None and last.dh_obs is not None
     assert last.ndh_obs is not last.dh_obs
+
+
+# ---- the swipe has to survive a blurred hand (G5) ------------------------------
+
+
+def swipe_engine(config, bindings=("swipe_right",)):
+    from anatomotion_vision.interpretation.gestures.engine import GestureEngine
+
+    engine = GestureEngine(config["gestures"])
+    engine.set_bindings(list(bindings))
+    return engine
+
+
+def sweep(engine, config, path, start=0.0, step=1 / 30):
+    """Drive an open hand along `path` (x positions, or None for a lost frame)."""
+    import numpy as np
+
+    thresholds = FeatureThresholds.from_config(config["gestures"]["features"])
+    events = []
+    t = start
+    for x in path:
+        f = None
+        if x is not None:
+            landmarks = np.asarray(Hand("open", wrist=(x, 0.6)).landmarks(), dtype=np.float32)
+            f = compute_features(landmarks, "left", 0.95, ASPECT, thresholds)
+        events.extend(engine.update(f, t).events)
+        t += step
+    return events
+
+
+def test_a_clean_swipe_right_fires(config):
+    engine = swipe_engine(config)
+    path = [0.25 + i * 0.02 for i in range(12)]  # 24 % of the frame in 0.4 s
+    assert ("swipe_right", "end") in names(sweep(engine, config, path))
+
+
+def test_a_swipe_survives_a_few_blurred_frames(config):
+    """The regression: one bad frame used to wipe the whole trajectory, and the
+    fastest swipes are exactly the ones that blur."""
+    engine = swipe_engine(config)
+    path = []
+    for i in range(14):
+        path.append(None if i in (4, 9) else 0.25 + i * 0.02)
+    assert ("swipe_right", "end") in names(sweep(engine, config, path))
+
+
+def test_losing_the_hand_for_longer_does_end_the_swipe(config):
+    engine = swipe_engine(config)
+    path = [0.25 + i * 0.02 for i in range(5)] + [None] * 8 + [0.45 + i * 0.02 for i in range(4)]
+    assert names(sweep(engine, config, path), "end") == []
+
+
+def test_a_slow_drift_is_not_a_swipe(config):
+    # Moving a hand across the frame over three seconds is not a gesture.
+    engine = swipe_engine(config)
+    path = [0.2 + i * 0.006 for i in range(90)]
+    assert names(sweep(engine, config, path), "end") == []
+
+
+def test_a_swipe_left_does_not_fire_the_right_one(config):
+    engine = swipe_engine(config)
+    path = [0.75 - i * 0.02 for i in range(12)]
+    assert names(sweep(engine, config, path), "end") == []

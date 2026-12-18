@@ -30,7 +30,7 @@ test('the AR view can be switched on and off from the view tools', async ({ page
   await expect(page.getByText(/Point at a structure to name it/)).toBeVisible();
 
   await tap(page, /AR view off/);
-  await expect(page.getByText(/hold the marker up to the camera/)).toBeVisible();
+  await expect(page.getByText(/Hold an organ card up to the camera/)).toBeVisible();
   await expect(page.getByText(/Point at a structure to name it/)).toBeHidden();
   expect(requests.some((p) => p.includes('"ar":true'))).toBe(true);
 
@@ -39,7 +39,7 @@ test('the AR view can be switched on and off from the view tools', async ({ page
   await expect(page.getByText(/No camera picture/)).toBeVisible({ timeout: 10_000 });
 
   await tap(page, /AR view on/);
-  await expect(page.getByText(/hold the marker up to the camera/)).toBeHidden();
+  await expect(page.getByText(/Hold an organ card up to the camera/)).toBeHidden();
   await expect(page.getByText(/Point at a structure to name it/)).toBeVisible();
   expect(requests.some((p) => p.includes('"ar":false'))).toBe(true);
 });
@@ -58,7 +58,7 @@ test('leaving the viewer switches the AR search off again', async ({ page, reque
   await openModule(page, /Open the Heart module/);
   await page.waitForTimeout(2000);
   await tap(page, /AR view off/);
-  await expect(page.getByText(/hold the marker up/)).toBeVisible();
+  await expect(page.getByText(/Hold an organ card up/)).toBeVisible();
 
   await page.keyboard.press('Backspace'); // swipe right = back to the module list
   await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();

@@ -14,13 +14,32 @@ in the camera loop, but it is still work with no purpose most of the time, so
 the detector only runs when a screen has asked for it (the student's start
 menu), and no more often than ``every_s``.
 
-## Why a card must be seen twice
+## Why the classifier is never believed on its own
 
-A single confident frame is not enough to open a module. The cost of a false
-positive here is high and strange: the app would walk a student into a lesson
-nobody asked for, mid-sentence. ``hits`` consecutive frames agreeing on the same
-organ costs about a third of a second and makes a flicker on somebody's T-shirt
-harmless.
+Trained on synthesised photographs, this network called an **empty room
+"heart" on 81 % of frames**. Raising the threshold would not have fixed that -
+it is what a model does when the input is unlike anything it was trained on.
+Two things fixed it, and both are needed:
+
+1. **Real camera frames in the training set** as the background class
+   (``training/capture_frames.py``), so "no card" means something to the model.
+2. **A geometric gate.** A classification is only counted when
+   :func:`~.quad.find_card_quad` finds an actual convex quadrilateral of the
+   right colour in the picture. A room does not contain one; a card always
+   does. Those same four corners are what the AR view uses for its pose, so the
+   check pays for itself twice.
+
+## Why a card must still be seen several times
+
+Even then, a single confident frame is not enough to open a module. The cost of
+a false positive here is high and strange: the app would walk a student into a
+lesson nobody asked for, mid-sentence. ``hits`` consecutive frames agreeing on
+the same organ costs about a third of a second.
+
+And after it fires, the detector will not fire again until it has seen a frame
+with **no** card in it. Holding the card up continuously used to re-open the
+module every ``refractory_s``, which is how a student ends up in a loop they
+cannot get out of: put it down, show it again.
 
 ## What it deliberately does not do
 
@@ -40,6 +59,8 @@ from typing import Any
 
 import cv2
 import numpy as np
+
+from .quad import QuadConfig, find_card_quad
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +84,10 @@ class CardDetection:
     conf: float
     #: Centre and size in fractions of the frame, as the model predicts them.
     box: tuple[float, float, float, float]
+    #: The card's four corners in frame pixels, clockwise from the top-left,
+    #: when the geometric gate found them. `None` means the classifier said
+    #: this but the picture does not actually contain a card.
+    quad: Any | None = None
 
 
 @dataclass(frozen=True)
@@ -81,10 +106,13 @@ class CardDetectorConfig:
     #: A card smaller than this fraction of the frame width is too far away to
     #: be a deliberate "look at this" - and too small to be read reliably.
     min_width: float = 0.10
+    #: Require the geometric gate. Off is only for testing the classifier alone.
+    require_quad: bool = True
 
     @classmethod
     def from_config(cls, cfg: dict[str, Any]) -> CardDetectorConfig:
-        return cls(**{k: v for k, v in cfg.items() if k in cls.__dataclass_fields__})
+        known = {k: v for k, v in cfg.items() if k in cls.__dataclass_fields__}
+        return cls(**known)
 
 
 def softmax(x: np.ndarray) -> np.ndarray:
@@ -96,9 +124,13 @@ def softmax(x: np.ndarray) -> np.ndarray:
 class CardDetector:
     """Loads the ONNX once and answers "is a card being held up?" per frame."""
 
-    def __init__(self, cfg: CardDetectorConfig, root: Path | None = None) -> None:
+    def __init__(
+        self, cfg: CardDetectorConfig, root: Path | None = None, quad: QuadConfig | None = None
+    ) -> None:
         self.cfg = cfg
+        self.quad_cfg = quad or QuadConfig()
         self.net: Any = None
+        self._seen_empty = True
         self._streak = 0
         self._missed = 0
         self._organ: str | None = None
@@ -131,10 +163,23 @@ class CardDetector:
         self._organ = None
         self._last = None
 
+    def rearm(self) -> None:
+        """Allow the next card to fire without waiting to see an empty frame.
+
+        Used when a screen starts watching: whatever happened on the last
+        screen is not this screen's business.
+        """
+        self._seen_empty = True
+        self.reset()
+
     # ---- one frame ------------------------------------------------------------
 
-    def predict(self, bgr: np.ndarray) -> CardDetection | None:
-        """Run the network once. Returns the winning organ, or None for background."""
+    def predict(self, bgr: np.ndarray, verify: bool | None = None) -> CardDetection | None:
+        """Run the network once, and check the picture backs up what it said.
+
+        `verify` overrides the configured gate; tests use it to look at the
+        classifier on its own.
+        """
         if self.net is None:
             return None
         blob = cv2.dnn.blobFromImage(
@@ -147,7 +192,16 @@ class CardDetector:
         if index == BACKGROUND:
             return None
         cx, cy, w, h = (float(v) for v in np.asarray(box, dtype=np.float64).reshape(-1))
-        return CardDetection(ORGANS[index], float(probs[index]), (cx, cy, w, h))
+        organ = ORGANS[index]
+        found = CardDetection(organ, float(probs[index]), (cx, cy, w, h))
+        if verify is None:
+            verify = self.cfg.require_quad
+        if not verify:
+            return found
+        corners = find_card_quad(bgr, found.box, organ, self.quad_cfg)
+        if corners is None:
+            return None  # the classifier said card; the picture says room
+        return CardDetection(organ, found.conf, found.box, corners)
 
     def update(self, bgr: np.ndarray | None, now: float) -> CardDetection | None:
         """Feed one camera frame. Returns a detection **only** when it should act.
@@ -166,6 +220,12 @@ class CardDetector:
         if found is not None and (found.conf < self.cfg.conf or found.box[2] < self.cfg.min_width):
             found = None
 
+        if found is None:
+            # A frame with no card in it is what re-arms the detector after it
+            # has fired. Without this, holding a card up re-opens the module
+            # every refractory window - a loop a student cannot escape.
+            self._seen_empty = True
+
         if found is None or (self._organ is not None and found.organ != self._organ):
             # A different card, or none: tolerate a miss before giving up, but a
             # genuine switch between cards starts the new one's count at once.
@@ -183,9 +243,10 @@ class CardDetector:
         self._streak += 1
         if self._streak < self.cfg.hits:
             return None
-        if now - self._last_fire < self.cfg.refractory_s:
+        if now - self._last_fire < self.cfg.refractory_s or not self._seen_empty:
             return None
         self._last_fire = now
+        self._seen_empty = False
         self.reset()
         return found
 

@@ -7,6 +7,11 @@ YOLO detector behind one interface:
 * :class:`~.marker.MarkerAnchor` - a printed (or on-screen) ArUco marker. Gives
   a true 6-degree-of-freedom pose, so turning the card turns the heart, and
   because the marker's real size is known the organ can be drawn at life size.
+* the **organ card** - the same card that opens a module. Its four corners come
+  from :mod:`~..cards.quad`, and its real size is known, so it gives a true
+  6-DoF pose like the ArUco marker does. It is the better marker of the two for
+  a lecture, because it is the object the student is already holding and it
+  carries its own meaning: show the heart card, hold the heart.
 * :class:`~.palm.PalmAnchor` - the open palm, from the hand landmarks we already
   compute. Rougher, but needs no marker at all.
 
@@ -60,7 +65,7 @@ class Intrinsics:
 class AnchorPose:
     """Where the organ should sit, in camera space."""
 
-    source: Literal["marker", "palm"]
+    source: Literal["marker", "card", "palm"]
     position: tuple[float, float, float]  # metres
     quaternion: tuple[float, float, float, float]  # x, y, z, w
     #: The real-world size this pose is based on, in metres: the marker's edge

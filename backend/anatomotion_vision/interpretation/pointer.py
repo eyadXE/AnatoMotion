@@ -47,6 +47,8 @@ class PointerConfig:
     coast_s: float = 0.1
     finger_fallback_s: float = 3.0
     reacquire_frames: int = 3
+    #: A new pen track must start near a hand. See `PenSelector`.
+    require_hand: bool = True
 
     @classmethod
     def from_config(cls, cfg: dict[str, Any]) -> PointerConfig:
@@ -64,7 +66,16 @@ def smoothing_presets(cfg: dict[str, Any]) -> dict[str, OneEuroParams]:
 
 
 class PenSelector:
-    """Picks which color candidate is the pen tip."""
+    """Picks which color candidate is the pen tip.
+
+    **A pen is held in a hand.** A new track therefore has to start near one.
+    Without that rule, any green thing in the room became the cursor the moment
+    no hand was in view - pointed at an ordinary desk the colour detector found
+    a "pen" on about a quarter of frames, and the cursor jumped between them.
+    An established track may coast through `track_memory_s` without a hand,
+    which covers the frames where the hand tracker drops out but the pen is
+    still plainly there.
+    """
 
     def __init__(self, cfg: PointerConfig, aspect: float) -> None:
         self.cfg = cfg
@@ -86,7 +97,7 @@ class PenSelector:
             if hands:
                 near = [p for p in cands if self._hand_dist(p.tip, hands) <= c.hand_gate]
                 pick = max(near, key=lambda p: p.area, default=None)
-            else:
+            elif not c.require_hand:
                 pick = max(cands, key=lambda p: p.area)
         if pick is not None:
             self._last, self._last_t = pick.tip, t

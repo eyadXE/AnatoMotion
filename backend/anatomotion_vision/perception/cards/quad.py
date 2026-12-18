@@ -1,0 +1,234 @@
+"""Find the card's four corners, and from them its pose in the room.
+
+Two jobs, one piece of geometry.
+
+**Verification.** The classifier alone is not safe to act on. Trained on
+synthesised photographs, it called an empty room "heart" on 81 % of frames -
+and acting on that walks a student into a lesson nobody asked for. So a
+classification is only believed when the picture actually contains a card:
+a convex quadrilateral, of roughly the right shape, in the colour the card is
+supposed to be. A room has no such thing in it; a card always does.
+
+**Pose.** Those same four corners, with the card's real size, are exactly what
+``solvePnP`` needs. So the card is an AR marker - a better one than the ArUco
+pattern, because it is the object the student is already holding and it carries
+its own meaning. Showing the heart card puts the heart in your hand.
+
+## How the corners are found
+
+The card is a wide band of one saturated colour around a white panel. That band
+is the most reliable thing in the picture at webcam resolution, and we know
+which colour to look for because the classifier just said which card it is - so
+the search is for *that* hue, not for "a rectangle".
+
+1. crop the classifier's box, with a margin, since its box is loose;
+2. mask pixels whose hue is near the expected one and which are saturated
+   enough to be the band rather than a shadow;
+3. close the mask, so the white panel does not split the ring in two;
+4. take the largest contour and its convex hull;
+5. fit a quadrilateral to the hull, loosening the tolerance until exactly four
+   corners come out;
+6. check it: convex, big enough, and not an absurd shape.
+
+Step 5 is the only subtle one. A fixed ``approxPolyDP`` epsilon gives three
+corners on one frame and six on the next, so instead the epsilon is swept and
+the first value that yields four is taken.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Any
+
+import cv2
+import numpy as np
+
+from ..anchor.base import AnchorPose, Intrinsics, rotation_to_quaternion
+
+#: The band colour of each card, in BGR, straight from `training/make_cards.py`.
+#: If the cards are redrawn these must move with them.
+CARD_BGR: dict[str, tuple[int, int, int]] = {
+    "heart": (50, 40, 198),
+    "brain": (196, 61, 102),
+    "lungs": (194, 103, 24),
+    "liver": (10, 126, 189),
+    "kidney": (94, 131, 14),
+    "arm": (18, 83, 191),
+}
+
+#: Width / height of a card as drawn (600 x 800).
+CARD_ASPECT = 0.75
+
+
+@dataclass(frozen=True)
+class QuadConfig:
+    #: How much to grow the classifier's box before looking. Its box is loose.
+    margin: float = 0.35
+    #: Maximum hue distance from the card's colour, in OpenCV degrees (0..179).
+    hue_tol: float = 18.0
+    min_sat: int = 70
+    min_val: int = 45
+    #: The band must cover at least this share of the search window.
+    min_fill: float = 0.04
+    #: The quad must cover at least this share of its own convex hull, or it is
+    #: not really a quadrilateral.
+    min_solidity: float = 0.80
+    #: Accepted width/height of the fitted box. Generous, because perspective
+    #: and rotation change it a lot, but not unbounded - a long thin smear of
+    #: the right colour is not a card.
+    min_aspect: float = 0.35
+    max_aspect: float = 1.9
+    #: The card's real height, in metres. A phone held up is about this.
+    card_height_m: float = 0.12
+    fov_deg: float = 60.0
+
+    @classmethod
+    def from_config(cls, cfg: dict[str, Any]) -> QuadConfig:
+        return cls(**{k: v for k, v in cfg.items() if k in cls.__dataclass_fields__})
+
+
+def _hue_of(bgr: tuple[int, int, int]) -> float:
+    patch = np.array([[list(bgr)]], dtype=np.uint8)
+    return float(cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)[0, 0, 0])
+
+
+def _order_corners(points: np.ndarray) -> np.ndarray:
+    """Clockwise from the top-left, so `solvePnP` gets a consistent ordering."""
+    centre = points.mean(axis=0)
+    angles = np.arctan2(points[:, 1] - centre[1], points[:, 0] - centre[0])
+    ordered = points[np.argsort(angles)]
+    # Start at the corner closest to the top-left of the bounding box.
+    start = int(np.argmin(ordered[:, 0] + ordered[:, 1]))
+    return np.roll(ordered, -start, axis=0)
+
+
+def _fit_quad(hull: np.ndarray) -> np.ndarray | None:
+    """Sweep the epsilon until approxPolyDP gives exactly four corners."""
+    perimeter = cv2.arcLength(hull, True)
+    if perimeter <= 0:
+        return None
+    for fraction in (0.01, 0.02, 0.03, 0.04, 0.05, 0.07, 0.09, 0.12):
+        approx = cv2.approxPolyDP(hull, fraction * perimeter, True)
+        if len(approx) == 4:
+            return approx.reshape(4, 2).astype(np.float64)
+    return None
+
+
+def find_card_quad(
+    bgr: np.ndarray, box: tuple[float, float, float, float], organ: str, cfg: QuadConfig
+) -> np.ndarray | None:
+    """The card's four corners in frame pixels, or None if there is no card there.
+
+    `box` is the classifier's (cx, cy, w, h) in fractions of the frame.
+    """
+    colour = CARD_BGR.get(organ)
+    if colour is None:
+        return None
+    h, w = bgr.shape[:2]
+    cx, cy, bw, bh = box
+    grow = 1.0 + cfg.margin
+    x0 = int(max(0, (cx - bw * grow / 2) * w))
+    x1 = int(min(w, (cx + bw * grow / 2) * w))
+    y0 = int(max(0, (cy - bh * grow / 2) * h))
+    y1 = int(min(h, (cy + bh * grow / 2) * h))
+    if x1 - x0 < 12 or y1 - y0 < 12:
+        return None
+
+    roi = bgr[y0:y1, x0:x1]
+    hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+    hue = hsv[:, :, 0].astype(np.int16)
+    target = _hue_of(colour)
+    # Hue is circular: 179 and 0 are neighbours, which matters for the red card.
+    delta = np.minimum(np.abs(hue - target), 180 - np.abs(hue - target))
+    mask = ((delta <= cfg.hue_tol) & (hsv[:, :, 1] >= cfg.min_sat) & (hsv[:, :, 2] >= cfg.min_val)).astype(np.uint8) * 255
+    if mask.mean() < cfg.min_fill * 255:
+        return None
+
+    # Close the ring: without this the white panel splits the band into pieces.
+    side = max(3, int(0.06 * max(mask.shape)) | 1)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side, side))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return None
+    contour = max(contours, key=cv2.contourArea)
+    area = cv2.contourArea(contour)
+    if area < cfg.min_fill * mask.size:
+        return None
+
+    hull = cv2.convexHull(contour)
+    quad = _fit_quad(hull)
+    if quad is None:
+        return None
+    if not cv2.isContourConvex(quad.astype(np.float32).reshape(4, 1, 2)):
+        return None
+
+    quad_area = cv2.contourArea(quad.astype(np.float32))
+    hull_area = cv2.contourArea(hull)
+    if hull_area <= 0 or quad_area / hull_area < cfg.min_solidity:
+        return None
+
+    (_, _), (rw, rh), _ = cv2.minAreaRect(quad.astype(np.float32))
+    if rw <= 1 or rh <= 1:
+        return None
+    aspect = min(rw, rh) / max(rw, rh)
+    if not (cfg.min_aspect <= aspect <= cfg.max_aspect):
+        return None
+
+    quad[:, 0] += x0
+    quad[:, 1] += y0
+    return _order_corners(quad)
+
+
+def pose_from_quad(
+    quad: np.ndarray, frame_shape: tuple[int, ...], cfg: QuadConfig
+) -> AnchorPose | None:
+    """Turn four image corners into a 6-DoF pose, the way the ArUco path does.
+
+    `SOLVEPNP_IPPE` is the planar solver: the card is flat, and telling the
+    solver so is both faster and far more stable than the general case with
+    only four points.
+    """
+    h, w = frame_shape[:2]
+    half_h = cfg.card_height_m / 2
+    half_w = half_h * CARD_ASPECT
+    # Clockwise from the top-left, in the card's own plane (z = 0).
+    object_points = np.array(
+        [
+            [-half_w, -half_h, 0.0],
+            [half_w, -half_h, 0.0],
+            [half_w, half_h, 0.0],
+            [-half_w, half_h, 0.0],
+        ],
+        dtype=np.float64,
+    )
+    intrinsics = Intrinsics(w, h, cfg.fov_deg)
+    try:
+        ok, rvec, tvec = cv2.solvePnP(
+            object_points,
+            quad.astype(np.float64).reshape(4, 2),
+            intrinsics.matrix,
+            intrinsics.distortion,
+            flags=cv2.SOLVEPNP_IPPE,
+        )
+    except cv2.error:
+        return None
+    if not ok:
+        return None
+
+    rotation, _ = cv2.Rodrigues(rvec)
+    edge = float(np.linalg.norm(quad[0] - quad[1]))
+    conf = float(np.clip(edge / (0.10 * w) if w else 0.0, 0.2, 1.0))
+    distance = float(np.linalg.norm(tvec))
+    if not math.isfinite(distance) or not 0.05 < distance < 5.0:
+        return None  # a solution that puts the card inside the lens is not one
+    return AnchorPose(
+        source="card",
+        position=tuple(float(v) for v in tvec.flatten()),  # type: ignore[arg-type]
+        quaternion=rotation_to_quaternion(rotation),
+        size_m=cfg.card_height_m,
+        conf=conf,
+        id=None,
+    )

@@ -3,7 +3,24 @@
 
     python build_dataset.py            # writes data/train.npz and data/val.npz
 
-## Why the data is synthesised
+## Real frames, and why they were not optional
+
+The first version of this set was synthetic all the way through, and the model
+trained on it called an **empty room "heart" on 81 % of frames**. Not a
+threshold problem: the model had never seen a real camera image, so a real one
+fell outside everything it knew and answered with whatever class carried the
+most generic features.
+
+`--negatives` fixes that with real frames from the webcam (see
+`capture_frames.py`). They are used two ways:
+
+* as **background samples** - this is what "no card" actually looks like;
+* as **backgrounds behind a card** - this is what a card actually looks like
+  when it is in a room rather than on a gradient.
+
+Without them nothing else in this file matters much.
+
+## Why the rest of the data is synthesised
 
 There is no public dataset of "photographs of an AnatoMotion organ card", and
 there never could be - the cards were designed for this project three hours
@@ -27,7 +44,8 @@ perspective       a random 3D-ish tilt: the card is rarely held flat on
 scale             the card covers 12 % to 60 % of the frame width
 rotation          +/- 25 degrees, because nobody holds a phone straight
 position          anywhere the whole card still fits
-background        a synthetic room: gradients, blobs, rectangles, noise
+background        a real camera frame when one is available, else a
+                  synthetic room: gradients, blobs, rectangles, noise
 light             brightness and contrast jitter, plus a soft vignette
 glare             a bright streak, the way a phone screen catches a window
 blur + noise      defocus and sensor noise at webcam levels
@@ -64,6 +82,34 @@ CLASSES = [*ORGANS, "background"]
 
 
 # ---- the synthetic room ---------------------------------------------------------
+
+
+def load_real(folder: Path | None) -> list[np.ndarray]:
+    """Real camera frames, if any were captured. These do the heavy lifting."""
+    if folder is None or not folder.exists():
+        return []
+    frames = []
+    for path in sorted(folder.glob("*.jpg")) + sorted(folder.glob("*.png")):
+        image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+        if image is not None:
+            frames.append(image)
+    return frames
+
+
+def real_background(frames: list[np.ndarray], rng: np.random.Generator, size: int) -> np.ndarray:
+    """A random square crop of a real frame, at a random scale.
+
+    Cropping rather than squashing keeps the aspect ratio of everything in the
+    room, and a different crop each time turns a few hundred frames into a much
+    larger set of distinct backgrounds.
+    """
+    frame = frames[int(rng.integers(len(frames)))]
+    h, w = frame.shape[:2]
+    side = int(rng.integers(min(h, w) // 2, min(h, w) + 1))
+    x = int(rng.integers(0, w - side + 1))
+    y = int(rng.integers(0, h - side + 1))
+    crop = frame[y : y + side, x : x + side]
+    return cv2.resize(crop, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32)
 
 
 def background(rng: np.random.Generator, size: int) -> np.ndarray:
@@ -188,9 +234,18 @@ def warp_card(card: np.ndarray, rng: np.random.Generator, size: int):
     return rgb.astype(np.float32), (mask.astype(np.float32) / 255.0)[..., None], box
 
 
-def sample(cards: dict[str, np.ndarray], rng: np.random.Generator, size: int, p_background: float):
+def sample(
+    cards: dict[str, np.ndarray],
+    rng: np.random.Generator,
+    size: int,
+    p_background: float,
+    real: list[np.ndarray] | None = None,
+    p_real: float = 0.6,
+):
     """One training example: an image, a class, and a box."""
-    img = background(rng, size)
+    img = (
+        real_background(real, rng, size) if real and rng.random() < p_real else background(rng, size)
+    )
     label, box = BACKGROUND, np.zeros(4, np.float32)
 
     if rng.random() >= p_background:
@@ -229,14 +284,14 @@ def load_cards(size: int) -> dict[str, np.ndarray]:
     return cards
 
 
-def build(n: int, seed: int, size: int, p_background: float):
+def build(n: int, seed: int, size: int, p_background: float, real: list[np.ndarray] | None = None):
     rng = np.random.default_rng(seed)
     cards = load_cards(size)
     images = np.zeros((n, size, size, 3), np.uint8)
     labels = np.zeros(n, np.int64)
     boxes = np.zeros((n, 4), np.float32)
     for i in range(n):
-        images[i], labels[i], boxes[i] = sample(cards, rng, size, p_background)
+        images[i], labels[i], boxes[i] = sample(cards, rng, size, p_background, real)
     return images, labels, boxes
 
 
@@ -245,13 +300,28 @@ def main() -> None:
     ap.add_argument("--train", type=int, default=4200)
     ap.add_argument("--val", type=int, default=900)
     ap.add_argument("--size", type=int, default=SIZE)
-    ap.add_argument("--background-share", type=float, default=0.18)
+    ap.add_argument("--background-share", type=float, default=0.30)
     ap.add_argument("--seed", type=int, default=20261218)
+    ap.add_argument(
+        "--negatives",
+        type=Path,
+        default=ROOT / "negatives",
+        help="folder of real camera frames (capture_frames.py). Absent = synthetic only.",
+    )
     args = ap.parse_args()
+
+    real = load_real(args.negatives)
+    if real:
+        print(f"{len(real)} real camera frames from {args.negatives}")
+    else:
+        print(
+            f"no real frames in {args.negatives} - the model will not know what a real "
+            "camera image looks like.\nRun `python capture_frames.py negatives` first."
+        )
 
     OUT.mkdir(parents=True, exist_ok=True)
     for name, count, seed in (("train", args.train, args.seed), ("val", args.val, args.seed + 1)):
-        images, labels, boxes = build(count, seed, args.size, args.background_share)
+        images, labels, boxes = build(count, seed, args.size, args.background_share, real)
         path = OUT / f"{name}.npz"
         np.savez_compressed(path, images=images, labels=labels, boxes=boxes, classes=np.array(CLASSES))
         counts = {CLASSES[c]: int((labels == c).sum()) for c in range(len(CLASSES))}
