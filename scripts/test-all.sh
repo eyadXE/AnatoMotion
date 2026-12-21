@@ -49,7 +49,7 @@ if [ "${1:-}" = --e2e ] && [ "$failed" = 0 ]; then
   half=$!
   npx playwright test accounts smoke strokes screenshots >"$out/e2e-0" 2>&1 || failed=1
   wait $half || failed=1
-  tail -30 "$out/e2e-0" "$out/e2e-1"
+  for half in "$out/e2e-0" "$out/e2e-1"; do grep -v '^\[WebServer\]' "$half"; done
   cd ..
 fi
 rm -rf "$out"
