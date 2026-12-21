@@ -142,6 +142,14 @@ test('following the card is a choice: the organ sits on it, swaps with it, and r
   const heart = await organPixels(page);
   expect(heart).toBeGreaterThan(50);
 
+  // Every tool is on screen, with the most of them the viewer ever shows.
+  const stage = (await page.locator('main').boundingBox())!;
+  for (const name of [/Zoom in/, /Zoom out/, /Reset view/, /Make the organ bigger/, /Flip it/, /Show inside/]) {
+    const box = (await page.getByRole('button', { name }).boundingBox())!;
+    expect(box.y, `${name} is cut off`).toBeGreaterThanOrEqual(stage.y);
+    expect(box.y + box.height, `${name} is cut off`).toBeLessThanOrEqual(stage.y + stage.height);
+  }
+
   // Another card is another organ - the card decides, not the open module.
   signals.stream(cardFrame('brain'), 30);
   await expect(page.getByText(/On your Brain/)).toBeVisible();
