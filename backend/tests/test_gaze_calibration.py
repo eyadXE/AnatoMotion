@@ -176,3 +176,21 @@ def test_the_main_loop_really_skips_detection_during_calibration(pipeline):
     finally:
         pipeline._stop.set()
         thread.join(timeout=2)
+
+
+# ---- the AR view: still by default ---------------------------------------------
+
+
+def test_the_ar_view_only_looks_for_a_card_when_asked_to_follow_one(pipeline):
+    looked = []
+    pipeline._card_pose = lambda bgr: looked.append(1)
+    frame = np.zeros((72, 128, 3), np.uint8)
+
+    pipeline.apply_settings({"ar": True, "arCard": False})
+    pipeline._update_ar(frame, [], now_hint=1.0)
+    assert not looked and pipeline.take_frame().anchor is None
+    assert pipeline.ar_jpeg(), "the picture behind the organ is still sent"
+
+    pipeline.apply_settings({"ar": True, "arCard": True})
+    pipeline._update_ar(frame, [], now_hint=2.0)
+    assert looked

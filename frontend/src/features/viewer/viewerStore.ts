@@ -21,14 +21,15 @@ interface ViewerState {
   /** Reflect the AR placement left-right; see `anchorMatrix`. */
   arFlip: boolean;
   /**
-   * Hold the organ where it is and stop following the card.
+   * Follow the organ card. Off by default.
    *
-   * Holding a card steady at arm's length is tiring, and every small movement
-   * of the hand moves the organ. Pinning freezes the last good pose so the
-   * card can be put down and the organ examined - which is what a lecturer
-   * wants once it is placed.
+   * Following a card held in the hand is lively but never still: every small
+   * movement of the hand moves the organ, and a blurred frame loses it. So the
+   * AR view opens with the organ standing in the middle of the room, turned and
+   * zoomed with the same gestures as the ordinary view, and the card is there
+   * for anyone who wants to hold the organ.
    */
-  arPinned: boolean;
+  arCard: boolean;
   /** Size multiplier on top of life size, so an organ can be made bigger to show a room. */
   arScale: number;
   limitFlash: number; // timestamp of the last time a zoom clamp was hit
@@ -44,7 +45,7 @@ interface ViewerState {
       Pick<
         ViewerState,
         | 'autoRotate' | 'inside' | 'panelOpen' | 'airCommands' | 'arView' | 'arFlip'
-        | 'arPinned' | 'arScale' | 'yaw' | 'pitch' | 'reset'
+        | 'arCard' | 'arScale' | 'yaw' | 'pitch' | 'reset'
       >
     >,
   ) => void;
@@ -62,7 +63,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
   airCommands: false,
   arView: false,
   arFlip: false,
-  arPinned: false,
+  arCard: false,
   arScale: 1,
   limitFlash: 0,
   reset: null,
@@ -77,7 +78,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
       inside: false,
       airCommands: false,
       arView: false,
-      arPinned: false,
+      arCard: false,
       arScale: 1,
       reset: null,
       defaults: { yaw, pitch },

@@ -181,6 +181,7 @@ class ContextService:
         pen: str = "lost",
         hand: str = "lost",
         pointer_present: bool = False,
+        face_present: bool = False,
         now: float | None = None,
         wall_hour: int | None = None,
     ) -> bool:
@@ -196,7 +197,8 @@ class ContextService:
         if luminance is not None:
             changed |= self._lighting.observe(self._light_level(luminance), now)
         changed |= self._tracking.observe(self._track_level(pen, hand, pointer_present), now)
-        changed |= self._presence.observe("present" if pointer_present else "away", now)
+        # Reading with both hands down is not leaving: a face in view is somebody.
+        changed |= self._presence.observe("present" if pointer_present or face_present else "away", now)
         if hour != self._hour:
             self._hour = hour
             changed = True

@@ -3,12 +3,11 @@
 **Who** A student with a module open.
 **Goal** Explore a 3D organ, then put it in the room with AR.
 **Time** About seven minutes.
-**Needs** A camera and the organ cards.
+**Needs** A camera. An organ card for steps 8 to 10.
 
-> **The point of this scenario.** The card is one physical object with two
-> jobs: it opens a module, and it is the thing the organ sits on in AR.
-> Picking up a different card is how you change organs without touching
-> anything.
+> **The point of this scenario.** The organ should feel like a thing in the room
+> that stays where you put it, and that you can turn and bring closer with your
+> hand.
 
 ## Steps
 
@@ -23,39 +22,35 @@
    **Pinch and push/pull.** *Expect:* it zooms.
 
 4. **Switch on AR: point at ◳ AR in the tools.**
-   *Expect:* the camera picture appears behind, and a hint telling you to hold
-   an organ card up.
+   *Expect:* the camera picture appears, and the organ stands **still** in the
+   middle of it. No card is needed.
 
-5. **Hold the card for the organ you are studying.**
-   *Expect:* the organ appears **on the card**, at life size. Turn the card and
-   it turns with it.
-   *If it looks mirrored:* press **⇋ Flip**. Which way round it sits depends on
-   the webcam, so it is a button rather than a guess.
+5. **Make a fist and move your hand.** *Expect:* the organ turns in place.
 
-6. **Hold up a different card** — the brain, say.
-   *Expect:* a **brain** appears, not the module's organ. The card decides what
-   you are holding.
+6. **Pinch, and push or pull.** *Expect:* it gets bigger and smaller. The + and –
+   buttons do the same, and ⟲ puts it back.
 
-7. **Press 📌 Pin, then put the card down.**
-   *Expect:* the organ stays exactly where it was. This is what makes it
-   usable: holding a card steady at arm's length is tiring.
-   **Now hold up a different card.** *Expect:* nothing changes while it is pinned.
+7. **Wave a card, or move about.** *Expect:* the organ does not move.
 
-8. **Press ⊕ and ⊖.**
-   *Expect:* the organ gets bigger and smaller, still pinned. The hint says how many times
-   life size it currently is. Life size is the default and the point.
+8. **Now point at ▣ Card, and hold up an organ card.**
+   *Expect:* the organ moves onto the card, at life size, and turns when you turn
+   the card. *If it looks mirrored:* press **⇋ Flip**.
 
-9. **Unpin, then take the card out of shot.**
-   *Expect:* the organ disappears. Nothing floats on a card that is not there.
+9. **Hold up a different card** — the brain, say.
+   *Expect:* a **brain** appears. Following a card, the card decides the organ.
 
-10. **Switch AR off.** *Expect:* the ordinary 3D view returns.
+10. **Put the card away.** *Expect:* the organ disappears, and the hint asks for a
+    card.
+
+11. **Point at ▣ Card again.** *Expect:* the module's organ is back, standing still.
+
+12. **Switch AR off.** *Expect:* the ordinary 3D view returns.
 
 ## What you should be able to say afterwards
 
-- The organ sat on the card and turned with it.
-- A different card gave a different organ.
-- Pinned, you could put the card down and still examine it.
-- Nothing was ever left floating with no explanation.
+- With no card, the organ stood still, and turned and zoomed by hand.
+- On a card, it followed the card, and another card gave another organ.
+- Nothing was ever left on screen with no explanation.
 
 ## Record
 
@@ -63,11 +58,13 @@
 |---|---|---|
 | 2 Point, dwell, panel | | |
 | 3 Rotate, zoom | | |
-| 4 AR on | | |
-| 5 Organ on the card, life size | | |
-| 6 Different card → different organ | | |
-| 7 Pin, card down | | |
-| 8 Bigger / smaller | | |
-| 9 Card gone → organ gone | | |
+| 4 AR on: the organ stands still | | |
+| 5 Fist turns it | | |
+| 6 Pinch zooms it | | |
+| 7 A card does not move it | | |
+| 8 Card on: the organ is on the card | | |
+| 9 Different card, different organ | | |
+| 10 Card gone, organ gone | | |
+| 11 Standing still again | | |
 
 **Did the organ look mirrored before pressing Flip?**  yes / no

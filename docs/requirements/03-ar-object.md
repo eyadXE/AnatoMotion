@@ -15,6 +15,11 @@ the smoothing are tested without a webcam.
 
 ---
 
+> **How it opens now.** The organ stands still in the middle of the camera
+> picture and is turned and zoomed with the ordinary gestures. Following the card,
+> which most of this document describes, is a choice: the **▣ Card** button.
+> A hand holding a card is never still, and in use the organ shook with it.
+
 ## 1. What it does
 
 Hold an **organ card** up to the camera — printed from `training/cards/`, or
@@ -299,9 +304,11 @@ that, and the difference is obvious the moment you see it.
 * **The card decides the organ**, whichever module is open. The organ is only
   drawn once the model for *that* card has loaded, so the wrong organ never
   appears on a card.
-* **📌 Pin** keeps the last pose, so the card can be put down. While pinned, no
-  card can swap or move it.
-* **⊕ ⊖** resize from ¼ to 4 times life size, pinned or not.
+* **▣ Card** switches between following the card and standing still. Pin is gone:
+  standing still is what it was for.
+* **⊕ ⊖** resize from ¼ to 4 times life size while following the card.
+* The service only searches for a card while one is being followed
+  (`settings.arCard`); otherwise it just sends the video.
 * A swapped organ is measured *before* it joins the scene. Measured inside the
   AR holder, which is already shrunk onto the card, it came out with the wrong
   size and place. `e2e/ar.spec.ts` covers all of this in a browser.

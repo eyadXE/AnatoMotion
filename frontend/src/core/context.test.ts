@@ -1,12 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   activeRules,
   DEFAULT_CONTEXT,
   effectsFor,
+  FOCUS_GRACE_S,
+  FOCUS_S,
   NO_EFFECTS,
   RULES,
   type ContextState,
+  useContext,
 } from './context';
+import type { FaceMsg } from '../input/protocol';
 
 const ctx = (patch: Partial<ContextState> = {}): ContextState => ({ ...DEFAULT_CONTEXT, ...patch });
 const ids = (c: ContextState) => activeRules(c).map((r) => r.id);
@@ -180,39 +184,78 @@ describe('expression and gaze rules (items 7 and 8)', () => {
 });
 
 describe('deep focus (item 7)', () => {
-  it('stands back after a minute of concentration', () => {
-    const c = ctx({ activity: 'studying', faceVisible: true, expression: 'engaged', focusStreakS: 61 });
+  const studying = { activity: 'studying', faceVisible: true, expression: 'engaged' } as const;
+
+  it('celebrates ten seconds of concentration, and says why', () => {
+    const c = ctx({ ...studying, focusStreakS: FOCUS_S });
     expect(ids(c)).toContain('deep-focus');
-    expect(effectsFor(c).calm).toBe(true);
+    expect(effectsFor(c).celebrate).toBe(true);
+    expect(RULES.find((r) => r.id === 'deep-focus')!.because).toMatch(/10 seconds/);
   });
 
-  it('does nothing before the minute is up', () => {
-    const c = ctx({ activity: 'studying', faceVisible: true, expression: 'engaged', focusStreakS: 40 });
-    expect(ids(c)).not.toContain('deep-focus');
-    expect(effectsFor(c).calm).toBe(false);
+  it('does nothing before that', () => {
+    expect(effectsFor(ctx({ ...studying, focusStreakS: FOCUS_S - 1 })).celebrate).toBe(false);
   });
 
-  it('does not stand back during a quiz', () => {
-    // A quiz already hides what it needs to; standing back further would take
-    // away the prompts a student needs to answer.
-    const c = ctx({ activity: 'quiz', faceVisible: true, expression: 'engaged', focusStreakS: 90 });
-    expect(ids(c)).not.toContain('deep-focus');
-  });
-
-  it('does not stand back when the camera cannot see anyone', () => {
-    const c = ctx({ activity: 'studying', faceVisible: false, expression: 'engaged', focusStreakS: 90 });
-    expect(ids(c)).not.toContain('deep-focus');
+  it('never moves anything during a quiz or a lecture', () => {
+    expect(ids(ctx({ ...studying, activity: 'quiz', focusStreakS: 90 }))).not.toContain('deep-focus');
+    expect(ids(ctx({ ...studying, activity: 'lecture', focusStreakS: 90 }))).not.toContain('deep-focus');
   });
 
   it('is switched off with adaptive behaviour', () => {
-    const c = ctx({ adaptive: false, activity: 'studying', faceVisible: true, focusStreakS: 90 });
-    expect(ids(c)).not.toContain('deep-focus');
+    expect(ids(ctx({ ...studying, adaptive: false, focusStreakS: 90 }))).not.toContain('deep-focus');
+  });
+});
+
+describe('what the camera says, steadied', () => {
+  const face = (over: Partial<FaceMsg> = {}): FaceMsg => ({
+    v: 1, type: 'face', ts: 0, present: true, expression: 'engaged', confidence: 0.8, perclos: 0,
+    gaze: null, gazeCalibrated: false, ...over,
+  });
+  let now = 0;
+  const watch = (msg: FaceMsg, seconds: number) => {
+    for (let i = 0; i < Math.round(seconds * 10); i++) {
+      now += 100;
+      useContext.getState().applyFace(msg);
+    }
+  };
+  beforeEach(() => {
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    useContext.setState({ focusStreakS: 0, gazeRegion: null });
+    watch(face({ present: false }), 3); // nobody there: start from nothing
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const streak = () => useContext.getState().focusStreakS;
+  const at = (region: string) => face({ gaze: { x: 0.5, y: 0.5, region, onScreen: true } });
+
+  it('a face lost for a moment does not start the count again', () => {
+    watch(face(), 6);
+    watch(face({ present: false }), 0.5);
+    watch(face(), 5);
+    expect(streak()).toBeGreaterThanOrEqual(FOCUS_S);
   });
 
-  it('announces itself, like every other rule', () => {
-    const c = ctx({ activity: 'studying', faceVisible: true, expression: 'engaged', focusStreakS: 61 });
-    const rule = RULES.find((r) => r.id === 'deep-focus')!;
-    expect(rule.because.length).toBeGreaterThan(10);
-    expect(effectsFor(c).calm).toBe(true);
+  it('a real break does', () => {
+    watch(face(), 9);
+    watch(face({ expression: 'confused' }), FOCUS_GRACE_S + 0.5);
+    expect(streak()).toBe(0);
+  });
+
+  it('leaving the camera does too', () => {
+    watch(face(), 30);
+    watch(face({ present: false }), FOCUS_GRACE_S + 0.5);
+    expect(streak()).toBe(0);
+  });
+
+  it('eyes hopping across an edge do not open and shut the panel', () => {
+    watch(at('model'), 2);
+    for (let i = 0; i < 20; i++) {
+      watch(at('panel'), 0.3);
+      expect(useContext.getState().gazeRegion).toBe('model');
+      watch(at('model'), 0.3);
+    }
+    watch(at('panel'), 1.5); // actually reading it
+    expect(useContext.getState().gazeRegion).toBe('panel');
   });
 });

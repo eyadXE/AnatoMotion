@@ -31,11 +31,13 @@
 6. **Relax, then open your mouth wide, like a yawn, and hold it** for six seconds.
    *Expect:* *tired*, and a banner suggesting a break.
 
-7. **Now study normally for a full minute.** Keep your face in view.
-   *Expect:* the top bar and the gesture list fade, the pointing hint disappears,
-   and a banner says why.
+7. **Now just study, face in view, for ten seconds.**
+   *Expect:* the screen comes alive: coloured light around the edges, stars and
+   hearts floating up the sides, kind words, and a banner saying why. The organ
+   stays clear, and the pen still works.
 
-8. **Frown again, or leave the camera's view.** *Expect:* everything comes back.
+8. **Frown again, or leave the camera's view.** *Expect:* it fades away within about
+   two seconds.
 
 9. **Settings → Adaptive behaviour → Off**, then try step 3 again.
    *Expect:* the badge still reports, but the screen no longer changes.
@@ -44,7 +46,7 @@
 
 - Every expression that changed the screen said so, and said why.
 - Happy and sad were reported but moved nothing.
-- A minute of focus made the screen quieter, not busier.
+- Ten seconds of focus was answered with something you could not miss.
 
 ## Record
 
@@ -56,8 +58,8 @@
 | 4 Frustrated, slower selecting | | |
 | 5 Sad | | |
 | 6 Tired, suggests a break | | |
-| 7 Calm after one minute | | |
-| 8 Comes back | | |
+| 7 Colour after ten seconds | | |
+| 8 It ends | | |
 | 9 Off means off | | |
 
 **If one never shows:** write down which, and what you did with your face. Each

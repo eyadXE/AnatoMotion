@@ -177,33 +177,32 @@ test('looking away twice closes the quiz, and the teacher sees where they looked
   await context.close();
 });
 
-test('a minute of concentration quiets the interface, and frowning brings it back', async ({ page, request }) => {
+test('ten seconds of focus bring the screen alive, and frowning settles it', async ({ page, request }) => {
   await resetModules(request);
   await giveModule(request, 'omar', 'heart');
   await withProfile(request, 'omar', { done: true, gaze: WEIGHTS });
   const signals = await Signals.on(page);
-  await page.clock.install();
   await signInAs(page, request, 'omar', 'study123');
   await tap(page, /My modules/);
   await tap(page, /Open the Heart module/);
   await expect(page.getByText(/Point at a structure to name it/)).toBeVisible({ timeout: 20_000 });
-  const root = page.locator('html');
 
-  // The camera's messages arrive ten times a second; time is wound on between
-  // them so that a minute of them does not take a minute.
-  const watch = async (expression: string, seconds: number) => {
-    for (let i = 0; i < seconds / 0.4; i++) {
-      signals.send(face({ expression }));
-      await page.clock.fastForward(400); // jumps: does not draw every 3D frame in between
-    }
-  };
-  await watch('engaged', 40);
-  await expect(root).not.toHaveAttribute('data-calm', 'on');
-  await watch('engaged', 30);
-  await expect(root).toHaveAttribute('data-calm', 'on');
-  await expect(page.getByText(/Point at a structure to name it/)).toBeHidden();
+  const glow = page.getByTestId('focus-glow');
+  signals.stream(face());
+  await page.waitForTimeout(6000);
+  await expect(glow).toHaveCount(0);
+  signals.stream(face({ present: false })); // a face lost for a moment is not a break
+  await page.waitForTimeout(500);
+  signals.stream(face());
+  await expect(glow).toBeVisible({ timeout: 6500 });
+  await expect(page.getByText(/focused for 10 seconds/)).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'test-results/focus-glow.png' });
 
-  await watch('confused', 1);
-  await expect(root).not.toHaveAttribute('data-calm', 'on');
-  await expect(page.getByText(/Point at a structure to name it/)).toBeVisible();
+  // It never takes the pen: the tools underneath still work.
+  await tap(page, /AR view off/);
+  await expect(page.getByText(/Make a fist and move it/)).toBeVisible();
+
+  signals.stream(face({ expression: 'confused' }));
+  await expect(glow).toHaveCount(0, { timeout: 4000 });
 });

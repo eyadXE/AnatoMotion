@@ -146,6 +146,14 @@ def anova(doc):
         ["Total", f"{ss_total:.1f}", 2 * n - 1, "", "", ""],
     ], [1.75, 1.1, 0.8, 1.1, 1.0, 1.0], align_right=(1, 2, 3, 4, 5))
     h.para(doc, "", size=4, space_after=0)
+    for line in (
+        "SS total = Σ (x − x̄)²     SS route = n × Σ (route mean − x̄)²     SS users = k × Σ (user mean − x̄)²",
+        f"SS error = SS total − SS route − SS users = {ss_total:.1f} − {ss_route:.1f} − {ss_users:.1f} = {ss_error:.1f}",
+        f"MS = SS ÷ df,  so  F = MS route ÷ MS error = {ms_route:.2f} ÷ {ms_error:.2f} = {f:.2f}",
+        "F critical (α = 0.05; 1, 4) = 7.71.  F is larger, so the difference is significant.",
+    ):
+        h.para(doc, line, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=2)
+    h.para(doc, "", size=4, space_after=0)
     h.para(doc, f"The effect of route is significant: F(1, {n - 1}) = {f:.2f}, p = {p:.3f}, partial η² = {eta:.2f}. "
                 f"The card was {mean_d:.1f} seconds faster on average, a saving of {mean_d / st.mean(HAND):.0%}.",
            bold=True)

@@ -47,10 +47,13 @@ HEURISTICS = [
             ("The organ is drawn at its real size on the card, from the card's known "
              "height and a solved 6-DoF pose, so a heart is 12 cm.", 0,
              "cards/quad.py solves with SOLVEPNP_IPPE; card_height_m is configured."),
-            ("Which way round the organ sits depends on the webcam and its mounting, "
-             "and the app cannot know which. It ships a Flip button instead of a guess.", 2,
-             "A toggle is a workaround, not a fix: a first-time user sees a mirrored "
-             "organ until they find the button."),
+            ("The AR view opens with the organ standing still over the camera picture. It is "
+             "steady, but it is not attached to anything: move the camera and the organ stays "
+             "where it was on the screen.", 2,
+             "Chosen because a hand-held card shook it. Following the card is one button away."),
+            ("Following the card, which way round the organ sits depends on the webcam, and the "
+             "app cannot know which. It ships a Flip button instead of a guess.", 1,
+             "Only when following the card, which is no longer how the view opens."),
             ("The per-frame pose jitters by a pixel or two at the corners, which is a "
              "visible wobble on a model held at arm's length.", 1,
              "Smoothed with a jump cut and coasting, so what remains is small."),
@@ -147,7 +150,7 @@ HEURISTICS = [
              "AR is composited on a monitor; the user's viewpoint is their own eyes."),
             ("Holding an arm up to point, and a card up to the camera, is tiring. This "
              "is gorilla-arm fatigue and it is inherent to mid-air interaction.", 3,
-             "Partly mitigated: the AR Pin button exists precisely so the card can be "
+             "Partly mitigated: the AR organ stands still by itself, so no card has to be "
              "put down, and view tools duplicate every gesture for one-handed use. "
              "A long session is still physically demanding and we have not measured it."),
             ("The session clock suggests a break after a while.", 0, "Context rule 'long-session'."),
@@ -164,14 +167,15 @@ HEURISTICS = [
         "findings": [
             ("At most four main actions per screen, and at most six organ cards per "
              "view, following Hick's law.", 0, "SPEC 3.3."),
-            ("A minute of unbroken concentration fades the top bar and the gesture "
-             "legend and removes the pointing hints, and looking up brings them back. "
-             "Attention is guided by withdrawal rather than by addition.", 0,
-             "Context rule 'deep-focus'."),
+            ("Ten seconds of focus bring coloured light to the edges, shapes floating up the "
+             "sides and a few kind words. It rewards attention and also competes for it, next to "
+             "the reading panel.", 2,
+             "Requested by the team. The middle of the screen stays clear, it never runs in a "
+             "quiz or a lecture, and Settings turns it off."),
             ("The gesture legend is always on screen. It is necessary - the vocabulary "
              "is learned, not discovered - but it is permanent text furniture of the "
              "kind the heuristic warns against.", 2,
-             "Calm mode fades it after a minute, which is the only mitigation."),
+             "Nothing hides it once it has been learned."),
             ("During a quiz the structure names and the reading panel are hidden, so "
              "attention is on the model.", 0, "Context rule 'quiz'."),
             ("The expression badge and the attention strip are extra things on screen "
@@ -200,7 +204,7 @@ HEURISTICS = [
              "mapping.", 0,
              "Was severity 4 - the mapping was fitted against the wrong coordinate "
              "system and silently reported as success."),
-            ("The AR view always says what it is anchored to, or what to hold up.", 0, "ArHint."),
+            ("The AR view always says how to turn the organ, or which card it is on.", 0, "ArHint."),
             ("The organ-card detector gives no visible progress while it makes up its "
              "mind over four frames; the module simply opens.", 1,
              "A third of a second, so the gap is short, but there is no 'nearly'."),
@@ -219,7 +223,7 @@ HEURISTICS = [
              "what it says and what the service listens for cannot drift apart.", 0,
              "input/bindings.ts."),
             ("Biometric responsiveness, which the lecture calls out specifically, is "
-             "present: expression drives calm mode, and gaze drives the quiz "
+             "present: expression drives the focus reward, and gaze drives the quiz "
              "invigilation.", 0, "Context rule 'deep-focus' and core/focusMonitor.ts."),
             ("Calibration is per person and stored with the account, so the app adapts "
              "to each user's eyes and reach.", 0, "profiles.calibration."),
@@ -423,13 +427,16 @@ def write(doc, prefix=""):
 
     heading(doc, prefix + "6.  Conclusion")
     ranked = sorted(HEURISTICS, key=lambda h: mean([f[1] for f in h["findings"]]))
-    best, worst_domain = ranked[0], ranked[-1]
+    def average(h):
+        return mean([f[1] for f in h["findings"]])
+
+    lowest = [h["name"].lower() for h in ranked if average(h) == average(ranked[-1])]
     para(doc, f"AnatoMotion scores {total:.1f} on the VR-HWI. The strongest domain is "
-              f"{best['name'].lower()} and the weakest is {worst_domain['name'].lower()}: which way "
-              "round the organ sits still depends on the webcam, the pose keeps a small wobble, and "
-              "there is no spatial sound. The single most severe finding is elsewhere, in comfort and "
-              "safety. Mid-air interaction makes people hold their arms up, and interface design can "
-              "shorten that but not remove it.")
+              f"{ranked[0]['name'].lower()}. The weakest: {' and '.join(sorted(lowest))}. The AR organ "
+              "is steady but not fixed to the room, and the focus animation shares the screen with the "
+              "reading. The single most severe finding is elsewhere, in comfort and safety. Mid-air "
+              "interaction makes people hold their arms up, and interface design can shorten that but "
+              "not remove it.")
     para(doc, "The two findings most worth acting on are both about learned rather than natural "
               "interaction: the open-close-open gesture is a code with no affordance behind it, and the "
               "gesture legend is permanent text furniture that exists because the vocabulary has to be "

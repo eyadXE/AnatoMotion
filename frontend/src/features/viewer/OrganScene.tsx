@@ -89,9 +89,6 @@ function Model({
   const { camera, gl, size } = useThree();
   const anchorRef = useAnchorRef(ar);
   const arMatrix = useMemo(() => new THREE.Matrix4(), []);
-  const pinScale = useMemo(() => new THREE.Vector3(), []);
-  /** The last pose the card gave us, held so the organ can be pinned in place. */
-  const pinned = useRef<{ matrix: THREE.Matrix4; scale: number } | null>(null);
   const group = useRef<THREE.Group>(null);
   const state = useRef<{ parts: Map<string, PartMeshes>; pickables: THREE.Mesh[] } | null>(null);
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
@@ -164,7 +161,7 @@ function Model({
 
     if (ar) {
       /**
-       * AR view: the virtual camera *is* the real camera. It sits at the origin
+       * Following the card: the virtual camera *is* the real camera. It sits at the origin
        * looking down -Z with the webcam's own field of view, and the organ is
        * placed by the anchor pose rather than orbited.
        */
@@ -181,16 +178,7 @@ function Model({
       const g = group.current;
       if (g) {
         const vw = useViewer.getState();
-        if (vw.arPinned && pinned.current) {
-          // Pinned: hold the last good pose and ignore the card entirely, so
-          // the card can be put down and the organ examined.
-          g.visible = true;
-          g.matrixAutoUpdate = false;
-          // ...but not its size: ⊕ and ⊖ still work on a pinned organ.
-          const k = vw.arScale / pinned.current.scale;
-          g.matrix.copy(pinned.current.matrix).scale(pinScale.setScalar(k));
-          g.matrixWorldNeedsUpdate = true;
-        } else if (anchor && (!anchor.organ || anchor.organ === content.organ.id)) {
+        if (anchor && (!anchor.organ || anchor.organ === content.organ.id)) {
           anchorMatrix(anchor, (content.organ.realSizeM ?? 0.15) * vw.arScale, arMatrix, vw.arFlip);
           g.visible = true;
           g.matrixAutoUpdate = false;
@@ -201,11 +189,6 @@ function Model({
           const target = arMatrix.elements;
           for (let i = 0; i < 16; i++) current[i] = (current[i] ?? 0) + ((target[i] ?? 0) - (current[i] ?? 0)) * k;
           g.matrixWorldNeedsUpdate = true;
-          // Remember it, so pinning has something to hold on to even if the
-          // card leaves the frame in the same moment the button is pressed.
-          pinned.current ??= { matrix: new THREE.Matrix4(), scale: 1 };
-          pinned.current.matrix.copy(g.matrix);
-          pinned.current.scale = vw.arScale;
         } else {
           // Nothing to anchor to, or the card is for an organ still loading:
           // show the room, not a floating organ and never the wrong one.
@@ -216,7 +199,6 @@ function Model({
       return;
     }
 
-    pinned.current = null; // a pose from the last time AR was on is no pose at all
     const g = group.current;
     if (g && !g.matrixAutoUpdate) {
       // Returning from AR: hand the transform back to the orbit rig.
@@ -289,7 +271,7 @@ export function OrganScene({
 }: {
   content: OrganContent;
   apiRef: MutableRefObject<SceneApi | null>;
-  /** Phase IV item 3: place the organ on a real-world anchor instead of orbiting it. */
+  /** Phase IV item 3: place the organ on the organ card instead of orbiting it. */
   ar?: boolean;
 }) {
   return (

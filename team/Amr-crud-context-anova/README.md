@@ -97,8 +97,8 @@ Each rule is a row: a condition, an effect, and a sentence for the user.
 | `quiz` | in a quiz | structure names hidden |
 | `dim-room` | too dark | asks for more light |
 | `unsteady-tracking` | tracking is shaky | selecting takes longer |
-| `stepped-away` | nobody pointing for 20 s | pauses |
-| `deep-focus` | 60 s of focus | the screen goes calm |
+| `stepped-away` | no pen and no face in view for 20 s | pauses |
+| `deep-focus` | 10 s of focus | colour, shapes and kind words |
 | `looks-stuck`, `looks-confused` | confused face | a hint |
 | `looks-frustrated` | frustrated face | selecting takes longer |
 | `looks-tired` | tired face | suggests a break |
@@ -152,7 +152,9 @@ with the card.
 105 seconds and user 3 took 35. An ordinary ANOVA would mix that into the error
 and miss the effect. Repeated measures takes it out first.
 
-**How F is made:** `MS route ÷ MS error = 1416.1 ÷ 107.85 = 13.13`. With only two
+**The equation:** `F = MS route ÷ MS error = 1416.1 ÷ 107.85 = 13.13`. That is above the
+critical value of 7.71, so the difference is significant. The workbook shows every
+step on its *ANOVA equations* sheet. With only two
 routes it is the same test as a paired t-test: t = 3.62, and 3.62² = 13.13.
 
 ---

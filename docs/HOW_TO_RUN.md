@@ -113,22 +113,11 @@ Three things worth knowing:
 
 ## The AR view
 
-Open a module (or *Start teaching → a module*), then **◳ AR** in the view tools,
-and hold an **organ card** up to the camera — on your phone, or printed from
-`training/cards/`.
+Open a module (or *Start teaching → a module*), then **◳ AR** in the view tools.
+The organ stands still in the camera picture: a fist turns it, a pinch zooms it.
 
-The card is the only anchor. It used to try an ArUco marker, then the card,
-then your open palm; the palm pose wobbled badly, and the organ silently
-switching between the three made a bad pose impossible to diagnose. The card's
-four corners and its known real height give a true 6-degree-of-freedom pose, so
-the organ is drawn **life-size** and turns when you turn the card.
-
-**If the organ looks mirrored, press ⇋ Flip.** Which way round it should sit
-depends on the webcam and how it is mounted, and the maths cannot know that.
-The button is only there while the AR view is on.
-
-If the card is small on screen, bring it closer: under about 10 % of the frame
-width it is ignored on purpose.
+Point at **▣ Card** to have it follow an organ card instead (`training/cards/`, on
+a phone or printed). **⇋ Flip** appears then, for webcams that show it mirrored.
 
 ## Retraining the organ-card model
 

@@ -169,6 +169,8 @@ export type ClientMsg =
       penDetector?: 'auto' | 'color' | 'yolo';
       /** Phase IV item 3: turns the AR anchor search and the clean camera stream on. */
       ar?: boolean;
+      /** Follow the organ card, instead of the organ standing still in the picture. */
+      arCard?: boolean;
     }
   | {
       v: 1;

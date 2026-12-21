@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { giveModule, openModule, resetModules, startSignedIn, tap } from './helpers';
 import { Signals, cardFrame } from './signals';
 
@@ -31,7 +31,7 @@ test('the AR view can be switched on and off from the view tools', async ({ page
   await expect(page.getByText(/Point at a structure to name it/)).toBeVisible();
 
   await tap(page, /AR view off/);
-  await expect(page.getByText(/Hold an organ card up to the camera/)).toBeVisible();
+  await expect(page.getByText(/Make a fist and move it/)).toBeVisible();
   await expect(page.getByText(/Point at a structure to name it/)).toBeHidden();
   expect(requests.some((p) => p.includes('"ar":true'))).toBe(true);
 
@@ -40,7 +40,7 @@ test('the AR view can be switched on and off from the view tools', async ({ page
   await expect(page.getByText(/No camera picture/)).toBeVisible({ timeout: 10_000 });
 
   await tap(page, /AR view on/);
-  await expect(page.getByText(/Hold an organ card up to the camera/)).toBeHidden();
+  await expect(page.getByText(/Make a fist and move it/)).toBeHidden();
   await expect(page.getByText(/Point at a structure to name it/)).toBeVisible();
   expect(requests.some((p) => p.includes('"ar":false'))).toBe(true);
 });
@@ -59,7 +59,7 @@ test('leaving the viewer switches the AR search off again', async ({ page, reque
   await openModule(page, /Open the Heart module/);
   await page.waitForTimeout(2000);
   await tap(page, /AR view off/);
-  await expect(page.getByText(/Hold an organ card up/)).toBeVisible();
+  await expect(page.getByText(/Make a fist and move it/)).toBeVisible();
 
   await tap(page, 'Back'); // the Back button: there is no back gesture any more
   await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
@@ -67,7 +67,32 @@ test('leaving the viewer switches the AR search off again', async ({ page, reque
   expect(sent[sent.length - 1]).toContain('"ar":false');
 });
 
-test('the organ belongs to the card: it can be swapped, pinned and resized', async ({ page, request }) => {
+/** The 3D layer alone, small: everything in it that is not organ is transparent. */
+async function organLayer(page: Page): Promise<number[]> {
+  await page.waitForTimeout(700); // the pose eases in
+  return page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) =>
+        requestAnimationFrame(() => {
+          const gl = document.querySelector<HTMLCanvasElement>('canvas[data-engine]')!;
+          const copy = document.createElement('canvas');
+          copy.width = 240;
+          copy.height = 135;
+          const ctx = copy.getContext('2d', { willReadFrequently: true })!;
+          ctx.drawImage(gl, 0, 0, 240, 135);
+          resolve(Array.from(ctx.getImageData(0, 0, 240, 135).data));
+        }),
+      ),
+  );
+}
+
+/** How much of the layer is organ. */
+const organPixels = async (page: Page) => (await organLayer(page)).filter((v, i) => i % 4 === 3 && v > 40).length;
+
+/** The share of the layer that differs between two looks at it. */
+const changed = (a: number[], b: number[]) => a.filter((v, i) => Math.abs(v - b[i]!) > 12).length / a.length;
+
+async function openAr(page: Page, request: APIRequestContext) {
   await resetModules(request);
   await giveModule(request, 'nour', 'heart');
   const signals = await Signals.on(page);
@@ -77,62 +102,61 @@ test('the organ belongs to the card: it can be swapped, pinned and resized', asy
   signals.ownFrames = true;
   signals.stream(cardFrame(null), 30);
   await tap(page, /AR view off/);
+  await expect(page.getByText(/Make a fist and move it/)).toBeVisible();
+  return signals;
+}
+
+test('the organ stands still in the room, and turns and zooms by hand', async ({ page, request }) => {
+  const signals = await openAr(page, request);
+
+  // No card anywhere, and the organ is there - and it does not move.
+  await page.mouse.move(300, 990); // off the model, so nothing is highlighted
+  const still = await organPixels(page);
+  expect(still).toBeGreaterThan(200);
+  const before = await organLayer(page);
+  expect(changed(before, await organLayer(page))).toBe(0);
+
+  // A card waved about does nothing to it.
+  signals.stream(cardFrame('brain'), 30);
+  expect(changed(before, await organLayer(page))).toBe(0);
+  signals.stream(cardFrame(null), 30);
+
+  // A fist turns it.
+  for (let i = 0; i < 10; i++) signals.send({ ...cardFrame(null), rotateDelta: { dx: 0.03, dy: 0 } });
+  expect(changed(before, await organLayer(page))).toBeGreaterThan(0.02);
+
+  // A pinch brings it nearer.
+  for (let i = 0; i < 10; i++) signals.send({ ...cardFrame(null), zoomDelta: 0.05 });
+  expect(await organPixels(page)).toBeGreaterThan(still * 1.4);
+});
+
+test('following the card is a choice: the organ sits on it, swaps with it, and resizes', async ({ page, request }) => {
+  const signals = await openAr(page, request);
+  const standing = await organPixels(page);
+  await tap(page, /follow an organ card/);
   await expect(page.getByText(/Hold an organ card up/)).toBeVisible();
-
-  /** How much of the 3D layer is organ: everything else in it is transparent. */
-  const organPixels = async () => {
-    await page.waitForTimeout(700); // the pose eases in
-    return page.evaluate(
-      () =>
-        new Promise<number>((resolve) =>
-          requestAnimationFrame(() => {
-            const gl = document.querySelector<HTMLCanvasElement>('canvas[data-engine]')!;
-            const copy = document.createElement('canvas');
-            copy.width = 480;
-            copy.height = 270;
-            const ctx = copy.getContext('2d', { willReadFrequently: true })!;
-            ctx.drawImage(gl, 0, 0, 480, 270);
-            const { data } = ctx.getImageData(0, 0, 480, 270);
-            let n = 0;
-            for (let i = 3; i < data.length; i += 4) if (data[i]! > 40) n++;
-            resolve(n);
-          }),
-        ),
-    );
-  };
-
-  // No card, no organ.
-  expect(await organPixels()).toBe(0);
+  expect(await organPixels(page)).toBe(0); // no card, no organ
 
   signals.stream(cardFrame('heart'), 30);
   await expect(page.getByText(/On your Heart/)).toBeVisible();
-  const heart = await organPixels();
-  expect(heart).toBeGreaterThan(200);
+  const heart = await organPixels(page);
+  expect(heart).toBeGreaterThan(50);
 
   // Another card is another organ - the card decides, not the open module.
   signals.stream(cardFrame('brain'), 30);
   await expect(page.getByText(/On your Brain/)).toBeVisible();
   await page.waitForTimeout(1500); // the brain loads
-  const brain = await organPixels();
-  expect(brain).toBeGreaterThan(200);
+  const brain = await organPixels(page);
+  expect(brain).toBeGreaterThan(50);
   expect(brain).not.toBe(heart);
 
-  // Pinned, the card can be put down...
-  await tap(page, /Pin the organ here/);
-  signals.stream(cardFrame(null), 30);
-  await expect(page.getByText(/Pinned in place/)).toBeVisible();
-  const pinned = await organPixels();
-  expect(Math.abs(pinned - brain) / brain).toBeLessThan(0.05);
-
-  // ...and it can still be made bigger, then smaller again.
   await tap(page, /Make the organ bigger/);
   await expect(page.getByText(/× life size/)).toBeVisible();
-  const bigger = await organPixels();
-  expect(bigger).toBeGreaterThan(pinned * 1.3);
-  await tap(page, /Make the organ smaller/);
-  expect(await organPixels()).toBeLessThan(bigger * 0.8);
+  expect(await organPixels(page)).toBeGreaterThan(brain * 1.3);
 
-  // Let go, and with no card in view there is no organ either.
-  await tap(page, /Unpin/);
-  expect(await organPixels()).toBe(0);
+  // Back to standing still: the module's own organ, where it was.
+  await tap(page, /let the organ stand still/);
+  await page.waitForTimeout(1500);
+  const again = await organPixels(page);
+  expect(Math.abs(again - standing) / standing).toBeLessThan(0.1);
 });

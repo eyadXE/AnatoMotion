@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from './core/auth';
-import { contextSnapshot, effectsFor, useContext, useEffects } from './core/context';
+import { useContext, useEffects } from './core/context';
 import { startProfileSync, withoutSync } from './core/profileSync';
 import { routeComponent } from './core/registry';
 import { DWELL_MS } from './core/settings';
@@ -11,6 +11,7 @@ import { interaction, startInput, stopInput, vision } from './input';
 import { log } from './core/logger';
 import { AdaptiveBanner } from './ui/AdaptiveBanner';
 import { DwellCursor } from './ui/DwellCursor';
+import { FocusGlow } from './ui/FocusGlow';
 import { Banners, ConfirmDialog, HoldProgress, PauseOverlay, Toast } from './ui/Overlays';
 import './core/logger';
 
@@ -154,23 +155,6 @@ export function App() {
     });
   }, []);
 
-  /**
-   * Item 7: a minute of concentration puts the interface in calm mode.
-   *
-   * Marked on the document rather than threaded through every component,
-   * because what changes is the *chrome* - the bar at the top, the gesture
-   * legend, the hints - and those are laid out by the shell.
-   */
-  useEffect(() => {
-    const apply = () => {
-      const calm = effectsFor(contextSnapshot(useContext.getState())).calm;
-      if (calm) document.documentElement.dataset.calm = 'on';
-      else delete document.documentElement.dataset.calm;
-    };
-    apply();
-    return useContext.subscribe(apply);
-  }, []);
-
   useEffect(() => useContext.getState().setRole(user?.role ?? null), [user]);
   useEffect(() => useContext.getState().setAdaptive(settings.adaptive), [settings.adaptive]);
 
@@ -211,6 +195,7 @@ export function App() {
   return (
     <>
       <Screen key={`${route.name}:${route.params?.organ ?? ''}`} />
+      <FocusGlow />
       <Banners trackingScreen={!NO_TRACKING_BANNER.has(route.name)} />
       <AdaptiveBanner />
       <HoldProgress />

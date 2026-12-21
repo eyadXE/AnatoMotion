@@ -136,12 +136,25 @@ chart.add_data(data, titles_from_data=True)
 chart.set_categories(cats)
 ws.add_chart(chart, "G4")
 
+# The answer, where the workbook opens. The other sheets show how it is reached.
+box = note + 2
+put(ws, box, 1, "ANOVA result", font=H1, border=False)
+for j, h in enumerate(["F", "F critical", "p", "Decision"], start=1):
+    put(ws, box + 1, j, h, font=H2, fill=HEAD, align=CENTRE)
+put(ws, box + 2, 1, "=ANOVA!E15", font=BOLD, fill=GOOD, align=CENTRE, fmt="0.00")
+put(ws, box + 2, 2, "=ANOVA!G15", font=BOLD, fill=GOOD, align=CENTRE, fmt="0.00")
+put(ws, box + 2, 3, "=ANOVA!F15", font=BOLD, fill=GOOD, align=CENTRE, fmt="0.000")
+put(ws, box + 2, 4, '=IF(ANOVA!E15>ANOVA!G15,"Significant","Not signif.")', font=BOLD, fill=GOOD, align=CENTRE)
+put(ws, box + 3, 1, "F = MS route ÷ MS error.  An F above F critical means the two routes really differ in time.",
+    font=BODY, border=False)
+put(ws, box + 4, 1, 'Every step, with its equation, is on the sheet "ANOVA equations".', font=SMALL, border=False)
+
 # =========================================================================
 # ANOVA
 # =========================================================================
 ws = wb.create_sheet("ANOVA")
 ws.sheet_view.showGridLines = False
-for col, w in zip("ABCDEFG", (26, 18, 10, 13, 15, 12, 46)):
+for col, w in zip("ABCDEFG", (26, 18, 10, 13, 15, 12, 14)):
     ws.column_dimensions[col].width = w
 
 put(ws, 1, 1, "One-way repeated-measures ANOVA", font=H1, border=False)
@@ -171,7 +184,7 @@ for i, (label, formula) in enumerate(rows):
     put(ws, r, 2, formula, fill=CALC, align=CENTRE, fmt="0.000")
 
 put(ws, 13, 1, "ANOVA table", font=H2, border=False)
-for j, h in enumerate(["Source", "SS", "df", "MS", "F", "p"], start=1):
+for j, h in enumerate(["Source", "SS", "df", "MS", "F", "p", "F critical"], start=1):
     put(ws, 14, j, h, font=H2, fill=HEAD, align=CENTRE)
 
 df_cond, df_err, df_subj = K - 1, (K - 1) * (N - 1), N - 1
@@ -181,6 +194,8 @@ put(ws, 15, 3, df_cond, fill=CALC, align=CENTRE)
 put(ws, 15, 4, f"=B15/{df_cond}", fill=CALC, align=CENTRE, fmt="0.000")
 put(ws, 15, 5, "=D15/D17", fill=CALC, align=CENTRE, fmt="0.000")
 put(ws, 15, 6, f"=FDIST(E15,{df_cond},{df_err})", fill=CALC, align=CENTRE, fmt="0.0000")
+
+put(ws, 15, 7, f"=FINV(0.05,{df_cond},{df_err})", fill=CALC, align=CENTRE, fmt="0.000")
 
 put(ws, 16, 1, "Users (between)", font=BODY)
 put(ws, 16, 2, "=B9", fill=CALC, align=CENTRE, fmt="0.000")
@@ -204,7 +219,7 @@ for col in (4, 5, 6):
 
 put(ws, 20, 1, "Partial eta squared", font=BOLD)
 put(ws, 20, 2, "=B10/(B10+B11)", fill=CALC, align=CENTRE, fmt="0.000")
-put(ws, 20, 7, "Effect size. 0.01 small · 0.06 medium · 0.14 large.", font=SMALL, border=False)
+put(ws, 20, 3, "Effect size. 0.01 small · 0.06 medium · 0.14 large.", font=SMALL, border=False)
 
 put(ws, 21, 1, "Significant at .05?", font=BOLD)
 put(ws, 21, 2, '=IF(F15<0.05,"YES","no")', fill=GOOD, align=CENTRE, font=BOLD)
@@ -246,6 +261,77 @@ ws.merge_cells("A32:G33")
 # =========================================================================
 # Method
 # =========================================================================
+ws = wb.create_sheet("ANOVA equations", 1)
+ws.sheet_view.showGridLines = False
+for col, w in zip("ABCDE", (6, 24, 46, 62, 14)):
+    ws.column_dimensions[col].width = w
+put(ws, 1, 1, "How the ANOVA is calculated", font=H1, border=False)
+put(ws, 2, 1, "n = users, k = routes, x = one time, x̄ = the mean of all ten times.  "
+              "Change a yellow cell on the Data sheet and every line here follows.", font=SMALL, border=False)
+for j, h in enumerate(["Step", "What", "Equation", "With our numbers", "Result"], start=1):
+    put(ws, 4, j, h, font=H2, fill=HEAD, align=CENTRE)
+
+H, C = [f"Data!{L}{LAST + 2}" for L in "BC"]  # the two route means
+G = "$E$5"  # the grand mean, below
+
+
+def num(ref, fmt="0.0"):
+    return f'TEXT({ref},"{fmt}")'
+
+
+def join(*parts):
+    return "=" + "&".join(p if p.startswith("TEXT(") else f'"{p}"' for p in parts)
+
+
+times = [num(f"Data!{L}{r}", "0") for L in "BC" for r in range(FIRST, LAST + 1)]
+plus = [x for t in times for x in (t, " + ")][:-1]
+users = [num(f"Data!E{r}") for r in range(FIRST, LAST + 1)]
+user_terms = [x for u in users for x in ("(", u, " − ", num(G), ")²", " + ")][:-1]
+all_terms = ["(", times[0], " − ", num(G), ")² + (", times[1], " − ", num(G), ")² + … + (", times[-1], " − ",
+             num(G), ")²"]
+steps = [
+    ("Mean of all times", "x̄ = Σx ÷ (n × k)", join("(", *plus, f") ÷ {N * K}"), f"=AVERAGE(Data!B{FIRST}:C{LAST})"),
+    ("Total variation", "SS total = Σ (x − x̄)²", join(*all_terms),
+     f"=SUMPRODUCT((Data!B{FIRST}:C{LAST}-{G})^2)"),
+    ("Variation between routes", "SS route = n × Σ (route mean − x̄)²",
+     join(f"{N} × [(", num(H), " − ", num(G), ")² + (", num(C), " − ", num(G), ")²]"),
+     f"={N}*(({H}-{G})^2+({C}-{G})^2)"),
+    ("Variation between users", "SS users = k × Σ (user mean − x̄)²", join(f"{K} × [", *user_terms, "]"),
+     f"={K}*SUMPRODUCT((Data!E{FIRST}:E{LAST}-{G})^2)"),
+    ("What is left: error", "SS error = SS total − SS route − SS users",
+     join(num("E6"), " − ", num("E7"), " − ", num("E8")), "=E6-E7-E8"),
+    ("Mean square, route", "MS route = SS route ÷ (k − 1)", join(num("E7"), f" ÷ ({K} − 1)"), f"=E7/{K - 1}"),
+    ("Mean square, error", "MS error = SS error ÷ [(k − 1)(n − 1)]",
+     join(num("E9"), f" ÷ ({K - 1} × {N - 1})"), f"=E9/{(K - 1) * (N - 1)}"),
+    ("F", "F = MS route ÷ MS error", join(num("E10", "0.00"), " ÷ ", num("E11", "0.00")), "=E10/E11"),
+    ("F critical", "from the F table, at α = 0.05", f"F(0.05; {K - 1}, {(K - 1) * (N - 1)})",
+     f"=FINV(0.05,{K - 1},{(K - 1) * (N - 1)})"),
+    ("p", "p = P(F this large or larger, if the routes were equal)",
+     join(f"P(F({K - 1}, {(K - 1) * (N - 1)}) ≥ ", num("E12", "0.00"), ")"),
+     f"=FDIST(E12,{K - 1},{(K - 1) * (N - 1)})"),
+    ("Size of the effect", "partial η² = SS route ÷ (SS route + SS error)",
+     join(num("E7"), " ÷ (", num("E7"), " + ", num("E9"), ")"), "=E7/(E7+E9)"),
+]
+for i, (what, equation, numbers, result) in enumerate(steps):
+    r = 5 + i
+    key = what == "F"
+    left = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    put(ws, r, 1, i + 1, align=CENTRE)
+    put(ws, r, 2, what, font=BOLD, align=left)
+    put(ws, r, 3, equation, font=BOLD if key else BODY, align=left)
+    put(ws, r, 4, numbers, align=left)
+    put(ws, r, 5, result, font=BOLD, fill=GOOD if key else CALC, align=CENTRE,
+        fmt="0.000" if what in ("p", "Size of the effect") else "0.00")
+    ws.row_dimensions[r].height = 34
+end = 5 + len(steps) + 1
+put(ws, end, 1,
+    '="Decision: F = "&TEXT(E12,"0.00")&IF(E12>E13," is above "," is not above ")&"F critical = "&TEXT(E13,"0.00")'
+    '&" (p = "&TEXT(E14,"0.000")&"), so "&IF(E12>E13,"the difference between the two routes is significant.",'
+    '"no significant difference was found.")',
+    font=BOLD, fill=GOOD, align=Alignment(vertical="center", wrap_text=True))
+ws.merge_cells(start_row=end, start_column=1, end_row=end, end_column=5)
+ws.row_dimensions[end].height = 30
+
 ws = wb.create_sheet("Method")
 ws.sheet_view.showGridLines = False
 ws.column_dimensions["A"].width = 3

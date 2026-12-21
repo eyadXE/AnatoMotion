@@ -17,7 +17,9 @@ item 2.
 >   only a few tenths;
 > * they are **smoothed** over half a second, so one stray frame no longer
 >   restarts the hold, and confused and frustrated hold for 2.5 s, not 5;
-> * **a minute of focus** puts the interface in calm mode (rule `deep-focus`).
+> * **ten seconds of focus** bring a colourful animation (rule `deep-focus`,
+>   `ui/FocusGlow.tsx`); losing the face for under two seconds does not restart
+>   the count.
 >
 > The current numbers are in `config/default.yaml` under `face: affect:`. They
 > are tested with typical values, not yet tuned on several real faces.

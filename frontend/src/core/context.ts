@@ -106,11 +106,8 @@ export interface Effects {
   hint: string | null;
   /** Item 8: the reading panel stays open while it is being read. */
   pinPanel: boolean;
-  /**
-   * Item 7: the student has been focused for a while, so the interface gets
-   * out of the way - hints, prompts and decoration go quiet.
-   */
-  calm: boolean;
+  /** Item 7: the student is focused, so the screen comes alive with colour. */
+  celebrate: boolean;
   /** Item 7: offer the answer-hint button during a quiz. */
   offerHint: boolean;
 }
@@ -125,7 +122,7 @@ export const NO_EFFECTS: Effects = {
   hint: null,
   pinPanel: false,
   offerHint: false,
-  calm: false,
+  celebrate: false,
 };
 
 export interface Rule {
@@ -176,7 +173,7 @@ export const RULES: Rule[] = [
   },
   {
     id: 'stepped-away',
-    because: 'Paused — you stepped away. Pick the pen back up to carry on.',
+    because: 'Paused — you stepped away. Come back into view to carry on.',
     optional: true,
     when: (c) => c.presence === 'away' && c.sessionMinutes > 0,
     effect: { autoPause: true },
@@ -184,22 +181,18 @@ export const RULES: Rule[] = [
   // ---- items 7 and 8: the face signals, on the same bus -------------------
   {
     /**
-     * A minute of unbroken concentration, and the interface stands back.
+     * Ten seconds of concentration, and the screen says so in colour.
      *
-     * The expression reading had nothing to *do* before this: it was shown and
-     * recorded and that was all. This is the one rule that acts on being well,
-     * rather than on being stuck - hints, pointing prompts and decoration go
-     * quiet, because a student who has settled into the material does not need
-     * to be told how to point at it.
-     *
-     * It obeys the same three rules as everything else here: it announces
-     * itself, Settings turns it off, and no gesture changes meaning.
+     * This used to fade the menus after a minute. It worked, and nobody could
+     * see it: an adaptation too quiet to notice is the same as none. It is the
+     * one rule that answers being *well* rather than being stuck, so it can
+     * afford to be cheerful. The drawing is in `ui/FocusGlow.tsx`.
      */
     id: 'deep-focus',
-    because: 'Focused for a minute — the prompts are out of your way. Look up to bring them back.',
+    because: 'You have been focused for 10 seconds — this one is for you. Keep going!',
     optional: true,
-    when: (c) => c.activity === 'studying' && c.faceVisible && c.focusStreakS >= FOCUS_CALM_S,
-    effect: { calm: true, hideHoverLabels: false },
+    when: (c) => c.activity === 'studying' && c.focusStreakS >= FOCUS_S,
+    effect: { celebrate: true },
   },
   {
     id: 'looks-stuck',
@@ -277,8 +270,18 @@ interface ContextStore extends ContextState {
  */
 const FACE_GAP_S = 0.5;
 
-/** How long concentration has to hold before the interface stands back. */
-export const FOCUS_CALM_S = 60;
+/** How long concentration has to hold before the screen celebrates it. */
+export const FOCUS_S = 10;
+/**
+ * A break shorter than this does not end the streak. The camera drops a face
+ * for a frame or two all the time - a blink, a hand passing - and starting the
+ * count again each time meant it hardly ever arrived.
+ */
+export const FOCUS_GRACE_S = 2;
+/** Where the eyes are has to hold this long before the interface believes it. */
+const REGION_HOLD_S = 1;
+let focusLostS = 0;
+let region: { candidate: string | null; heldS: number } = { candidate: null, heldS: 0 };
 let focusLastAt: number | null = null;
 
 export const useContext = create<ContextStore>((set) => ({
@@ -291,19 +294,24 @@ export const useContext = create<ContextStore>((set) => ({
   applyFace: (msg) =>
     set((state) => {
       // Engaged or happy, with a face in view, extends the streak; anything
-      // else - including the face leaving the camera - ends it. Measured from
-      // the face messages themselves, which arrive about ten times a second.
+      // else ends it once it has lasted. Measured from the face messages
+      // themselves, which arrive about ten times a second.
       const good = msg.present && (msg.expression === 'engaged' || msg.expression === 'happy');
       const now = performance.now() / 1000;
       const last = focusLastAt;
       focusLastAt = now;
       const step = last === null ? 0 : Math.min(FACE_GAP_S, now - last);
+      focusLostS = good ? 0 : focusLostS + step;
+      // A gaze estimate near the edge of a region hops across it many times a
+      // second, and the banner and the panel used to hop with it.
+      const seen = msg.gaze?.region ?? null;
+      region = seen === region.candidate ? { candidate: seen, heldS: region.heldS + step } : { candidate: seen, heldS: 0 };
       return {
         expression: msg.present ? msg.expression : 'engaged',
         expressionConfidence: msg.present ? msg.confidence : 0,
         faceVisible: msg.present,
-        gazeRegion: msg.gaze?.region ?? null,
-        focusStreakS: good ? state.focusStreakS + step : 0,
+        gazeRegion: region.heldS >= REGION_HOLD_S ? region.candidate : state.gazeRegion,
+        focusStreakS: good ? state.focusStreakS + step : focusLostS >= FOCUS_GRACE_S ? 0 : state.focusStreakS,
       };
     }),
   applyAwareness: (msg) =>

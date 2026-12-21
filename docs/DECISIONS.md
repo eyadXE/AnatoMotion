@@ -671,3 +671,14 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      still have to be tried on real faces.
 201. **Finishing calibration is remembered with the account.** Only the machine knew, and signing in
      overwrote that with the profile, so the wizard came back every time.
+202. **AR opens with the organ standing still.** Following a hand-held card was never steady,
+     whatever the smoothing, because the hand is not. It now uses the ordinary view's camera and
+     gestures over the live picture, and following the card is a button. Pin is gone with the need
+     for it. The cost is said plainly: standing still, the organ is not attached to the room.
+203. **Focus is answered after 10 seconds, with colour.** Fading the menus after a minute fired
+     correctly in a real session and nobody saw it. A break under two seconds no longer restarts
+     the count.
+204. **A face in view counts as being there.** The app paused itself four times in ten minutes on a
+     student who had put the pen down to read.
+205. **The gaze region has to hold for a second.** At the edge of the reading panel it flickered, and
+     the banner announced it over forty times in one session.

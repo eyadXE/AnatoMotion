@@ -14,8 +14,7 @@ read, and changes the screen when that helps.
 | [`config/default.yaml`](../../backend/config/default.yaml) | every threshold, under `face: affect:` |
 | [`core/context.ts`](../../frontend/src/core/context.ts) | the rules: which state changes what |
 | [`ExpressionBadge.tsx`](../../frontend/src/ui/ExpressionBadge.tsx) | shows the student what was read |
-| [`FocusReward.tsx`](../../frontend/src/features/viewer/FocusReward.tsx) | the balloon for staying focused |
-| [`App.tsx`](../../frontend/src/App.tsx) | switches the calm look on and off |
+| [`FocusGlow.tsx`](../../frontend/src/ui/FocusGlow.tsx) | the colourful animation for staying focused |
 
 ## The model
 
@@ -45,9 +44,9 @@ flowchart LR
 
 | State | Read from | What the app does |
 |---|---|---|
-| **engaged** | none of the others | after 60 seconds, the screen goes calm |
+| **engaged** | none of the others | after 10 seconds, the screen comes alive with colour |
 | **happy** | mouth corners up | counts as focused |
-| **sad** | mouth corners down **and** inner brows up | shown; ends the focus minute |
+| **sad** | mouth corners down **and** inner brows up | shown; ends the focus count |
 | **confused** | brows down with a squint, or brows very low | offers a hint |
 | **frustrated** | brows down **and** lips pressed | selecting takes 30 % longer, so it misfires less |
 | **tired** | a held yawn, or eyes closed over a quarter of the time | suggests a break |
@@ -84,22 +83,31 @@ closed = sum(1 for _, v in eye_history if v >= 0.60)
 perclos = closed / len(eye_history)                # 0.25 or more means tired
 ```
 
-## One minute of focus
+## Ten seconds of focus
 
-The brief asks for an interface that adapts to the emotion. After 60 seconds
-without a break of *engaged* or *happy*, with the face in view, while studying:
+The brief asks for an interface that adapts to the emotion. After 10 seconds of
+*engaged* or *happy*, while studying:
 
-* the top bar and the gesture legend fade;
-* the pointing hint disappears;
-* a banner says why.
+* coloured light moves around the edges of the screen;
+* stars, hearts and balloons float up the sides, more of them after 30 and 60
+  seconds;
+* kind words appear, and a banner says why.
 
-Looking confused, or leaving the camera, brings it all back.
+It lasts as long as the focus does. Two seconds of looking confused, or of being
+out of view, end it.
 
 ```ts
 { id: 'deep-focus',
-  when: (c) => c.activity === 'studying' && c.faceVisible && c.focusStreakS >= 60,
-  effect: { calm: true } }
+  when: (c) => c.activity === 'studying' && c.focusStreakS >= 10,
+  effect: { celebrate: true } }
 ```
+
+Losing the face for less than two seconds does not restart the count. A blink or
+a passing hand does that all the time, and the ten seconds would never arrive.
+
+The first version faded the menus after a minute. It worked, and nobody noticed,
+so it was replaced. The middle of the screen stays clear for the organ, and it
+never runs in a quiz or a lecture.
 
 ## How it plugs in
 

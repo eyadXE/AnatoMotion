@@ -260,3 +260,16 @@ async def test_an_unchanged_face_is_repeated_slowly_not_with_every_frame(face_cl
                 break
         else:
             pytest.fail("the changed expression was never published")
+
+
+def test_reading_with_both_hands_down_is_not_stepping_away():
+    # Seen in a real session: the app paused itself four times in ten minutes
+    # on a student who was sitting in front of it, because no pen was in view.
+    ctx = ContextService()
+    ctx.observe(now=0.0, wall_hour=12, pointer_present=True)
+    for i in range(1, 601):
+        ctx.observe(now=i * 0.1, wall_hour=12, pointer_present=False, face_present=True)
+    assert ctx.snapshot().presence == "present"
+    for i in range(601, 1001):
+        ctx.observe(now=i * 0.1, wall_hour=12, pointer_present=False, face_present=False)
+    assert ctx.snapshot().presence == "away"

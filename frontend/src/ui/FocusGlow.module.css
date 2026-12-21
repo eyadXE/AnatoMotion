@@ -1,0 +1,51 @@
+.glow {
+  position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none;
+  animation: arrive 1200ms ease-out;
+}
+
+/* Colour around the edges only: the mask leaves the middle of the screen clear. */
+.frame {
+  position: absolute; inset: 0; overflow: hidden; opacity: 0.65;
+  -webkit-mask-image: radial-gradient(ellipse 62% 62% at center, transparent 62%, #000 118%);
+  mask-image: radial-gradient(ellipse 62% 62% at center, transparent 62%, #000 118%);
+}
+.colours {
+  position: absolute; left: 50%; top: 50%; width: 230vmax; height: 230vmax; margin: -115vmax 0 0 -115vmax;
+  background: conic-gradient(#f472b6, #fb923c, #facc15, #4ade80, #22d3ee, #818cf8, #e879f9, #f472b6);
+  animation: turn 16s linear infinite; will-change: transform;
+}
+
+.shape {
+  position: absolute; bottom: -80px; line-height: 1;
+  animation: float 9s linear infinite; will-change: transform, opacity;
+}
+
+.words {
+  position: absolute; left: 0; right: 0; top: calc(var(--topbar-h) + 72px); margin: 0; text-align: center;
+  font-size: var(--fs-h1); font-weight: 800;
+  background: linear-gradient(90deg, #f9a8d4, #fde047, #86efac, #67e8f9, #c4b5fd);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 8px rgb(0 0 0 / 0.75));
+  animation: words 7s ease-in-out both;
+}
+
+@keyframes arrive { from { opacity: 0; } }
+@keyframes turn { to { transform: rotate(1turn); } }
+@keyframes float {
+  0%   { transform: translate(0, 0) rotate(-14deg) scale(0.7); opacity: 0; }
+  10%  { opacity: 1; }
+  50%  { transform: translate(26px, -58vh) rotate(12deg) scale(1.1); }
+  88%  { opacity: 1; }
+  100% { transform: translate(-10px, -114vh) rotate(-10deg) scale(1); opacity: 0; }
+}
+@keyframes words {
+  0%   { opacity: 0; transform: scale(0.8); }
+  10%  { opacity: 1; transform: scale(1.06); }
+  16%, 55% { opacity: 1; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow, .colours, .words { animation: none; }
+  .shape { display: none; }
+}

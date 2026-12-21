@@ -30,7 +30,7 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
   const airCommands = useViewer((v) => v.airCommands);
   const arView = useViewer((v) => v.arView);
   const arFlip = useViewer((v) => v.arFlip);
-  const arPinned = useViewer((v) => v.arPinned);
+  const arCard = useViewer((v) => v.arCard);
   const arScale = useViewer((v) => v.arScale);
   const limitFlash = useViewer((v) => v.limitFlash);
   const { zoomBy, resetView, set } = useViewer.getState();
@@ -64,26 +64,25 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
         }
         ariaLabel={arView ? 'AR view on: back to the 3D view' : 'AR view off: show the organ in the room'}
         selected={arView}
-        onSelect={() => set({ arView: !arView, arPinned: false })}
+        onSelect={() => set({ arView: !arView, arCard: false })}
       />
-      {/* Pinning holds the organ where it is and stops following the card:
-          holding a card steady at arm's length is tiring, and once the organ
-          is placed a lecturer wants to put the card down. */}
+      {/* The organ stands still in AR, and + – and the fist work on it as they
+          do in the 3D view. Following the card is the lively alternative. */}
       {arView && (
         <GestureButton
-          id="viewer:ar-pin"
+          id="viewer:ar-card"
           className={s.tool}
           label={
             <>
-              📌<span className={s.toolLabel}>{arPinned ? 'Unpin' : 'Pin'}</span>
+              ▣<span className={s.toolLabel}>Card</span>
             </>
           }
-          ariaLabel={arPinned ? 'Unpin: follow the card again' : 'Pin the organ here and put the card down'}
-          selected={arPinned}
-          onSelect={() => set({ arPinned: !arPinned })}
+          ariaLabel={arCard ? 'Following the card: let the organ stand still' : 'Organ standing still: follow an organ card'}
+          selected={arCard}
+          onSelect={() => set({ arCard: !arCard })}
         />
       )}
-      {arView && (
+      {arView && arCard && (
         <GestureButton
           id="viewer:ar-bigger"
           className={s.tool}
@@ -93,7 +92,7 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
           onSelect={() => set({ arScale: clampScale(arScale * AR_SCALE_STEP) })}
         />
       )}
-      {arView && (
+      {arView && arCard && (
         <GestureButton
           id="viewer:ar-smaller"
           className={s.tool}
@@ -105,8 +104,8 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
       )}
       {/* Which way round the organ sits depends on the webcam and how it is
           mounted, and the difference is obvious the moment you see it - so it
-          is a button rather than a guess. Only while AR is on. */}
-      {arView && (
+          is a button rather than a guess. Only while following the card. */}
+      {arView && arCard && (
         <GestureButton
           id="viewer:ar-flip"
           className={s.tool}

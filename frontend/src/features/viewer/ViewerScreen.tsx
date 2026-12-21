@@ -15,7 +15,6 @@ import { ExpressionBadge } from '../../ui/ExpressionBadge';
 import { Screen } from '../../ui/Screen';
 import { ArBackground } from './ArBackground';
 import { ArHint } from './ArHint';
-import { FocusReward } from './FocusReward';
 import { OrganScene, type SceneApi } from './OrganScene';
 import s from './Viewer.module.css';
 import { useViewer } from './viewerStore';
@@ -44,21 +43,23 @@ export function ViewerScreen() {
   const panelOpen = useViewer((v) => v.panelOpen);
   const airCommands = useViewer((v) => v.airCommands);
   const arView = useViewer((v) => v.arView);
+  /** In AR the organ stands still, unless it was asked to follow the card. */
+  const arCard = useViewer((v) => v.arView && v.arCard);
 
   /**
-   * Item 3: the AR view costs the service real work - an ArUco sweep per frame
-   * and a second JPEG stream - so it is only switched on while the view is
+   * Item 3: the AR view costs the service real work - a second JPEG stream, and a
+   * card search per frame when following one - so it is only switched on while the view is
    * actually open, and off again on the way out.
    */
   useEffect(() => {
-    const send = () => vision.send({ v: 1, type: 'settings', ar: arView });
+    const send = () => vision.send({ v: 1, type: 'settings', ar: arView, arCard });
     send();
     const off = vision.onOpen(send);
     return () => {
       off();
-      vision.send({ v: 1, type: 'settings', ar: false });
+      vision.send({ v: 1, type: 'settings', ar: false, arCard: false });
     };
-  }, [arView]);
+  }, [arView, arCard]);
   const effects = useEffects();
 
   const lectureMode = useContext((c) => c.lectureMode);
@@ -77,7 +78,7 @@ export function ViewerScreen() {
   /**
    * The organ of the card currently held up, loaded separately from the module.
    *
-   * In the AR view the card decides what you are holding: show the brain card
+   * When the AR view follows the card, the card decides what you are holding: show the brain card
    * and a brain appears, whichever module happens to be open behind it. That
    * is the whole point of the card being a physical object - picking up a
    * different one is how you change organs mid-lecture, without touching
@@ -87,17 +88,16 @@ export function ViewerScreen() {
   const [arOrgan, setArOrgan] = useState<string | null>(null);
   // Watch which card the AR anchor is sitting on.
   useEffect(() => {
-    if (!arView) {
+    if (!arCard) {
       setArOrgan(null);
       return;
     }
     return vision.onAnchor((anchor) => {
-      // Only a card can change the organ. Losing sight of it hides the organ
-      // but does not forget which one it was, so it comes straight back; and
-      // while it is pinned, no card can swap it for another.
-      if (anchor?.organ && !useViewer.getState().arPinned) setArOrgan(anchor.organ);
+      // Losing sight of the card hides the organ but does not forget which one
+      // it was, so it comes straight back.
+      if (anchor?.organ) setArOrgan(anchor.organ);
     });
-  }, [arView]);
+  }, [arCard]);
 
   // ...and load that organ, unless it is the one already open.
   useEffect(() => {
@@ -281,11 +281,11 @@ export function ViewerScreen() {
           <ArBackground active={arView} />
           {content && (
             <div className={s.canvas}>
-              <OrganScene content={arView && arContent ? arContent : content} apiRef={api} ar={arView} />
+              <OrganScene content={arCard && arContent ? arContent : content} apiRef={api} ar={arCard} />
             </div>
           )}
           {!content && <div className={s.loading}>{error ? `Couldn't load this organ: ${error}` : 'Loading model…'}</div>}
-          {effects.labelScale === 1 && !arView && !effects.calm && (
+          {effects.labelScale === 1 && !arView && (
             <div className={s.hint}>🖊️ Point at a structure to name it · hold still to learn about it</div>
           )}
           {arView && <ArHint />}
@@ -299,7 +299,6 @@ export function ViewerScreen() {
               is shown back to them. Not in a lecture - a teacher presenting to a
               room is not the person being read. */}
           {!lectureMode && <ExpressionBadge className={s.affect} />}
-          {!lectureMode && <FocusReward />}
           <ViewTools hasShells={hasShells} />
           {module && content && (
             <div className={s.moduleStrip}>

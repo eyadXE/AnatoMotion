@@ -2,8 +2,8 @@
 
 Read [the shared page](../README.md) first for how the app fits together.
 
-1. **AR.** Hold an organ card up to the camera and the organ stands on it, at
-   its real size. Turn the card and it turns.
+1. **AR.** The organ stands still in the camera picture, and you turn it and zoom
+   it with your hand. It can also stand on an organ card and follow it.
 2. **Heuristic evaluation.** The app scored against the eight VR/AR heuristics
    from the course.
 
@@ -19,12 +19,27 @@ Read [the shared page](../README.md) first for how the app fits together.
 | [`perception/cards/anchor.py`](../../backend/anatomotion_vision/perception/cards/anchor.py) | keeps the organ steady |
 | [`pipeline.py`](../../backend/anatomotion_vision/pipeline.py) | `_update_ar` runs it for each frame |
 | [`useAnchor.ts`](../../frontend/src/features/viewer/useAnchor.ts) | converts the pose for three.js |
-| [`OrganScene.tsx`](../../frontend/src/features/viewer/OrganScene.tsx) | draws the organ, pinned or following |
+| [`OrganScene.tsx`](../../frontend/src/features/viewer/OrganScene.tsx) | draws the organ, standing still or following the card |
 | [`ArBackground.tsx`](../../frontend/src/features/viewer/ArBackground.tsx) | the camera picture behind it |
-| [`ViewTools.tsx`](../../frontend/src/features/viewer/ViewTools.tsx) | the AR, Pin, ⊕, ⊖ and Flip buttons |
-| [`ArHint.tsx`](../../frontend/src/features/viewer/ArHint.tsx) | says what the organ is standing on |
+| [`ViewTools.tsx`](../../frontend/src/features/viewer/ViewTools.tsx) | the AR, Card, ⊕, ⊖ and Flip buttons |
+| [`ArHint.tsx`](../../frontend/src/features/viewer/ArHint.tsx) | says how to turn it, or which card it is on |
 
-## The pipeline
+## Two ways to show the organ
+
+| | Standing still (how it opens) | Following the card (▣ Card) |
+|---|---|---|
+| Where the organ is | in the middle of the camera picture | on the card, at its real size |
+| Turn it | close your fist and move it | turn the card |
+| Zoom | pinch, and push or pull; or + and – | ⊕ and ⊖ |
+| Which organ | the module's | the card's |
+
+It used to open on the card. Every shake of the hand holding the card shook the
+organ, and a blurred frame lost it. Standing still uses the same camera and the
+same gestures as the ordinary 3D view, with the live picture behind it, so there
+is nothing to shake. The service does not even look for a card, which leaves more
+time for the hands.
+
+## The pipeline for following the card
 
 ```mermaid
 flowchart LR
@@ -83,15 +98,15 @@ Each organ's real size is in
 | Button | What it does |
 |---|---|
 | ◳ AR | camera picture on or off |
-| 📌 Pin | keeps the organ where it is, so you can put the card down |
-| ⊕ ⊖ | bigger and smaller, from ¼ to 4 times real size, pinned or not |
-| ⇋ Flip | for webcams that show the organ mirrored |
+| ▣ Card | follow the organ card, or let the organ stand still |
+| ⊕ ⊖ | on a card: bigger and smaller, from ¼ to 4 times real size |
+| ⇋ Flip | on a card: for webcams that show the organ mirrored |
 
 ## How it plugs in
 
 * The card is recognised by [Zeyad's detector](../Zeyad-object-detection/README.md).
   The same card opens a module on the start menu and holds the organ in AR.
-* The card decides the organ: with the heart lesson open, a brain card shows a
+* Following a card, the card decides the organ: with the heart lesson open, a brain card shows a
   brain.
 * The pose travels in the `frame` message as `anchor`. The picture comes from
   `/camera`. Both are switched off unless the AR view is open.
@@ -119,19 +134,20 @@ $$\text{VR-HWI} = \sum_{i=1}^{8} w_i \cdot s_i$$
 
 | Heuristic | Findings | Average severity | Weight | Score |
 |---|---|---|---|---|
-| Perceptual consistency | 4 | 1.00 | 0.14 | 75.0 |
+| Perceptual consistency | 5 | 1.00 | 0.14 | 75.0 |
 | Spatial orientation and navigation | 4 | 0.25 | 0.10 | 93.8 |
 | Interaction naturalness | 5 | 0.60 | 0.16 | 85.0 |
 | Embodiment and agency | 6 | 0.83 | 0.14 | 79.2 |
 | Comfort and safety | 4 | 0.75 | 0.11 | 81.2 |
-| Cognitive load | 5 | 0.60 | 0.13 | 85.0 |
+| Cognitive load | 5 | 1.00 | 0.13 | 75.0 |
 | System transparency and feedback | 6 | 0.17 | 0.12 | 95.8 |
 | Learning and adaptation support | 6 | 0.50 | 0.10 | 87.5 |
-| **VR-HWI** | **40** | | **1.00** | **84.8** |
+| **VR-HWI** | **41** | | **1.00** | **83.5** |
 
-The weakest area is perceptual consistency, because which way round the organ sits
-still depends on the webcam. The single most serious finding is tired arms
-(severity 3), which comes with any mid-air interface.
+The weakest areas are perceptual consistency (the still organ is not attached to
+the room) and cognitive load (the focus animation moves beside the text). The
+single most serious finding is tired arms, severity 3, which comes with any
+mid-air interface.
 
 **Before you hand it in:** the severities are a draft, made from the code, the
 tests and our own use. Open the app, go through the list, and change any number
@@ -161,8 +177,10 @@ By hand: [scenario 4, studying with AR](../../deliverables/01-user-scenarios/04-
 
 ## Questions you may be asked
 
-**Is it real AR without a headset?** Yes: a virtual object fixed to a real one,
-in 3D, live. The screen is the window.
+**Is it real AR without a headset?** With ▣ Card on, yes: a virtual object fixed to
+a real one, in 3D, live. Standing still, the organ is placed over the live picture
+but not attached to anything in the room. We chose that as the start because it is
+steady, and we say so.
 
 **Why a card and not a black and white marker?** The card means something. It is
 also what opens the lesson, so there is one object to carry, not two.

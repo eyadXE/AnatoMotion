@@ -6,17 +6,24 @@ import { useViewer } from './viewerStore';
 import s from './Viewer.module.css';
 
 /**
- * What the AR view is holding the organ on, and what to do if it is holding it
- * on nothing (item 3).
+ * What can be done with the organ in the AR view (item 3).
  *
- * The organ card is the only anchor. An AR view that shows no organ and no
- * reason is the most confusing state in the app, so this always says either
- * what it has found or what to hold up.
+ * Standing still it is worked with the ordinary gestures, and this says which.
+ * Following the card, a view with no organ and no reason would be the most
+ * confusing state in the app, so it says what was found or what to hold up.
  */
 export function ArHint() {
+  const follow = useViewer((v) => v.arCard);
+  return (
+    <div className={s.arHint}>
+      {follow ? <CardHint /> : '✊ Make a fist and move it to turn the organ · 🤏 pinch and push or pull to zoom'}
+    </div>
+  );
+}
+
+function CardHint() {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [organs, setOrgans] = useState<Organ[]>([]);
-  const pinned = useViewer((v) => v.arPinned);
   const scale = useViewer((v) => v.arScale);
 
   useEffect(() => vision.onAnchor(setAnchor), []);
@@ -24,20 +31,7 @@ export function ArHint() {
 
   const name = anchor?.organ ? (organs.find((o) => o.id === anchor.organ)?.name ?? anchor.organ) : null;
   const size = scale === 1 ? 'life size' : `${scale.toFixed(1)}× life size`;
-
-  if (pinned) {
-    return (
-      <div className={s.arHint}>
-        📌 Pinned in place — you can put the card down. {size}. Press ⇋ Flip if it looks mirrored.
-      </div>
-    );
-  }
-  return (
-    <div className={s.arHint}>
-      ◳ AR ·{' '}
-      {anchor
-        ? `On your ${name ?? 'card'} — turn the card and the organ turns. ${size}.`
-        : 'Hold an organ card up to the camera — on your phone, or printed from training/cards/.'}
-    </div>
-  );
+  return anchor
+    ? `▣ On your ${name ?? 'card'} — turn the card and the organ turns. ${size}.`
+    : '▣ Hold an organ card up to the camera — on your phone, or printed from training/cards/.';
 }

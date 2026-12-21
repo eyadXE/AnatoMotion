@@ -97,6 +97,9 @@ class LivePipeline:
         # viewer turns the AR view on.
         arcfg = config.get("ar", {})
         self.ar_enabled = False
+        #: Off: the organ stands still in the picture and only the video is
+        #: needed. On: it follows the organ card, which costs a search per frame.
+        self.ar_follow_card = False
         self.ar_stream_size = tuple(arcfg.get("stream_size", (960, 540)))
         self.ar_stream_quality: int = arcfg.get("stream_quality", 72)
         self.ar_stream_period = 1.0 / arcfg.get("stream_fps", 24)
@@ -430,6 +433,8 @@ class LivePipeline:
                 self.interpreter.set_smoothing(settings["smoothing"])
             if settings.get("penDetector") in ("auto", "color", "yolo"):
                 self._choose_pen_detector(settings["penDetector"])
+            if isinstance(settings.get("arCard"), bool):
+                self.set_ar_card(settings["arCard"])
             if isinstance(settings.get("ar"), bool):
                 self.set_ar(settings["ar"])
 
@@ -631,6 +636,7 @@ class LivePipeline:
                 pen=step.pen,
                 hand=step.hand,
                 pointer_present=step.pointer is not None,
+                face_present=self._face_seen,
                 now=now,
             )
             self._watch_strokes(step, now)
@@ -668,12 +674,13 @@ class LivePipeline:
         gives a true 6-DoF pose from its four corners, and its real size is
         known - so the organ is drawn life-size and turns when the card turns.
 
-        The card search costs about a millisecond and only runs while the AR
-        view is open, which is why it is here rather than in the main loop.
+        The card search only runs when the viewer asks to follow the card. By
+        default the organ stands still in the picture, and all this sends is
+        the video behind it.
         """
         # With nothing in view the filter coasts for a moment and then lets go:
         # the organ never lingers on a card that is no longer there.
-        pose = self.anchor_filter.update(self._card_pose(bgr), now_hint)
+        pose = self.anchor_filter.update(self._card_pose(bgr), now_hint) if self.ar_follow_card else None
         if pose is None:
             self._ar_card_organ = None
         self._anchor = (
@@ -731,6 +738,15 @@ class LivePipeline:
         self._ar_frame = None
         self._next_ar_frame = 0.0
         log.info("AR view %s", "on" if enabled else "off")
+
+    def set_ar_card(self, follow: bool) -> None:
+        """Follow the organ card, or leave the organ standing where it is."""
+        if follow == self.ar_follow_card:
+            return
+        self.ar_follow_card = follow
+        self.anchor_filter.reset()
+        self._ar_card_organ = None
+        self._anchor = None
 
     def _watch_strokes(self, step: Step, now: float) -> None:
         """Feed both trajectories to the $1 watchers (item 5).
