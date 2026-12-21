@@ -20,6 +20,17 @@ interface ViewerState {
   arView: boolean;
   /** Reflect the AR placement left-right; see `anchorMatrix`. */
   arFlip: boolean;
+  /**
+   * Hold the organ where it is and stop following the card.
+   *
+   * Holding a card steady at arm's length is tiring, and every small movement
+   * of the hand moves the organ. Pinning freezes the last good pose so the
+   * card can be put down and the organ examined - which is what a lecturer
+   * wants once it is placed.
+   */
+  arPinned: boolean;
+  /** Size multiplier on top of life size, so an organ can be made bigger to show a room. */
+  arScale: number;
   limitFlash: number; // timestamp of the last time a zoom clamp was hit
   reset: { at: number; yaw: number; pitch: number } | null;
   defaults: { yaw: number; pitch: number };
@@ -32,7 +43,8 @@ interface ViewerState {
     patch: Partial<
       Pick<
         ViewerState,
-        | 'autoRotate' | 'inside' | 'panelOpen' | 'airCommands' | 'arView' | 'arFlip' | 'yaw' | 'pitch' | 'reset'
+        | 'autoRotate' | 'inside' | 'panelOpen' | 'airCommands' | 'arView' | 'arFlip'
+        | 'arPinned' | 'arScale' | 'yaw' | 'pitch' | 'reset'
       >
     >,
   ) => void;
@@ -50,6 +62,8 @@ export const useViewer = create<ViewerState>((set, get) => ({
   airCommands: false,
   arView: false,
   arFlip: false,
+  arPinned: false,
+  arScale: 1,
   limitFlash: 0,
   reset: null,
   defaults: { yaw: 0, pitch: 0 },
@@ -63,6 +77,8 @@ export const useViewer = create<ViewerState>((set, get) => ({
       inside: false,
       airCommands: false,
       arView: false,
+      arPinned: false,
+      arScale: 1,
       reset: null,
       defaults: { yaw, pitch },
     }),

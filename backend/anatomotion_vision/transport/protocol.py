@@ -50,6 +50,7 @@ def frame_message(state: FrameState) -> dict[str, Any]:
                 "quaternion": [round(v, 5) for v in state.anchor.quaternion],
                 "sizeM": round(state.anchor.size_m, 4),
                 "conf": round(state.anchor.conf, 3),
+                "organ": state.anchor.organ,
             }
             if state.anchor
             else None

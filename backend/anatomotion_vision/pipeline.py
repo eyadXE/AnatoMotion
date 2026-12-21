@@ -644,15 +644,21 @@ class LivePipeline:
         The card search costs about a millisecond and only runs while the AR
         view is open, which is why it is here rather than in the main loop.
         """
-        pose = self.anchor_filter.update(self._card_pose(bgr), now_hint)
+        found = self._card_pose(bgr)
+        if found is None:
+            # Nothing in view: let the filter coast, then drop the anchor. The
+            # organ never lingers on a card that is no longer there.
+            self._ar_card_organ = None if self.anchor_filter.update(None, now_hint) is None else self._ar_card_organ
+        pose = self.anchor_filter.update(found, now_hint) if found is not None else self.anchor_filter.update(None, now_hint)
         self._anchor = (
             ARAnchor(
-                source=pose.source,
+                source=pose.source,  # type: ignore[arg-type]
                 position=pose.position,
                 quaternion=pose.quaternion,
                 size_m=pose.size_m,
                 conf=pose.conf,
                 id=pose.id,
+                organ=self._ar_card_organ,
             )
             if pose
             else None

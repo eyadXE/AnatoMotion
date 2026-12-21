@@ -37,12 +37,16 @@ class HandState:
 class ARAnchor:
     """Where the AR object sits, in camera space (Phase IV item 3)."""
 
-    source: Literal["marker", "palm"]
+    source: Literal["card"]
     position: tuple[float, float, float]
     quaternion: tuple[float, float, float, float]
     size_m: float
     conf: float
     id: int | None = None
+    #: Which organ card the pose is sitting on. The viewer shows *this* organ,
+    #: so holding up the brain card puts a brain in your hand whatever module
+    #: happens to be open behind the AR view.
+    organ: str | None = None
 
 
 @dataclass(frozen=True)

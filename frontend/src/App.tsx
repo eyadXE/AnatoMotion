@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from './core/auth';
-import { useContext, useEffects } from './core/context';
+import { contextSnapshot, effectsFor, useContext, useEffects } from './core/context';
 import { sessionHeatmap } from './core/heatmap';
 import { startProfileSync, withoutSync } from './core/profileSync';
 import { routeComponent } from './core/registry';
@@ -143,6 +143,23 @@ export function App() {
       useContext.getState().applyFace(msg);
       sessionHeatmap.observe(msg, useApp.getState().hoveredPart ?? useApp.getState().selectedPart);
     });
+  }, []);
+
+  /**
+   * Item 7: a minute of concentration puts the interface in calm mode.
+   *
+   * Marked on the document rather than threaded through every component,
+   * because what changes is the *chrome* - the bar at the top, the gesture
+   * legend, the hints - and those are laid out by the shell.
+   */
+  useEffect(() => {
+    const apply = () => {
+      const calm = effectsFor(contextSnapshot(useContext.getState())).calm;
+      if (calm) document.documentElement.dataset.calm = 'on';
+      else delete document.documentElement.dataset.calm;
+    };
+    apply();
+    return useContext.subscribe(apply);
   }, []);
 
   useEffect(() => useContext.getState().setRole(user?.role ?? null), [user]);

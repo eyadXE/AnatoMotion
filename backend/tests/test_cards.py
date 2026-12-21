@@ -569,3 +569,33 @@ def test_the_filter_never_spins_the_long_way_round():
     assert abs(abs(out.quaternion[3]) - abs(q[3])) < 1e-6
     # Had the hemisphere not been fixed, interpolating q towards -q would have
     # passed through the identity: a full tumble between two identical poses.
+
+
+def test_the_anchor_names_the_card_it_sits_on():
+    """R2: holding up the brain card puts a brain in your hand, whatever module
+    happens to be open behind the AR view."""
+    from anatomotion_vision.interpretation.frame_source import ARAnchor
+    from anatomotion_vision.transport import protocol
+    from anatomotion_vision.interpretation.frame_source import FrameState
+
+    anchor = ARAnchor(
+        source="card",
+        position=(0.0, 0.0, 0.4),
+        quaternion=(0.0, 0.0, 0.0, 1.0),
+        size_m=0.12,
+        conf=0.9,
+        id=None,
+        organ="brain",
+    )
+    msg = protocol.frame_message(FrameState(anchor=anchor))
+    assert msg["anchor"]["organ"] == "brain"
+    assert msg["anchor"]["source"] == "card"
+
+
+def test_an_anchor_without_a_card_names_no_organ():
+    from anatomotion_vision.interpretation.frame_source import ARAnchor, FrameState
+    from anatomotion_vision.transport import protocol
+
+    anchor = ARAnchor("card", (0.0, 0.0, 0.4), (0.0, 0.0, 0.0, 1.0), 0.12, 0.9)
+    msg = protocol.frame_message(FrameState(anchor=anchor))
+    assert msg["anchor"]["organ"] is None

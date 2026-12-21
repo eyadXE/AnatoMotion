@@ -5,12 +5,13 @@ import { anchorMatrix, CV_TO_THREE, verticalFov } from './useAnchor';
 
 function anchor(patch: Partial<Anchor> = {}): Anchor {
   return {
-    source: 'marker',
-    id: 7,
+    source: 'card',
+    id: null,
     position: [0, 0, 0.6],
     quaternion: [0, 0, 0, 1],
-    sizeM: 0.08,
+    sizeM: 0.12,
     conf: 1,
+    organ: 'heart',
     ...patch,
   };
 }

@@ -6,6 +6,19 @@ import { useViewer, ZOOM_MAX, ZOOM_MIN } from './viewerStore';
 const STEP = 1.25;
 
 /**
+ * AR size limits, as a multiple of the organ's real size.
+ *
+ * Life size is the default and the point: an anatomy class learns something
+ * from a heart being 12 cm. But a lecturer showing a room needs it bigger, and
+ * a small desk needs it smaller, so the multiplier runs from a quarter to four
+ * times and the label always says which it is.
+ */
+const AR_SCALE_MIN = 0.25;
+const AR_SCALE_MAX = 4;
+const AR_SCALE_STEP = 1.3;
+const clampScale = (v: number) => Math.min(AR_SCALE_MAX, Math.max(AR_SCALE_MIN, Math.round(v * 100) / 100));
+
+/**
  * Dwell-able view tools, duplicating the NDH gestures for users without a free
  * second hand (Flexibility; accessibility). At a zoom limit the button
  * disables and the meter flashes (Error prevention + Feedback).
@@ -17,6 +30,8 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
   const airCommands = useViewer((v) => v.airCommands);
   const arView = useViewer((v) => v.arView);
   const arFlip = useViewer((v) => v.arFlip);
+  const arPinned = useViewer((v) => v.arPinned);
+  const arScale = useViewer((v) => v.arScale);
   const limitFlash = useViewer((v) => v.limitFlash);
   const { zoomBy, resetView, set } = useViewer.getState();
   const [flashing, setFlashing] = useState(false);
@@ -51,6 +66,43 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
         selected={arView}
         onSelect={() => set({ arView: !arView })}
       />
+      {/* Pinning holds the organ where it is and stops following the card:
+          holding a card steady at arm's length is tiring, and once the organ
+          is placed a lecturer wants to put the card down. */}
+      {arView && (
+        <GestureButton
+          id="viewer:ar-pin"
+          className={s.tool}
+          label={
+            <>
+              📌<span className={s.toolLabel}>{arPinned ? 'Unpin' : 'Pin'}</span>
+            </>
+          }
+          ariaLabel={arPinned ? 'Unpin: follow the card again' : 'Pin the organ here and put the card down'}
+          selected={arPinned}
+          onSelect={() => set({ arPinned: !arPinned })}
+        />
+      )}
+      {arView && (
+        <GestureButton
+          id="viewer:ar-bigger"
+          className={s.tool}
+          label="⊕"
+          ariaLabel={`Make the organ bigger, now ${arScale.toFixed(1)} times life size`}
+          disabled={arScale >= AR_SCALE_MAX - 1e-6}
+          onSelect={() => set({ arScale: clampScale(arScale * AR_SCALE_STEP) })}
+        />
+      )}
+      {arView && (
+        <GestureButton
+          id="viewer:ar-smaller"
+          className={s.tool}
+          label="⊖"
+          ariaLabel={`Make the organ smaller, now ${arScale.toFixed(1)} times life size`}
+          disabled={arScale <= AR_SCALE_MIN + 1e-6}
+          onSelect={() => set({ arScale: clampScale(arScale / AR_SCALE_STEP) })}
+        />
+      )}
       {/* Which way round the organ sits depends on the webcam and how it is
           mounted, and the difference is obvious the moment you see it - so it
           is a button rather than a guess. Only while AR is on. */}

@@ -60,6 +60,7 @@ export function ViewerScreen() {
     };
   }, [arView]);
   const effects = useEffects();
+
   const lectureMode = useContext((c) => c.lectureMode);
 
   /**
@@ -73,6 +74,40 @@ export function ViewerScreen() {
     return () => ctx.setActivity('browsing');
   }, [lectureMode]);
   const [content, setContent] = useState<OrganContent | null>(null);
+  /**
+   * The organ of the card currently held up, loaded separately from the module.
+   *
+   * In the AR view the card decides what you are holding: show the brain card
+   * and a brain appears, whichever module happens to be open behind it. That
+   * is the whole point of the card being a physical object - picking up a
+   * different one is how you change organs mid-lecture, without touching
+   * anything.
+   */
+  const [arContent, setArContent] = useState<OrganContent | null>(null);
+  const [arOrgan, setArOrgan] = useState<string | null>(null);
+  // Watch which card the AR anchor is sitting on.
+  useEffect(() => {
+    if (!arView) {
+      setArOrgan(null);
+      return;
+    }
+    return vision.onAnchor((anchor) => setArOrgan(anchor?.organ ?? null));
+  }, [arView]);
+
+  // ...and load that organ, unless it is the one already open.
+  useEffect(() => {
+    if (!arOrgan || arOrgan === organId) {
+      setArContent(null);
+      return;
+    }
+    let live = true;
+    void loadOrgan(arOrgan)
+      .then((c) => live && setArContent(c))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [arOrgan, organId]);
   const [module, setModule] = useState<Module | null>(null);
   const [enrolment, setEnrolment] = useState<Enrolment | null>(null);
   const [studied, setStudied] = useState<string[]>([]);
@@ -241,11 +276,11 @@ export function ViewerScreen() {
           <ArBackground active={arView} />
           {content && (
             <div className={s.canvas}>
-              <OrganScene content={content} apiRef={api} ar={arView} />
+              <OrganScene content={arView && arContent ? arContent : content} apiRef={api} ar={arView} />
             </div>
           )}
           {!content && <div className={s.loading}>{error ? `Couldn't load this organ: ${error}` : 'Loading model…'}</div>}
-          {effects.labelScale === 1 && !arView && (
+          {effects.labelScale === 1 && !arView && !effects.calm && (
             <div className={s.hint}>🖊️ Point at a structure to name it · hold still to learn about it</div>
           )}
           {arView && <ArHint />}

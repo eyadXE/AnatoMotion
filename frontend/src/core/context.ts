@@ -58,6 +58,13 @@ export interface ContextState {
   faceVisible: boolean;
   /** Item 8: which part of the interface the gaze is resting on, or null. */
   gazeRegion: string | null;
+  /**
+   * Item 7: how long the face has read as engaged or happy without a break.
+   *
+   * A single frame means nothing; a minute of it means the student has settled
+   * into the material, and that is a situation the interface can respond to.
+   */
+  focusStreakS: number;
   /** Settings → Adaptive behaviour. */
   adaptive: boolean;
 }
@@ -77,6 +84,7 @@ export const DEFAULT_CONTEXT: ContextState = {
   expressionConfidence: 0,
   faceVisible: false,
   gazeRegion: null,
+  focusStreakS: 0,
   adaptive: true,
 };
 
@@ -98,6 +106,11 @@ export interface Effects {
   hint: string | null;
   /** Item 8: the reading panel stays open while it is being read. */
   pinPanel: boolean;
+  /**
+   * Item 7: the student has been focused for a while, so the interface gets
+   * out of the way - hints, prompts and decoration go quiet.
+   */
+  calm: boolean;
   /** Item 7: offer the answer-hint button during a quiz. */
   offerHint: boolean;
 }
@@ -112,6 +125,7 @@ export const NO_EFFECTS: Effects = {
   hint: null,
   pinPanel: false,
   offerHint: false,
+  calm: false,
 };
 
 export interface Rule {
@@ -168,6 +182,25 @@ export const RULES: Rule[] = [
     effect: { autoPause: true },
   },
   // ---- items 7 and 8: the face signals, on the same bus -------------------
+  {
+    /**
+     * A minute of unbroken concentration, and the interface stands back.
+     *
+     * The expression reading had nothing to *do* before this: it was shown and
+     * recorded and that was all. This is the one rule that acts on being well,
+     * rather than on being stuck - hints, pointing prompts and decoration go
+     * quiet, because a student who has settled into the material does not need
+     * to be told how to point at it.
+     *
+     * It obeys the same three rules as everything else here: it announces
+     * itself, Settings turns it off, and no gesture changes meaning.
+     */
+    id: 'deep-focus',
+    because: 'Focused for a minute — the prompts are out of your way. Look up to bring them back.',
+    optional: true,
+    when: (c) => c.activity === 'studying' && c.faceVisible && c.focusStreakS >= FOCUS_CALM_S,
+    effect: { calm: true, hideHoverLabels: false },
+  },
   {
     id: 'looks-stuck',
     because: 'You have been frowning at this for a while — here is a hint.',
@@ -236,6 +269,18 @@ interface ContextStore extends ContextState {
   applyFace: (msg: FaceMsg) => void;
 }
 
+/**
+ * When the last face message arrived, so the streak counts real seconds.
+ *
+ * A gap longer than this is a stall - a hidden tab, a restarted service - and
+ * is not credited to the student as time spent concentrating.
+ */
+const FACE_GAP_S = 0.5;
+
+/** How long concentration has to hold before the interface stands back. */
+export const FOCUS_CALM_S = 60;
+let focusLastAt: number | null = null;
+
 export const useContext = create<ContextStore>((set) => ({
   ...DEFAULT_CONTEXT,
   setActivity: (activity) => set({ activity }),
@@ -244,11 +289,22 @@ export const useContext = create<ContextStore>((set) => ({
   setDueSoon: (dueSoon) => set({ dueSoon }),
   setAdaptive: (adaptive) => set({ adaptive }),
   applyFace: (msg) =>
-    set({
-      expression: msg.present ? msg.expression : 'engaged',
-      expressionConfidence: msg.present ? msg.confidence : 0,
-      faceVisible: msg.present,
-      gazeRegion: msg.gaze?.region ?? null,
+    set((state) => {
+      // Engaged or happy, with a face in view, extends the streak; anything
+      // else - including the face leaving the camera - ends it. Measured from
+      // the face messages themselves, which arrive about ten times a second.
+      const good = msg.present && (msg.expression === 'engaged' || msg.expression === 'happy');
+      const now = performance.now() / 1000;
+      const last = focusLastAt;
+      focusLastAt = now;
+      const step = last === null ? 0 : Math.min(FACE_GAP_S, now - last);
+      return {
+        expression: msg.present ? msg.expression : 'engaged',
+        expressionConfidence: msg.present ? msg.confidence : 0,
+        faceVisible: msg.present,
+        gazeRegion: msg.gaze?.region ?? null,
+        focusStreakS: good ? state.focusStreakS + step : 0,
+      };
     }),
   applyAwareness: (msg) =>
     set({
@@ -277,6 +333,7 @@ export const contextSnapshot = (s: ContextStore): ContextState => ({
   expressionConfidence: s.expressionConfidence,
   faceVisible: s.faceVisible,
   gazeRegion: s.gazeRegion,
+  focusStreakS: s.focusStreakS,
   adaptive: s.adaptive,
 });
 

@@ -89,6 +89,8 @@ function Model({
   const { camera, gl, size } = useThree();
   const anchorRef = useAnchorRef(ar);
   const arMatrix = useMemo(() => new THREE.Matrix4(), []);
+  /** The last pose the card gave us, held so the organ can be pinned in place. */
+  const pinned = useRef<THREE.Matrix4 | null>(null);
   const group = useRef<THREE.Group>(null);
   const state = useRef<{ parts: Map<string, PartMeshes>; pickables: THREE.Mesh[] } | null>(null);
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
@@ -173,8 +175,16 @@ function Model({
       const anchor = anchorRef.current;
       const g = group.current;
       if (g) {
-        if (anchor) {
-          anchorMatrix(anchor, content.organ.realSizeM ?? 0.15, arMatrix, useViewer.getState().arFlip);
+        const vw = useViewer.getState();
+        if (vw.arPinned && pinned.current) {
+          // Pinned: hold the last good pose and ignore the card entirely, so
+          // the card can be put down and the organ examined.
+          g.visible = true;
+          g.matrixAutoUpdate = false;
+          g.matrix.copy(pinned.current);
+          g.matrixWorldNeedsUpdate = true;
+        } else if (anchor) {
+          anchorMatrix(anchor, (content.organ.realSizeM ?? 0.15) * vw.arScale, arMatrix, vw.arFlip);
           g.visible = true;
           g.matrixAutoUpdate = false;
           // Ease towards the new pose: a raw per-frame pose is jittery, and an
@@ -184,6 +194,10 @@ function Model({
           const target = arMatrix.elements;
           for (let i = 0; i < 16; i++) current[i] = (current[i] ?? 0) + ((target[i] ?? 0) - (current[i] ?? 0)) * k;
           g.matrixWorldNeedsUpdate = true;
+          // Remember it, so pinning has something to hold on to even if the
+          // card leaves the frame in the same moment the button is pressed.
+          pinned.current = pinned.current ?? new THREE.Matrix4();
+          pinned.current.copy(g.matrix);
         } else {
           g.visible = false; // nothing to anchor to: show the room, not a floating organ
         }

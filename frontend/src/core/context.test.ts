@@ -178,3 +178,41 @@ describe('expression and gaze rules (items 7 and 8)', () => {
     expect(ids(c)).toEqual([]);
   });
 });
+
+describe('deep focus (item 7)', () => {
+  it('stands back after a minute of concentration', () => {
+    const c = ctx({ activity: 'studying', faceVisible: true, expression: 'engaged', focusStreakS: 61 });
+    expect(ids(c)).toContain('deep-focus');
+    expect(effectsFor(c).calm).toBe(true);
+  });
+
+  it('does nothing before the minute is up', () => {
+    const c = ctx({ activity: 'studying', faceVisible: true, expression: 'engaged', focusStreakS: 40 });
+    expect(ids(c)).not.toContain('deep-focus');
+    expect(effectsFor(c).calm).toBe(false);
+  });
+
+  it('does not stand back during a quiz', () => {
+    // A quiz already hides what it needs to; standing back further would take
+    // away the prompts a student needs to answer.
+    const c = ctx({ activity: 'quiz', faceVisible: true, expression: 'engaged', focusStreakS: 90 });
+    expect(ids(c)).not.toContain('deep-focus');
+  });
+
+  it('does not stand back when the camera cannot see anyone', () => {
+    const c = ctx({ activity: 'studying', faceVisible: false, expression: 'engaged', focusStreakS: 90 });
+    expect(ids(c)).not.toContain('deep-focus');
+  });
+
+  it('is switched off with adaptive behaviour', () => {
+    const c = ctx({ adaptive: false, activity: 'studying', faceVisible: true, focusStreakS: 90 });
+    expect(ids(c)).not.toContain('deep-focus');
+  });
+
+  it('announces itself, like every other rule', () => {
+    const c = ctx({ activity: 'studying', faceVisible: true, expression: 'engaged', focusStreakS: 61 });
+    const rule = RULES.find((r) => r.id === 'deep-focus')!;
+    expect(rule.because.length).toBeGreaterThan(10);
+    expect(effectsFor(c).calm).toBe(true);
+  });
+});

@@ -13,14 +13,16 @@ export type TrackState = 'ok' | 'low' | 'lost';
  * browser flips two axes - see `useAnchor.ts`.
  */
 export interface Anchor {
-  /** `card` is an organ card: the same object that opens a module. */
-  source: 'marker' | 'card' | 'palm';
+  /** Always 'card': the organ card is the only anchor. */
+  source: 'card';
   id: number | null;
   position: [number, number, number];
   quaternion: [number, number, number, number];
-  /** The real size the pose is based on: the marker's edge or the palm's width. */
+  /** The card's real height, in metres: what makes the organ life-size. */
   sizeM: number;
   conf: number;
+  /** Which organ card the pose sits on, so the viewer can show that organ. */
+  organ: string | null;
 }
 
 export interface FrameMsg {
