@@ -52,3 +52,6 @@ frontend/playwright-report/
 # The Phase IV hand-in is committed, documents included
 !deliverables/**/*.pdf
 !deliverables/**/*.docx
+
+# Left by LibreOffice while a document is open
+.~lock.*#
