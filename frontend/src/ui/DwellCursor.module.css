@@ -19,3 +19,10 @@
 .disabled .ring { stroke: var(--text-disabled); }
 .disabled .dot { fill: var(--text-disabled); }
 .strike { stroke: var(--text-disabled); stroke-width: 3; stroke-linecap: round; }
+
+
+/* While gaze calibration runs the cursor is hidden. A dot moving on screen is
+   the one thing guaranteed to pull somebody's eyes, and every frame where they
+   looked at the cursor instead of the target is a sample fitted to the wrong
+   place. */
+:root[data-gaze-calibration="on"] .cursor { display: none; }

@@ -152,7 +152,13 @@ face:                             # Phase IV items 6, 7, 8: one face pipeline, t
     engaged_hold_s: 2.0
   gaze:                           # item 8
     smoothing: 0.35               # gaze is saccadic; the heatmap wants where attention rests
-    ridge: 0.001                  # regularisation for the 5-point calibration fit
+    ridge: 0.001                  # regularisation for the calibration fit
+    sample_max_age_s: 0.6         # a sample older than this is not the current dot's
+    min_samples: 12               # below this a fit is not worth attempting
+    # Mean distance from the dots, as a fraction of the screen, above which the
+    # fit is REFUSED. Reporting "calibrated" over a hopeless mapping is how
+    # this feature came to look broken: it is better to say it failed.
+    max_error: 0.22
 
 ar:                               # Phase IV item 3: the organ anchored in the real world
   # The anchor is the ORGAN CARD (see cards.quad): its four corners and its

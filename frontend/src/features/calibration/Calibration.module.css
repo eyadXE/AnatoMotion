@@ -20,7 +20,23 @@
 .cornerDone { border-style: solid; border-color: var(--success); background: rgb(34 197 94 / 0.15); }
 
 /* Gaze calibration (item 8): five dots, about twenty seconds, once per person */
-.gazeStage { position: relative; width: min(900px, 86vw); height: clamp(260px, 42vh, 440px); }
+/* The dots are measured against the VIEWPORT, never a box on the page: the
+   fit is told they sit at these fractions of the screen, so they have to. */
+.gazeOverlay {
+  position: fixed; inset: 0; z-index: 90;
+  background: var(--bg); pointer-events: none;
+}
+.gazeCount {
+  position: absolute; left: 50%; top: 58%; transform: translateX(-50%);
+  margin: 0; color: var(--text-disabled); font-size: var(--fs-caption);
+}
+.gazeActions { display: flex; gap: var(--space-2); justify-content: center; flex-wrap: wrap; }
+.faceChip {
+  display: inline-block; padding: 6px 14px; border-radius: 999px;
+  font-size: var(--fs-caption); border: var(--bw) solid var(--border);
+}
+.faceOk { color: var(--success); border-color: var(--success); }
+.faceMissing { color: var(--warning); border-color: var(--warning); }
 .gazeDot {
   position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px;
   border-radius: 50%; background: var(--surface-2); border: 2px solid var(--border);

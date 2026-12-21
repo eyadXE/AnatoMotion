@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALERT_COOLDOWN_S, AWAY_S, FocusMonitor } from './focusMonitor';
+import { ALERTS_BEFORE_CLOSING, ALERT_COOLDOWN_S, AWAY_S, FocusMonitor } from './focusMonitor';
 import type { FaceMsg } from '../input/protocol';
 
 function face(opts: { present?: boolean; x?: number; y?: number; calibrated?: boolean } = {}): FaceMsg {
@@ -144,6 +144,43 @@ describe('watching attention during a quiz', () => {
       longestAwayS: 0,
       alerts: 0,
       calibrated: false,
+      endedEarly: false,
     });
+  });
+});
+
+describe('closing the paper', () => {
+  it('warns the first time and does not close', () => {
+    const m = new FocusMonitor();
+    const away = feed(m, face({ x: 1.6 }), AWAY_S + 1, 0);
+    expect(away.alerts.length).toBe(1);
+    expect(m.endedEarly).toBe(false);
+    expect(m.report().endedEarly).toBe(false);
+  });
+
+  it('closes the paper on the second warning', () => {
+    const m = new FocusMonitor();
+    let t = 0;
+    ({ at: t } = feed(m, face({ x: 1.6 }), AWAY_S + 1, t));   // warning one
+    ({ at: t } = feed(m, face(), 4, t));                       // back to the screen
+    ({ at: t } = feed(m, face({ x: 1.6 }), ALERT_COOLDOWN_S + AWAY_S + 1, t));
+    expect(m.alerts).toBeGreaterThanOrEqual(ALERTS_BEFORE_CLOSING);
+    expect(m.endedEarly).toBe(true);
+    expect(m.report().endedEarly).toBe(true);
+  });
+
+  it('a student who never looks away is never closed', () => {
+    const m = new FocusMonitor();
+    feed(m, face(), 120, 0);
+    expect(m.endedEarly).toBe(false);
+    expect(m.report().alerts).toBe(0);
+  });
+
+  it('a reset clears the closing flag', () => {
+    const m = new FocusMonitor();
+    feed(m, face({ x: 1.6 }), AWAY_S + ALERT_COOLDOWN_S + 2, 0);
+    expect(m.endedEarly).toBe(true);
+    m.reset();
+    expect(m.endedEarly).toBe(false);
   });
 });

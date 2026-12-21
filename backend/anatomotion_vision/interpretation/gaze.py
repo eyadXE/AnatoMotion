@@ -182,6 +182,27 @@ REGIONS: dict[str, tuple[float, float, float, float]] = {
 }
 
 
+def fit_error(calibration: "GazeCalibration", samples) -> float:
+    """Mean distance between where the fit lands and where the dot really was.
+
+    In fractions of the screen, so 0.1 means "a tenth of the screen out on
+    average". This is measured on the calibration samples themselves, so it is
+    optimistic - it is a floor on the error, not an estimate of it. That is
+    enough for its job, which is to catch a fit that is hopeless rather than to
+    grade a good one.
+    """
+    import math
+
+    total, n = 0.0, 0
+    for features, target in samples:
+        predicted = calibration.predict(features)
+        if predicted is None:
+            continue
+        total += math.dist(predicted, target)
+        n += 1
+    return total / n if n else float("inf")
+
+
 def on_screen(point: tuple[float, float] | None) -> bool:
     """Is the gaze estimate inside the screen at all.
 

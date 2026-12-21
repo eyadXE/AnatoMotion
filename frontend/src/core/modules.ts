@@ -22,6 +22,8 @@ export interface FocusReport {
   longestAwayS: number;
   alerts: number;
   calibrated: boolean;
+  /** The invigilation closed the paper rather than the student finishing it. */
+  endedEarly: boolean;
 }
 
 export interface ModuleResult {

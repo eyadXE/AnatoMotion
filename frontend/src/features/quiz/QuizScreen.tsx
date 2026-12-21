@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { useContext } from '../../core/context';
-import { ALERT_TEXT, FocusMonitor, type FocusReason } from '../../core/focusMonitor';
+import { ALERT_TEXT, ALERTS_BEFORE_CLOSING, FocusMonitor, type FocusReason } from '../../core/focusMonitor';
 import { sessionHeatmap } from '../../core/heatmap';
 import { speak } from '../../core/sound';
 import { vision } from '../../input';
@@ -24,6 +24,8 @@ import s from './Quiz.module.css';
 const FEEDBACK_MS = 1400;
 /** How long the "look back" banner stays up after the alert is spoken. */
 const ALERT_BANNER_MS = 5000;
+/** Said out loud when the invigilation closes the paper. */
+const CLOSING_TEXT = 'You looked away again. Your quiz has been handed in.';
 
 interface Answer {
   questionId: string;
@@ -66,6 +68,8 @@ export function QuizScreen() {
   const [alert, setAlert] = useState<FocusReason | null>(null);
   /** R5: the quiz does not begin until the student has seen what is watched. */
   const [started, setStarted] = useState(false);
+  /** The invigilation ended the paper rather than the student finishing it. */
+  const [closed, setClosed] = useState(false);
   const gazeReady = useAuth((st) => Boolean(st.profile?.calibration?.gaze));
 
   const api = useRef<SceneApi | null>(null);
@@ -104,6 +108,19 @@ export function QuizScreen() {
     const off = vision.onFace((msg) => {
       const reason = monitor.observe(msg);
       if (!reason) return;
+
+      // Second warning: the paper closes. The student was told the first time
+      // and it happened again, so this is a pattern rather than a glance.
+      // It is handed in with whatever was answered - taking the paper away
+      // and also throwing the answers away would be two punishments.
+      if (monitor.alerts >= ALERTS_BEFORE_CLOSING) {
+        speak(CLOSING_TEXT);
+        log({ event: 'adaptation', rule: 'quiz-attention:closed', because: CLOSING_TEXT });
+        setClosed(true);
+        setDone(true);
+        return;
+      }
+
       speak(ALERT_TEXT[reason]);
       log({ event: 'adaptation', rule: `quiz-attention:${reason}`, because: ALERT_TEXT[reason] });
       setAlert(reason);
@@ -224,6 +241,8 @@ export function QuizScreen() {
       // Item 7: the questions they looked stuck on. Item 8: where they looked,
       // and how much of the quiz they spent looking at it at all.
       confused: [...confused.current],
+      // Item 8: where they looked, and how much of the quiz they spent
+      // looking at it. The heatmap goes with every paper, finished or closed.
       attention: sessionHeatmap.toJSON(),
       focus: focus.current.report(),
       durationS,
@@ -307,7 +326,10 @@ export function QuizScreen() {
     );
   }
 
-  if (done && !handedIn) {
+  // A closed paper submits itself: there is nothing left to decide.
+  if (closed && !handedIn && !submitted.current) handIn();
+
+  if (done && !handedIn && !closed) {
     const answered = answers.length;
     return (
       <Screen crumbs={['Module', module?.name ?? '…', 'Hand in']}>
@@ -340,10 +362,18 @@ export function QuizScreen() {
           <div className={s.score}>
             {score}/{questions.length}
           </div>
+          {closed && (
+            <p className={s.closedNote} role="alert">
+              Your attention left the quiz twice after a warning, so it was handed in early. Your teacher can see
+              the answers you had given and where you were looking.
+            </p>
+          )}
           <p className={s.scoreSub}>
-            {score === questions.length
-              ? 'Every structure identified.'
-              : 'Your teacher can see this result and how long it took.'}
+            {closed
+              ? `Answered ${answers.length} of ${questions.length} before the quiz closed.`
+              : score === questions.length
+                ? 'Every structure identified.'
+                : 'Your teacher can see this result and how long it took.'}
           </p>
           <div className={s.review}>
             {questions.map((q, i) => {

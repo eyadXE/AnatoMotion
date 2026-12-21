@@ -25,7 +25,7 @@ from .interpretation.frame_source import ARAnchor, FrameState, ServiceStatus
 from .interpretation.gestures.base import Continuous, GestureEvent
 from .interpretation.interpreter import Interpreter, Step
 from .interpretation.affect import AffectReader
-from .interpretation.gaze import GazeEstimator, on_screen, region_at
+from .interpretation.gaze import GazeEstimator, fit_error, gaze_features, on_screen, region_at
 from .perception.cards import (
     AnchorFilter,
     AnchorFilterConfig,
@@ -114,11 +114,21 @@ class LivePipeline:
         self.face_tracker: FaceTracker | None = None
         self.face_identifier: FaceIdentifier | None = None
         self.affect = AffectReader(fcfg.get("affect", {}))
+        gcfg = fcfg.get("gaze", {})
+        #: A calibration sample older than this is not this dot's.
+        self.gaze_sample_max_age_s: float = gcfg.get("sample_max_age_s", 0.6)
+        self.gaze_min_samples: int = gcfg.get("min_samples", 12)
+        #: Mean distance from the dots, as a fraction of the screen, above
+        #: which the fit is refused rather than reported as a success.
+        self.gaze_max_error: float = gcfg.get("max_error", 0.22)
         self.gaze = GazeEstimator(fcfg.get("gaze", {}))
         self._face_thread: threading.Thread | None = None
         self._face_stop = threading.Event()
         self._face_seen = False
         self._gaze_point: tuple[float, float] | None = None
+        #: The newest gaze feature vector the face thread computed, and when.
+        self._gaze_features: Any | None = None
+        self._gaze_features_at: float = -1e9
         self._gaze_samples: list[tuple[Any, tuple[float, float]]] = []
 
         acfg = config.get("actions", {})
@@ -212,6 +222,19 @@ class LivePipeline:
             self._face_seen = face is not None
             self.affect.observe(face.blendshapes if face else None, now)
             self._gaze_point = self.gaze.update(face.landmarks if face else None)
+            # Calibration reads these rather than running its own detection.
+            # One MediaPipe landmarker in VIDEO mode will not take timestamps
+            # from two threads: the websocket thread calling detect() on the
+            # same object raced this one, and the dropped frames came back as
+            # "face not visible" in the middle of a calibration.
+            if face is not None:
+                try:
+                    self._gaze_features = gaze_features(face.landmarks)
+                    self._gaze_features_at = now
+                except Exception:  # noqa: BLE001 - a bad frame must not stop the thread
+                    self._gaze_features = None
+            else:
+                self._gaze_features = None
             self._face_stop.wait(period)
 
     def face_state(self) -> dict[str, Any]:
@@ -448,24 +471,29 @@ class LivePipeline:
 
         if action == "gaze":
             screen = msg.get("screen") or {}
-            tracker = self._build_face_tracker()
-            frame = self.camera.latest()
-            if tracker is None or frame is None:
-                return {"step": "gaze", "status": "fail", "detail": "no camera"}
             try:
                 target = (float(screen["x"]), float(screen["y"]))
             except (KeyError, TypeError, ValueError):
                 return {"step": "gaze", "status": "fail", "detail": "bad target"}
-            face = tracker.detect(frame.image, frame.t_capture)
-            features = gaze_features(face.landmarks) if face else None
-            if features is None:
+            if not 0.0 <= target[0] <= 1.0 or not 0.0 <= target[1] <= 1.0:
+                # The dot has to be where it says it is, in fractions of the
+                # whole screen. A target outside that range means the browser
+                # measured a box instead, and the whole fit would be skewed.
+                return {"step": "gaze", "status": "fail", "detail": "target off screen"}
+            features = self._gaze_features
+            age = time.monotonic() - self._gaze_features_at
+            if features is None or age > self.gaze_sample_max_age_s:
                 return {"step": "gaze", "status": "fail", "detail": "face not visible"}
             self._gaze_samples.append((features, target))
             return {"step": "gaze", "status": "ok", "detail": f"{len(self._gaze_samples)} samples"}
 
         # gaze_fit
-        if len(self._gaze_samples) < 4:
-            return {"step": "gaze", "status": "fail", "detail": "not enough samples"}
+        if len(self._gaze_samples) < self.gaze_min_samples:
+            return {
+                "step": "gaze",
+                "status": "fail",
+                "detail": f"only {len(self._gaze_samples)} samples",
+            }
         try:
             calibration = GazeCalibration.from_samples(
                 self._gaze_samples, ridge=self.face_cfg.get("gaze", {}).get("ridge", 1e-3)
@@ -473,10 +501,30 @@ class LivePipeline:
         except (ValueError, Exception) as exc:  # noqa: BLE001 - a singular fit must not kill the wizard
             log.warning("gaze fit failed: %s", exc)
             return {"step": "gaze", "status": "fail", "detail": "could not fit"}
+
+        # A fit always returns *something*. Measuring how far it lands from the
+        # dots the person actually looked at is the only way to tell a usable
+        # mapping from a useless one, and saying "calibrated" over a useless
+        # one is how this feature came to look broken.
+        error = fit_error(calibration, self._gaze_samples)
+        if error > self.gaze_max_error:
+            log.warning("gaze fit rejected: mean error %.3f of the screen", error)
+            return {
+                "step": "gaze",
+                "status": "fail",
+                "detail": f"too inaccurate ({error * 100:.0f}% of the screen off)",
+                "error": round(error, 4),
+            }
         self.gaze.set_calibration(calibration.weights)
         self._gaze_samples = []
-        log.info("gaze calibrated")
-        return {"step": "gaze", "status": "ok", "detail": "fitted", "weights": calibration.weights}
+        log.info("gaze calibrated: mean error %.1f%% of the screen", error * 100)
+        return {
+            "step": "gaze",
+            "status": "ok",
+            "detail": "fitted",
+            "weights": calibration.weights,
+            "error": round(error, 4),
+        }
 
     def calibrate(self, msg: dict[str, Any]) -> dict[str, Any] | None:
         action = msg.get("action")

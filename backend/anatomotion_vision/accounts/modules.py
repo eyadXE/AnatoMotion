@@ -74,6 +74,10 @@ def _focus(raw: Any) -> dict[str, Any] | None:
         "longestAwayS": seconds("longestAwayS"),
         "alerts": count("alerts"),
         "calibrated": bool(raw.get("calibrated")),
+        # The invigilation closed the paper: the student was warned once and
+        # looked away again. Recorded because a short score with this flag
+        # means something different from a short score without it.
+        "endedEarly": bool(raw.get("endedEarly")),
     }
 
 

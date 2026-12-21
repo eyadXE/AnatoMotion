@@ -123,3 +123,15 @@
   flex-wrap: wrap;
   justify-content: center;
 }
+
+/* The paper was closed by the invigilation, not finished by the student. */
+.closedNote {
+  margin: 0 auto var(--space-2);
+  max-width: 42rem;
+  padding: var(--space-2);
+  border: 2px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warning) 14%, var(--surface));
+  color: var(--text);
+  font-size: var(--fs-caption);
+}

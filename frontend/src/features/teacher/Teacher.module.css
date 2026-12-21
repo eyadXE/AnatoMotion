@@ -96,3 +96,20 @@
 .focusPoor {
   color: var(--warning);
 }
+
+/* A paper the invigilation closed. */
+.closedEarly {
+  display: block;
+  margin-top: 2px;
+  color: var(--warning);
+  font-weight: 700;
+  font-size: calc(var(--fs-caption) * 0.85);
+}
+
+/* Item 8: the gaze heatmap travels with every sat paper. */
+.heatCell { display: grid; justify-items: center; gap: 2px; }
+.heatLabel,
+.heatNone {
+  color: var(--text-disabled);
+  font-size: calc(var(--fs-caption) * 0.78);
+}

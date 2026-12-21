@@ -599,6 +599,7 @@ def test_focus_figures_are_stored_with_the_result(modules, teacher, student):
         "longestAwayS": 6.2,
         "alerts": 2,
         "calibrated": True,
+        "endedEarly": False,
     }
 
 
@@ -621,3 +622,24 @@ def test_a_result_without_focus_figures_is_still_accepted(modules, teacher, stud
     modules.set_quiz(teacher, "liver", student.id, True)
     stored = modules.record_result(student, "liver", {"score": 1, "total": 1})
     assert stored["focus"] is None
+
+
+def test_a_paper_closed_by_the_invigilation_is_recorded_as_such(modules, teacher, student):
+    """A short score because the paper was closed is not the same as a short
+    score because the student answered badly, so the teacher is told which."""
+    modules.add(teacher, "lungs", student.id)
+    modules.set_quiz(teacher, "lungs", student.id, True)
+    stored = modules.record_result(
+        student,
+        "lungs",
+        {"score": 1, "total": 8, "focus": {"lookAways": 2, "alerts": 2, "endedEarly": True}},
+    )
+    assert stored["focus"]["endedEarly"] is True
+    assert stored["score"] == 1
+
+
+def test_a_normal_result_is_not_flagged_as_ended_early(modules, teacher, student):
+    modules.add(teacher, "lungs", student.id)
+    modules.set_quiz(teacher, "lungs", student.id, True)
+    stored = modules.record_result(student, "lungs", {"score": 7, "total": 8, "focus": {"lookAways": 0}})
+    assert stored["focus"]["endedEarly"] is False

@@ -55,6 +55,8 @@ export interface CalibrationMsg {
   corner?: 'tl' | 'br';
   /** Phase IV item 8: the fitted gaze mapping, returned by `gaze_fit`. */
   weights?: number[][];
+  /** How far the fit lands from the dots, as a fraction of the screen. */
+  error?: number;
 }
 
 /** Expression states (Phase IV item 7). Measurements of facial movement, not emotions. */

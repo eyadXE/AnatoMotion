@@ -26,6 +26,16 @@
  */
 import type { FaceMsg } from '../input/protocol';
 
+/**
+ * How many spoken warnings a student gets before the paper is closed.
+ *
+ * One. The first time attention leaves the exam the app says so out loud and
+ * nothing else happens; the second time it hands the paper in. Two chances is
+ * enough to tell a glance from a pattern, and a warning that never has a
+ * consequence is not a warning.
+ */
+export const ALERTS_BEFORE_CLOSING = 2;
+
 /** Attention must be gone this long before it counts at all. */
 export const AWAY_S = 2.5;
 /** And this long again before the alert repeats, so it cannot nag. */
@@ -43,6 +53,8 @@ export interface FocusReport {
   alerts: number;
   /** False means the gaze half is guesswork: the student never calibrated. */
   calibrated: boolean;
+  /** The invigilation closed the paper rather than the student finishing it. */
+  endedEarly: boolean;
 }
 
 export type FocusReason = 'off_screen' | 'no_face';
@@ -61,6 +73,8 @@ export class FocusMonitor {
   longestAwayS = 0;
   alerts = 0;
   calibrated = false;
+  /** True once the invigilation has decided the paper should end. */
+  endedEarly = false;
   /** Why attention is away right now, or null if it is not. */
   reason: FocusReason | null = null;
 
@@ -73,6 +87,7 @@ export class FocusMonitor {
     this.lookAways = this.alerts = 0;
     this.longestAwayS = 0;
     this.calibrated = false;
+    this.endedEarly = false;
     this.reason = null;
   }
 
@@ -134,6 +149,7 @@ export class FocusMonitor {
     if (now - this.lastAlertAt >= ALERT_COOLDOWN_S) {
       this.lastAlertAt = now;
       this.alerts += 1;
+      if (this.alerts >= ALERTS_BEFORE_CLOSING) this.endedEarly = true;
       return away;
     }
     return null;
@@ -150,6 +166,7 @@ export class FocusMonitor {
       longestAwayS: Math.round(longest * 10) / 10,
       alerts: this.alerts,
       calibrated: this.calibrated,
+      endedEarly: this.endedEarly,
     };
   }
 }

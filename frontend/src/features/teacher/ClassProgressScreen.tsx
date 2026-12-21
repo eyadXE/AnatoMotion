@@ -124,9 +124,14 @@ export function ClassProgressScreen() {
                               {/* R10: shown whatever was measured. Hiding it
                                   when the student skipped gaze calibration made
                                   the whole feature look missing. */}
+                              {result?.focus?.endedEarly && (
+                                <small className={s.closedEarly}>
+                                  ⚠ Closed early — attention left the quiz twice after a warning
+                                </small>
+                              )}
                               {result?.focus && (
                                 <small
-                                  className={`${s.focus} ${result.focus.lookAways >= 3 ? s.focusPoor : ''}`}
+                                  className={`${s.focus} ${result.focus.lookAways >= 3 || result.focus.endedEarly ? s.focusPoor : ''}`}
                                 >
                                   👁{' '}
                                   {result.focus.calibrated
@@ -142,7 +147,12 @@ export function ClassProgressScreen() {
                               )}
                             </span>
                             {attention?.samples ? (
-                              <HeatmapView data={attention} width={140} height={79} />
+                              <span className={s.heatCell}>
+                                <HeatmapView data={attention} width={150} height={84} />
+                                <small className={s.heatLabel}>where they looked</small>
+                              </span>
+                            ) : result ? (
+                              <small className={s.heatNone}>no gaze recorded</small>
                             ) : null}
                           </span>
                         );
