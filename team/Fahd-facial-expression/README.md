@@ -14,7 +14,7 @@ read, and changes the screen when that helps.
 | [`config/default.yaml`](../../backend/config/default.yaml) | every threshold, under `face: affect:` |
 | [`core/context.ts`](../../frontend/src/core/context.ts) | the rules: which state changes what |
 | [`ExpressionBadge.tsx`](../../frontend/src/ui/ExpressionBadge.tsx) | shows the student what was read |
-| [`FocusGlow.tsx`](../../frontend/src/ui/FocusGlow.tsx) | the colourful animation for staying focused |
+| [`FocusMessage.tsx`](../../frontend/src/ui/FocusMessage.tsx) | the message for staying focused |
 
 ## The model
 
@@ -44,7 +44,7 @@ flowchart LR
 
 | State | Read from | What the app does |
 |---|---|---|
-| **engaged** | none of the others | after 10 seconds, the screen comes alive with colour |
+| **engaged** | none of the others | after 30 seconds, a kind message appears |
 | **happy** | mouth corners up | counts as focused |
 | **sad** | mouth corners down **and** inner brows up | shown; ends the focus count |
 | **confused** | brows down with a squint, or brows very low | offers a hint |
@@ -83,31 +83,28 @@ closed = sum(1 for _, v in eye_history if v >= 0.60)
 perclos = closed / len(eye_history)                # 0.25 or more means tired
 ```
 
-## Ten seconds of focus
+## Thirty seconds of focus
 
-The brief asks for an interface that adapts to the emotion. After 10 seconds of
-*engaged* or *happy*, while studying:
+The brief asks for an interface that adapts to the emotion. After 30 seconds of
+*engaged* or *happy*, while studying, a short message with an emoji appears:
 
-* coloured light moves around the edges of the screen;
-* stars, hearts and balloons float up the sides, more of them after 30 and 60
-  seconds;
-* kind words appear, and a banner says why.
+> 🌟 Great focus — keep going!
 
-It lasts as long as the focus does. Two seconds of looking confused, or of being
-out of view, end it.
+It stays for 30 seconds and leaves. A new stretch of focus earns a new one. Two
+seconds of looking confused, or of being out of view, end the stretch.
 
 ```ts
 { id: 'deep-focus',
-  when: (c) => c.activity === 'studying' && c.focusStreakS >= 10,
+  when: (c) => c.activity === 'studying' && c.focusStreakS >= 30 && c.focusStreakS < 60,
   effect: { celebrate: true } }
 ```
 
 Losing the face for less than two seconds does not restart the count. A blink or
-a passing hand does that all the time, and the ten seconds would never arrive.
+a passing hand does that all the time.
 
-The first version faded the menus after a minute. It worked, and nobody noticed,
-so it was replaced. The middle of the screen stays clear for the organ, and it
-never runs in a quiz or a lecture.
+This took three tries, and that is worth telling. Fading the menus after a minute
+worked, but nobody noticed. Colour and floating shapes were noticed, but were too
+much beside the text. One message is seen, and then it is gone.
 
 ## How it plugs in
 

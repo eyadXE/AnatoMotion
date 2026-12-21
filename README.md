@@ -91,7 +91,7 @@ continues after 2.5 s.
 | 4 | YOLO pen detection — works with **any** pen, no coloured cap (needs a trained model) | [04-yolo-pen.md](docs/requirements/04-yolo-pen.md) |
 | 5 | **Air-drawn commands**: ◯ reset · ✓ confirm · ✗ clear · ? help · → previous · ← next | [05-dollar-actions.md](docs/requirements/05-dollar-actions.md) |
 | 6 | Sign in by looking at the camera | [06-face-id.md](docs/requirements/06-face-id.md) |
-| 7 | The app notices when you look stuck or tired, comes alive with colour after ten seconds of focus, and the teacher sees which quiz question confused the class | [07-expression.md](docs/requirements/07-expression.md) |
+| 7 | The app notices when you look stuck or tired, says something kind after thirty seconds of focus, and the teacher sees which quiz question confused the class | [07-expression.md](docs/requirements/07-expression.md) |
 | 8 | **Gaze in the quiz**: a spoken reminder when you look away, the quiz closes the second time, and the teacher gets the heatmap | [08-gaze-heatmap.md](docs/requirements/08-gaze-heatmap.md) |
 
 The AR view needs nothing but the camera. To have the organ follow a card, use one from

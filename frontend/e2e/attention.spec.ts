@@ -177,32 +177,39 @@ test('looking away twice closes the quiz, and the teacher sees where they looked
   await context.close();
 });
 
-test('ten seconds of focus bring the screen alive, and frowning settles it', async ({ page, request }) => {
+test('thirty seconds of focus bring one message, which leaves after thirty more', async ({ page, request }) => {
+  test.setTimeout(100_000);
   await resetModules(request);
   await giveModule(request, 'omar', 'heart');
   await withProfile(request, 'omar', { done: true, gaze: WEIGHTS });
   const signals = await Signals.on(page);
+  await page.clock.install();
   await signInAs(page, request, 'omar', 'study123');
   await tap(page, /My modules/);
   await tap(page, /Open the Heart module/);
   await expect(page.getByText(/Point at a structure to name it/)).toBeVisible({ timeout: 20_000 });
 
-  const glow = page.getByTestId('focus-glow');
-  signals.stream(face());
-  await page.waitForTimeout(6000);
-  await expect(glow).toHaveCount(0);
-  signals.stream(face({ present: false })); // a face lost for a moment is not a break
-  await page.waitForTimeout(500);
-  signals.stream(face());
-  await expect(glow).toBeVisible({ timeout: 6500 });
-  await expect(page.getByText(/focused for 10 seconds/)).toBeVisible();
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: 'test-results/focus-glow.png' });
+  // Time is wound on between the camera's messages, so a minute of them does
+  // not take a minute.
+  const message = page.getByTestId('focus-message');
+  const watch = async (expression: string, seconds: number) => {
+    for (let i = 0; i < seconds / 0.4; i++) {
+      signals.send(face({ expression }));
+      await page.clock.fastForward(400);
+    }
+  };
+  await watch('engaged', 25);
+  await expect(message).toHaveCount(0);
+  await watch('engaged', 9);
+  await expect(message).toBeVisible();
+  await expect(message).toContainText('🌟');
+  await watch('engaged', 32);
+  await expect(message).toHaveCount(0);
 
-  // It never takes the pen: the tools underneath still work.
-  await tap(page, /AR view off/);
-  await expect(page.getByText(/Make a fist and move it/)).toBeVisible();
-
-  signals.stream(face({ expression: 'confused' }));
-  await expect(glow).toHaveCount(0, { timeout: 4000 });
+  // A new stretch of focus earns a new one, and frowning ends it early.
+  await watch('confused', 3);
+  await watch('engaged', 35);
+  await expect(message).toContainText('😊');
+  await watch('confused', 3);
+  await expect(message).toHaveCount(0);
 });

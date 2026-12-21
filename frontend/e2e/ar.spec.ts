@@ -114,6 +114,10 @@ test('the organ stands still in the room, and turns and zooms by hand', async ({
   const still = await organPixels(page);
   expect(still).toBeGreaterThan(200);
   const before = await organLayer(page);
+  // It stands to the left, whole, and leaves the middle to the person's face.
+  const columns = before.flatMap((v, i) => (i % 4 === 3 && v > 40 ? [((i - 3) / 4) % 240] : []));
+  expect(Math.min(...columns) / 240).toBeGreaterThan(0.01);
+  expect(Math.max(...columns) / 240).toBeLessThan(0.45);
   expect(changed(before, await organLayer(page))).toBe(0);
 
   // A card waved about does nothing to it.

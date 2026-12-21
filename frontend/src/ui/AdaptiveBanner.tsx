@@ -31,6 +31,7 @@ export function AdaptiveBanner() {
     if (!fresh) return;
     announced.current.add(fresh.id);
     log({ event: 'adaptation', rule: fresh.id, because: fresh.because });
+    if (fresh.speaksForItself) return; // it is its own announcement
     setMessage(fresh.because);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setMessage(null), SHOW_MS);

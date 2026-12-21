@@ -11,7 +11,7 @@ import { interaction, startInput, stopInput, vision } from './input';
 import { log } from './core/logger';
 import { AdaptiveBanner } from './ui/AdaptiveBanner';
 import { DwellCursor } from './ui/DwellCursor';
-import { FocusGlow } from './ui/FocusGlow';
+import { FocusMessage } from './ui/FocusMessage';
 import { Banners, ConfirmDialog, HoldProgress, PauseOverlay, Toast } from './ui/Overlays';
 import './core/logger';
 
@@ -195,7 +195,7 @@ export function App() {
   return (
     <>
       <Screen key={`${route.name}:${route.params?.organ ?? ''}`} />
-      <FocusGlow />
+      <FocusMessage />
       <Banners trackingScreen={!NO_TRACKING_BANNER.has(route.name)} />
       <AdaptiveBanner />
       <HoldProgress />

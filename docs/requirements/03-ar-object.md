@@ -15,8 +15,8 @@ the smoothing are tested without a webcam.
 
 ---
 
-> **How it opens now.** The organ stands still in the middle of the camera
-> picture and is turned and zoomed with the ordinary gestures. Following the card,
+> **How it opens now.** The organ stands still to the left in the camera
+> picture, leaving the middle to the person's face, and is turned and zoomed with the ordinary gestures. Following the card,
 > which most of this document describes, is a choice: the **▣ Card** button.
 > A hand holding a card is never still, and in use the organ shook with it.
 

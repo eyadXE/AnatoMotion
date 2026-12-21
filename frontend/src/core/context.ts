@@ -106,7 +106,7 @@ export interface Effects {
   hint: string | null;
   /** Item 8: the reading panel stays open while it is being read. */
   pinPanel: boolean;
-  /** Item 7: the student is focused, so the screen comes alive with colour. */
+  /** Item 7: the student has been focused, so the screen says something nice. */
   celebrate: boolean;
   /** Item 7: offer the answer-hint button during a quiz. */
   offerHint: boolean;
@@ -129,6 +129,8 @@ export interface Rule {
   id: string;
   /** Shown to the user when the rule fires. Always phrased as cause → effect. */
   because: string;
+  /** What it does is already a message on screen, so the banner stays quiet. */
+  speaksForItself?: boolean;
   /** Switched off by Settings → Adaptive behaviour: Off. Activity rules are not. */
   optional: boolean;
   when: (c: ContextState) => boolean;
@@ -181,17 +183,16 @@ export const RULES: Rule[] = [
   // ---- items 7 and 8: the face signals, on the same bus -------------------
   {
     /**
-     * Ten seconds of concentration, and the screen says so in colour.
-     *
-     * This used to fade the menus after a minute. It worked, and nobody could
-     * see it: an adaptation too quiet to notice is the same as none. It is the
-     * one rule that answers being *well* rather than being stuck, so it can
-     * afford to be cheerful. The drawing is in `ui/FocusGlow.tsx`.
+     * Thirty seconds of concentration are answered with one kind message, which
+     * stays for thirty seconds and goes. Once for each stretch of focus: a
+     * reward that never leaves is one more thing to look at. The message itself
+     * is in `ui/FocusMessage.tsx`.
      */
     id: 'deep-focus',
-    because: 'You have been focused for 10 seconds — this one is for you. Keep going!',
+    because: 'You have been focused for 30 seconds. Keep going!',
+    speaksForItself: true,
     optional: true,
-    when: (c) => c.activity === 'studying' && c.focusStreakS >= FOCUS_S,
+    when: (c) => c.activity === 'studying' && c.focusStreakS >= FOCUS_S && c.focusStreakS < FOCUS_S + FOCUS_SHOWN_S,
     effect: { celebrate: true },
   },
   {
@@ -270,8 +271,10 @@ interface ContextStore extends ContextState {
  */
 const FACE_GAP_S = 0.5;
 
-/** How long concentration has to hold before the screen celebrates it. */
-export const FOCUS_S = 10;
+/** How long concentration has to hold before the screen says something nice. */
+export const FOCUS_S = 30;
+/** And how long that stays. */
+export const FOCUS_SHOWN_S = 30;
 /**
  * A break shorter than this does not end the streak. The camera drops a face
  * for a frame or two all the time - a blink, a hand passing - and starting the

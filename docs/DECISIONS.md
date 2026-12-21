@@ -682,3 +682,8 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      student who had put the pen down to read.
 205. **The gaze region has to hold for a second.** At the edge of the reading panel it flickered, and
      the banner announced it over forty times in one session.
+206. **Focus is answered with one message: after 30 seconds, for 30 seconds, once per stretch.**
+     This replaces the colour and floating shapes of 203, which were too much beside the text.
+207. **In the still AR view the organ stands left of centre and a little smaller.** The person is in
+     the middle of the camera picture and wants to see both. The camera's view is shifted, not the
+     organ, so it turns about its own middle and pointing at a structure still works.

@@ -20,6 +20,13 @@ const NEUTRAL = new THREE.Color('#8C96AA');
 const FADE = 0.35; // other parts fade to 35 % when one is selected
 const GHOST = 0.12; // shells in "Show inside" view
 const BASE_FOV = 40;
+/**
+ * Standing still in the AR view, the organ is drawn this far left of centre (a
+ * share of the width) and this much further away: the person looking at the
+ * screen is in the middle of the camera picture, and wants to see both.
+ */
+const ASIDE_SHIFT = 0.25;
+const ASIDE_DISTANCE = 1.35;
 //: Must match `ar.fov_deg` in backend/config/default.yaml, or the organ drifts
 //: off the marker towards the edges of the frame.
 const CAMERA_FOV_DEG = 60;
@@ -81,10 +88,12 @@ function Model({
   content,
   apiRef,
   ar,
+  aside,
 }: {
   content: OrganContent;
   apiRef: MutableRefObject<SceneApi | null>;
   ar: boolean;
+  aside: boolean;
 }) {
   const { camera, gl, size } = useThree();
   const anchorRef = useAnchorRef(ar);
@@ -166,6 +175,7 @@ function Model({
        * placed by the anchor pose rather than orbited.
        */
       const perspective = camera as THREE.PerspectiveCamera;
+      if (perspective.view?.enabled) perspective.clearViewOffset();
       const fov = verticalFov(CAMERA_FOV_DEG, size.width / Math.max(size.height, 1));
       if (Math.abs(perspective.fov - fov) > 0.01) {
         perspective.fov = fov;
@@ -212,6 +222,19 @@ function Model({
       perspective.updateProjectionMatrix();
     }
 
+    // Moving the *view* rather than the organ: it still turns about its own
+    // middle, and picking a structure still works, because both go through the
+    // camera's projection.
+    const lens = camera as THREE.PerspectiveCamera;
+    if (aside) {
+      const shift = Math.round(size.width * ASIDE_SHIFT);
+      if (!lens.view?.enabled || lens.view.offsetX !== shift || lens.view.fullHeight !== size.height) {
+        lens.setViewOffset(size.width, size.height, shift, 0, size.width, size.height);
+      }
+    } else if (lens.view?.enabled) {
+      lens.clearViewOffset();
+    }
+
     if (v.autoRotate) useViewer.setState({ yaw: v.yaw + dt * 20 });
 
     let yaw = v.yaw;
@@ -230,7 +253,7 @@ function Model({
     c.yaw += (yaw - c.yaw) * k;
     c.pitch += (Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch)) - c.pitch) * k;
     c.zoom += (v.zoom - c.zoom) * k;
-    const dist = content.organ.defaultCamera.distance / c.zoom;
+    const dist = (content.organ.defaultCamera.distance * (aside ? ASIDE_DISTANCE : 1)) / c.zoom;
     const yr = THREE.MathUtils.degToRad(c.yaw);
     const pr = THREE.MathUtils.degToRad(c.pitch);
     camera.position.set(dist * Math.cos(pr) * Math.sin(yr), dist * Math.sin(pr), dist * Math.cos(pr) * Math.cos(yr));
@@ -268,11 +291,14 @@ export function OrganScene({
   content,
   apiRef,
   ar = false,
+  aside = false,
 }: {
   content: OrganContent;
   apiRef: MutableRefObject<SceneApi | null>;
   /** Phase IV item 3: place the organ on the organ card instead of orbiting it. */
   ar?: boolean;
+  /** Draw it left of centre, leaving the middle of the picture to the person. */
+  aside?: boolean;
 }) {
   return (
     <Canvas camera={{ fov: BASE_FOV, near: 0.02, far: 50, position: [0, 0, 3] }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }}>
@@ -280,7 +306,7 @@ export function OrganScene({
       <directionalLight position={[2.5, 3, 4]} intensity={1.6} />
       <directionalLight position={[-3, 1, -4]} intensity={1.1} color="#9fdcff" />
       <directionalLight position={[0, -3, 2]} intensity={0.35} />
-      <Model content={content} apiRef={apiRef} ar={ar} />
+      <Model content={content} apiRef={apiRef} ar={ar} aside={aside} />
     </Canvas>
   );
 }

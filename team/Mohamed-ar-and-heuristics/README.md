@@ -28,7 +28,7 @@ Read [the shared page](../README.md) first for how the app fits together.
 
 | | Standing still (how it opens) | Following the card (▣ Card) |
 |---|---|---|
-| Where the organ is | in the middle of the camera picture | on the card, at its real size |
+| Where the organ is | to the left, so your face stays clear in the middle | on the card, at its real size |
 | Turn it | close your fist and move it | turn the card |
 | Zoom | pinch, and push or pull; or + and – | ⊕ and ⊖ |
 | Which organ | the module's | the card's |
@@ -139,15 +139,15 @@ $$\text{VR-HWI} = \sum_{i=1}^{8} w_i \cdot s_i$$
 | Interaction naturalness | 5 | 0.60 | 0.16 | 85.0 |
 | Embodiment and agency | 6 | 0.83 | 0.14 | 79.2 |
 | Comfort and safety | 4 | 0.75 | 0.11 | 81.2 |
-| Cognitive load | 5 | 1.00 | 0.13 | 75.0 |
+| Cognitive load | 5 | 0.80 | 0.13 | 80.0 |
 | System transparency and feedback | 6 | 0.17 | 0.12 | 95.8 |
 | Learning and adaptation support | 6 | 0.50 | 0.10 | 87.5 |
-| **VR-HWI** | **41** | | **1.00** | **83.5** |
+| **VR-HWI** | **41** | | **1.00** | **84.1** |
 
-The weakest areas are perceptual consistency (the still organ is not attached to
-the room) and cognitive load (the focus animation moves beside the text). The
-single most serious finding is tired arms, severity 3, which comes with any
-mid-air interface.
+The weakest area is perceptual consistency: standing still, the organ is not
+attached to the room, and following a card it can still wobble. The single most
+serious finding is tired arms, severity 3, which comes with any mid-air
+interface.
 
 **Before you hand it in:** the severities are a draft, made from the code, the
 tests and our own use. Open the app, go through the list, and change any number

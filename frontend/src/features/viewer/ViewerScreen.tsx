@@ -281,7 +281,7 @@ export function ViewerScreen() {
           <ArBackground active={arView} />
           {content && (
             <div className={s.canvas}>
-              <OrganScene content={arCard && arContent ? arContent : content} apiRef={api} ar={arCard} />
+              <OrganScene content={arCard && arContent ? arContent : content} apiRef={api} ar={arCard} aside={arView && !arCard} />
             </div>
           )}
           {!content && <div className={s.loading}>{error ? `Couldn't load this organ: ${error}` : 'Loading model…'}</div>}

@@ -98,7 +98,7 @@ Each rule is a row: a condition, an effect, and a sentence for the user.
 | `dim-room` | too dark | asks for more light |
 | `unsteady-tracking` | tracking is shaky | selecting takes longer |
 | `stepped-away` | no pen and no face in view for 20 s | pauses |
-| `deep-focus` | 10 s of focus | colour, shapes and kind words |
+| `deep-focus` | 30 s of focus | a kind message, for 30 s |
 | `looks-stuck`, `looks-confused` | confused face | a hint |
 | `looks-frustrated` | frustrated face | selecting takes longer |
 | `looks-tired` | tired face | suggests a break |

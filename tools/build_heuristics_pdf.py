@@ -167,11 +167,9 @@ HEURISTICS = [
         "findings": [
             ("At most four main actions per screen, and at most six organ cards per "
              "view, following Hick's law.", 0, "SPEC 3.3."),
-            ("Ten seconds of focus bring coloured light to the edges, shapes floating up the "
-             "sides and a few kind words. It rewards attention and also competes for it, next to "
-             "the reading panel.", 2,
-             "Requested by the team. The middle of the screen stays clear, it never runs in a "
-             "quiz or a lecture, and Settings turns it off."),
+            ("Thirty seconds of focus bring one short message with an emoji, which leaves after "
+             "thirty more. It rewards attention, and for a moment it also asks for some.", 1,
+             "It never appears in a quiz or a lecture, and Settings turns it off."),
             ("The gesture legend is always on screen. It is necessary - the vocabulary "
              "is learned, not discovered - but it is permanent text furniture of the "
              "kind the heuristic warns against.", 2,
@@ -433,8 +431,8 @@ def write(doc, prefix=""):
     lowest = [h["name"].lower() for h in ranked if average(h) == average(ranked[-1])]
     para(doc, f"AnatoMotion scores {total:.1f} on the VR-HWI. The strongest domain is "
               f"{ranked[0]['name'].lower()}. The weakest: {' and '.join(sorted(lowest))}. The AR organ "
-              "is steady but not fixed to the room, and the focus animation shares the screen with the "
-              "reading. The single most severe finding is elsewhere, in comfort and safety. Mid-air "
+              "is steady but not fixed to the room, following a card can still wobble or come out "
+              "mirrored, and there is no spatial sound. The single most severe finding is elsewhere, in comfort and safety. Mid-air "
               "interaction makes people hold their arms up, and interface design can shorten that but "
               "not remove it.")
     para(doc, "The two findings most worth acting on are both about learned rather than natural "

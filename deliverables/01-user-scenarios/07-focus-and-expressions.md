@@ -31,13 +31,12 @@
 6. **Relax, then open your mouth wide, like a yawn, and hold it** for six seconds.
    *Expect:* *tired*, and a banner suggesting a break.
 
-7. **Now just study, face in view, for ten seconds.**
-   *Expect:* the screen comes alive: coloured light around the edges, stars and
-   hearts floating up the sides, kind words, and a banner saying why. The organ
-   stays clear, and the pen still works.
+7. **Now just study, face in view, for thirty seconds.**
+   *Expect:* one message with an emoji near the top, such as "🌟 Great focus —
+   keep going!". It leaves by itself after about thirty seconds.
 
-8. **Frown again, or leave the camera's view.** *Expect:* it fades away within about
-   two seconds.
+8. **Frown for three seconds, relax, and study for thirty more.** *Expect:* a new
+   message. Frown while it is up, and it leaves early.
 
 9. **Settings → Adaptive behaviour → Off**, then try step 3 again.
    *Expect:* the badge still reports, but the screen no longer changes.
@@ -46,7 +45,7 @@
 
 - Every expression that changed the screen said so, and said why.
 - Happy and sad were reported but moved nothing.
-- Ten seconds of focus was answered with something you could not miss.
+- Thirty seconds of focus was answered with one kind word, and then left alone.
 
 ## Record
 
@@ -58,8 +57,8 @@
 | 4 Frustrated, slower selecting | | |
 | 5 Sad | | |
 | 6 Tired, suggests a break | | |
-| 7 Colour after ten seconds | | |
-| 8 It ends | | |
+| 7 Message after thirty seconds, then gone | | |
+| 8 A new stretch, a new message | | |
 | 9 Off means off | | |
 
 **If one never shows:** write down which, and what you did with your face. Each

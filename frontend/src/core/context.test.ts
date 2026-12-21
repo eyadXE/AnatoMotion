@@ -5,6 +5,7 @@ import {
   effectsFor,
   FOCUS_GRACE_S,
   FOCUS_S,
+  FOCUS_SHOWN_S,
   NO_EFFECTS,
   RULES,
   type ContextState,
@@ -186,24 +187,25 @@ describe('expression and gaze rules (items 7 and 8)', () => {
 describe('deep focus (item 7)', () => {
   const studying = { activity: 'studying', faceVisible: true, expression: 'engaged' } as const;
 
-  it('celebrates ten seconds of concentration, and says why', () => {
-    const c = ctx({ ...studying, focusStreakS: FOCUS_S });
-    expect(ids(c)).toContain('deep-focus');
-    expect(effectsFor(c).celebrate).toBe(true);
-    expect(RULES.find((r) => r.id === 'deep-focus')!.because).toMatch(/10 seconds/);
+  it('answers thirty seconds of concentration', () => {
+    expect(effectsFor(ctx({ ...studying, focusStreakS: FOCUS_S - 1 })).celebrate).toBe(false);
+    expect(effectsFor(ctx({ ...studying, focusStreakS: FOCUS_S })).celebrate).toBe(true);
   });
 
-  it('does nothing before that', () => {
-    expect(effectsFor(ctx({ ...studying, focusStreakS: FOCUS_S - 1 })).celebrate).toBe(false);
+  it('goes away after thirty more, and does not come back in the same stretch', () => {
+    expect(effectsFor(ctx({ ...studying, focusStreakS: FOCUS_S + FOCUS_SHOWN_S - 1 })).celebrate).toBe(true);
+    for (const s of [FOCUS_S + FOCUS_SHOWN_S, 120, 600]) {
+      expect(effectsFor(ctx({ ...studying, focusStreakS: s })).celebrate).toBe(false);
+    }
   });
 
   it('never moves anything during a quiz or a lecture', () => {
-    expect(ids(ctx({ ...studying, activity: 'quiz', focusStreakS: 90 }))).not.toContain('deep-focus');
-    expect(ids(ctx({ ...studying, activity: 'lecture', focusStreakS: 90 }))).not.toContain('deep-focus');
+    expect(ids(ctx({ ...studying, activity: 'quiz', focusStreakS: FOCUS_S }))).not.toContain('deep-focus');
+    expect(ids(ctx({ ...studying, activity: 'lecture', focusStreakS: FOCUS_S }))).not.toContain('deep-focus');
   });
 
   it('is switched off with adaptive behaviour', () => {
-    expect(ids(ctx({ ...studying, adaptive: false, focusStreakS: 90 }))).not.toContain('deep-focus');
+    expect(ids(ctx({ ...studying, adaptive: false, focusStreakS: FOCUS_S }))).not.toContain('deep-focus');
   });
 });
 
@@ -230,9 +232,9 @@ describe('what the camera says, steadied', () => {
   const at = (region: string) => face({ gaze: { x: 0.5, y: 0.5, region, onScreen: true } });
 
   it('a face lost for a moment does not start the count again', () => {
-    watch(face(), 6);
+    watch(face(), 16);
     watch(face({ present: false }), 0.5);
-    watch(face(), 5);
+    watch(face(), 15);
     expect(streak()).toBeGreaterThanOrEqual(FOCUS_S);
   });
 

@@ -22,8 +22,8 @@
    **Pinch and push/pull.** *Expect:* it zooms.
 
 4. **Switch on AR: point at ◳ AR in the tools.**
-   *Expect:* the camera picture appears, and the organ stands **still** in the
-   middle of it. No card is needed.
+   *Expect:* the camera picture appears, and the organ stands **still** to the
+   left, with your face clear in the middle. No card is needed.
 
 5. **Make a fist and move your hand.** *Expect:* the organ turns in place.
 
