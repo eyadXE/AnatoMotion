@@ -6,6 +6,10 @@
 
 ---
 
+> **Since this was written** the password form was removed: the face is the only
+> way in, and the role is chosen first. See [01-crud-accounts.md](01-crud-accounts.md).
+> Passwords below survive only for the browser tests, which have no camera.
+
 ## 1. What it does
 
 Instead of typing a username and password, you look at the camera and the app

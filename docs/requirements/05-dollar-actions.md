@@ -19,7 +19,7 @@ drawn with the pen (the object) and two swept with the hand (the skeleton):
 | **✓** tick | pen — *object* | Confirm / submit |
 | **✗** cross | pen — *object* | Clear the selection |
 | **?** question mark | pen — *object* | What can I do here? |
-| **→** sweep right | hand — *skeleton* | Back |
+| **→** sweep right | hand — *skeleton* | Previous structure |
 | **←** sweep left | hand — *skeleton* | Next structure |
 
 Both halves of the rubric are covered by **one recogniser reading two
@@ -195,7 +195,7 @@ wiring can be tested without a camera.
 ## 6. Demo script
 
 1. `scripts/dev.sh` and sign in as a student.
-2. Library → the legend shows **→ Sweep your hand right = Back**. Sweep; you go back.
+2. There is no back gesture: it was removed as unreliable. *Back* is a button.
 3. Open an organ → press **✎ Air commands** → the legend grows four pen strokes.
 4. Draw a **?** in the air → the app lists what the strokes do.
 5. Draw a **◯** after spinning the model → the view resets.

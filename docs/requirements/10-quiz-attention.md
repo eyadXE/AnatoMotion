@@ -98,6 +98,23 @@ export const ALERT_COOLDOWN_S = 8;  // and this long again before it repeats
 Eyes move constantly. At a shorter threshold the alert fires on a blink or a
 glance at the legend bar, and an invigilator that cries wolf gets ignored.
 
+### The second look-away closes the quiz
+
+```ts
+if (this.lookAways >= LOOK_AWAYS_BEFORE_CLOSING) this.endedEarly = true;   // 2
+```
+
+It counts **look-aways, not reminders**: one long look-away repeats its reminder
+every eight seconds but is still one. It is over when attention has been back
+for a second (`BACK_S`), so a flicker at the edge of the screen cannot turn one
+into two. The quiz then hands itself in with the answers given so far, and the
+teacher sees "Closed early".
+
+**The bug behind "no alert".** The service only sent the `face` message when it
+changed. Somebody who has left the camera never changes, so one message went out
+and the timer here stopped. It is now repeated at least every 0.2 s
+(`FACE_HEARTBEAT_S`).
+
 ### The alert is spoken
 
 ```ts
@@ -122,7 +139,7 @@ instead, before the quiz starts.
 ### What is kept
 
 ```ts
-{ onScreenPct, facePresentPct, lookAways, longestAwayS, alerts, calibrated }
+{ onScreenPct, facePresentPct, lookAways, longestAwayS, alerts, calibrated, endedEarly }
 ```
 
 Four figures and two counts. Never a trace of where the eyes went moment by

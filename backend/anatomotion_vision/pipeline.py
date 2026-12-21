@@ -118,9 +118,17 @@ class LivePipeline:
         #: A calibration sample older than this is not this dot's.
         self.gaze_sample_max_age_s: float = gcfg.get("sample_max_age_s", 0.6)
         self.gaze_min_samples: int = gcfg.get("min_samples", 12)
+        #: ...and they must come from this many different dots, or the mapping
+        #: is a guess about every part of the screen nobody looked at.
+        self.gaze_min_dots: int = gcfg.get("min_dots", 7)
         #: Mean distance from the dots, as a fraction of the screen, above
         #: which the fit is refused rather than reported as a success.
         self.gaze_max_error: float = gcfg.get("max_error", 0.22)
+        #: Pen and hand tracking stand down until this moment. Every calibration
+        #: sample pushes it forward, so it lapses on its own if the browser goes
+        #: away half-way through and tracking can never be left switched off.
+        self.gaze_quiet_s: float = gcfg.get("quiet_s", 2.0)
+        self._gaze_quiet_until = -1e9
         self.gaze = GazeEstimator(fcfg.get("gaze", {}))
         self._face_thread: threading.Thread | None = None
         self._face_stop = threading.Event()
@@ -260,6 +268,11 @@ class LivePipeline:
             ),
             "gazeCalibrated": self.gaze.calibrated,
         }
+
+    @property
+    def calibrating_gaze(self) -> bool:
+        """True while the gaze dots are on screen: pen and hands stand down."""
+        return time.monotonic() < self._gaze_quiet_until
 
     def set_gaze_calibration(self, weights: list[list[float]] | None) -> None:
         self.gaze.set_calibration(weights)
@@ -450,7 +463,7 @@ class LivePipeline:
         self._listener = cb
 
     def _calibrate_gaze(self, action: str, msg: dict[str, Any]) -> dict[str, Any] | None:
-        """The five-dot gaze calibration (Phase IV item 8).
+        """The nine-dot gaze calibration (Phase IV item 8).
 
         The browser shows a dot, says where it is, and asks for samples; the
         features are computed here, because they come from the face mesh. After
@@ -462,6 +475,7 @@ class LivePipeline:
         if action == "gaze_reset":
             self._gaze_samples = []
             self.gaze.set_calibration(None)
+            self._gaze_quiet_until = time.monotonic() + self.gaze_quiet_s
             return {"step": "gaze", "status": "ok", "detail": "reset"}
 
         if action == "gaze_set":
@@ -470,6 +484,7 @@ class LivePipeline:
             return None  # restoring a saved calibration is silent
 
         if action == "gaze":
+            self._gaze_quiet_until = time.monotonic() + self.gaze_quiet_s
             screen = msg.get("screen") or {}
             try:
                 target = (float(screen["x"]), float(screen["y"]))
@@ -487,12 +502,14 @@ class LivePipeline:
             self._gaze_samples.append((features, target))
             return {"step": "gaze", "status": "ok", "detail": f"{len(self._gaze_samples)} samples"}
 
-        # gaze_fit
-        if len(self._gaze_samples) < self.gaze_min_samples:
+        # gaze_fit: the eyes are done with, so the pen may come back at once.
+        self._gaze_quiet_until = -1e9
+        dots = len({target for _, target in self._gaze_samples})
+        if len(self._gaze_samples) < self.gaze_min_samples or dots < self.gaze_min_dots:
             return {
                 "step": "gaze",
                 "status": "fail",
-                "detail": f"only {len(self._gaze_samples)} samples",
+                "detail": f"only {len(self._gaze_samples)} samples from {dots} dots",
             }
         try:
             calibration = GazeCalibration.from_samples(
@@ -574,6 +591,16 @@ class LivePipeline:
                     self._publish_lost(time.monotonic())
                 continue
             seq = frame.seq
+            if self.calibrating_gaze:
+                # The eyes are being measured. A pen pointer or a hand gesture
+                # arriving now can only do harm: it moves something on screen,
+                # which is what the eyes follow, and it takes processor time
+                # from the face thread. Nothing is detected and nothing is
+                # reported until the dots are finished - including presence, or
+                # "no pen for 20 s" would pause the app in the middle of it.
+                last_t = time.monotonic()
+                self._stand_down(last_t)
+                continue
             try:
                 hands = self.tracker.detect(frame.image, frame.t_capture) if self.tracker else []
                 # The YOLO detector needs the hands: a box covers the whole pen,
@@ -644,12 +671,11 @@ class LivePipeline:
         The card search costs about a millisecond and only runs while the AR
         view is open, which is why it is here rather than in the main loop.
         """
-        found = self._card_pose(bgr)
-        if found is None:
-            # Nothing in view: let the filter coast, then drop the anchor. The
-            # organ never lingers on a card that is no longer there.
-            self._ar_card_organ = None if self.anchor_filter.update(None, now_hint) is None else self._ar_card_organ
-        pose = self.anchor_filter.update(found, now_hint) if found is not None else self.anchor_filter.update(None, now_hint)
+        # With nothing in view the filter coasts for a moment and then lets go:
+        # the organ never lingers on a card that is no longer there.
+        pose = self.anchor_filter.update(self._card_pose(bgr), now_hint)
+        if pose is None:
+            self._ar_card_organ = None
         self._anchor = (
             ARAnchor(
                 source=pose.source,  # type: ignore[arg-type]
@@ -700,6 +726,7 @@ class LivePipeline:
             return
         self.ar_enabled = enabled
         self.anchor_filter.reset()
+        self._ar_card_organ = None
         self._anchor = None
         self._ar_frame = None
         self._next_ar_frame = 0.0
@@ -777,13 +804,17 @@ class LivePipeline:
         return self.context.snapshot().as_dict()
 
     def _publish_lost(self, t: float) -> None:
-        """Camera gone: cancel any gesture in progress and report nothing tracked."""
+        """Camera gone: report nobody there, and nothing tracked."""
         self.context.observe(pen="lost", hand="lost", pointer_present=False, now=t)
+        self._preview = None
+        self._stand_down(t)
+
+    def _stand_down(self, t: float) -> None:
+        """Cancel any gesture in progress and report no pen and no hand."""
         with self._lock:
             step = self.interpreter.step([], t)
             self._events.extend(step.events)
             self._state = FrameState()
-            self._preview = None
         if self._listener:
             self._listener()
 

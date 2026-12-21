@@ -56,6 +56,29 @@ describe('InteractionManager', () => {
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
+  it('does not choose whatever appears under a pen that has not moved', () => {
+    // Every quiz question brings new answer buttons. A pen resting where the
+    // last answer was used to answer the next question, and the one after it.
+    const first = vi.fn();
+    const next = vi.fn();
+    const remove = im.register({ id: 'answer', onSelect: first }, () => rect(100, 100, 400, 120));
+    im.pointer(150, 150);
+    advance(900);
+    expect(first).toHaveBeenCalledTimes(1);
+
+    remove(); // the next question, with a new button in the same place
+    advance(50);
+    im.register({ id: 'answer', onSelect: next }, () => rect(100, 100, 400, 120));
+    im.pointer(156, 154); // a hand is never perfectly still
+    advance(5000);
+    expect(next).not.toHaveBeenCalled();
+
+    im.pointer(300, 150); // pointing at it on purpose
+    advance(50);
+    advance(900);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
   it('applies a 400 ms cooldown after any select', () => {
     const a = vi.fn();
     const b = vi.fn();

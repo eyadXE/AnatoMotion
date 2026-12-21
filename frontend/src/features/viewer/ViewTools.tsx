@@ -64,7 +64,7 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
         }
         ariaLabel={arView ? 'AR view on: back to the 3D view' : 'AR view off: show the organ in the room'}
         selected={arView}
-        onSelect={() => set({ arView: !arView })}
+        onSelect={() => set({ arView: !arView, arPinned: false })}
       />
       {/* Pinning holds the organ where it is and stops following the card:
           holding a card steady at arm's length is tiring, and once the organ

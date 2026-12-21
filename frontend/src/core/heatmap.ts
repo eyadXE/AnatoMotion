@@ -177,6 +177,3 @@ export function drawHeatmap(canvas: HTMLCanvasElement, data: HeatmapData | Heatm
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
 }
-
-/** The session's heatmap. One per page load, reset when a session starts. */
-export const sessionHeatmap = new Heatmap();

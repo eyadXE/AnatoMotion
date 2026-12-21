@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { PREVIEW_URL } from '../../app.config';
+import { api } from '../../core/api';
 import { useAuth } from '../../core/auth';
-import { useApp } from '../../core/store';
+import { currentRoute, useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
 import { usePointerSource, useServiceState, vision } from '../../input';
 import { B, useBindings } from '../../input/bindings';
@@ -23,7 +24,9 @@ const REPLY_TIMEOUT_MS = 1500;
  */
 export function CalibrationScreen() {
   useScreen('calibration');
-  const [step, setStep] = useState(0);
+  /** Opened from the quiz for the gaze step alone: do that, then go back to it. */
+  const gazeOnly = useApp((st) => currentRoute(st).params?.step === 'gaze');
+  const [step, setStep] = useState(gazeOnly ? 3 : 0);
   const settings = useApp((st) => st.settings);
   const setSetting = useApp((st) => st.setSetting);
   const setPersisted = useApp((st) => st.setPersisted);
@@ -33,8 +36,23 @@ export function CalibrationScreen() {
   const service = useServiceState();
 
   const role = useAuth((st) => st.user?.role);
+  const back = useApp((st) => st.back);
   const finish = () => {
     setPersisted({ calibrated: true });
+    // Remember it with the person too. Only this machine knew before, and
+    // signing in replaced that with the profile's answer - so the wizard came
+    // back at every single sign-in.
+    const { user, profile, setProfile } = useAuth.getState();
+    if (user) {
+      if (profile) setProfile({ ...profile, calibration: { ...profile.calibration, done: true } });
+      void api(`/users/${user.id}/profile`, { method: 'PUT', body: { calibration: { done: true } } }).catch(
+        () => undefined, // offline: this machine still remembers
+      );
+    }
+    if (gazeOnly) {
+      back();
+      return;
+    }
     const next = role === 'teacher' ? 'teacher' : 'home';
     replace({ name: tutorialDone ? next : 'tutorial' });
   };
@@ -77,7 +95,11 @@ export function CalibrationScreen() {
           ) : (
             <span className={s.light}>☀ Lighting OK</span>
           )}
-          <GestureButton id="cal:skip" label="Skip, use defaults" className={s.skip} onSelect={skip} />
+          {/* The gaze step has its own Skip, and takes it away while the dots
+              run: one left here could be dwelled on by a hidden cursor. */}
+          {step < 3 && (
+            <GestureButton id="cal:skip" label="Skip, use defaults" className={s.skip} onSelect={skip} />
+          )}
         </div>
       </div>
     </Screen>

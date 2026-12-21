@@ -47,7 +47,3 @@
   box-shadow: 0 0 0 10px rgb(45 212 191 / 0.18);
 }
 .gazeDotDone { background: var(--success); border-color: var(--success); opacity: 0.55; }
-.textButton {
-  background: none; border: 0; color: var(--text-muted); font: inherit;
-  font-size: var(--fs-caption); text-decoration: underline; cursor: pointer; padding: 8px;
-}

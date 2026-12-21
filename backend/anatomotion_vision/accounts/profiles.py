@@ -25,7 +25,7 @@ from .jsonfile import lock_for, read_json, write_json
 
 DEFAULT_PROFILE: dict[str, Any] = {
     "settings": None,  # None = use the app defaults
-    "calibration": {"box": None, "gaze": None},
+    "calibration": {"box": None, "gaze": None, "done": False},
     "progress": {"lastOrgan": None, "tutorialDone": False, "partsViewed": [], "sessions": 0},
     "notebook": {},
     #: Phase IV item 8: the accumulated attention heatmap for this person.

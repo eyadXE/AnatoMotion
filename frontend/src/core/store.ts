@@ -34,7 +34,7 @@ export const isDeskRoute = (name: RouteName): boolean => DESK_ROUTES.has(name);
 
 export interface Route {
   name: RouteName;
-  params?: { organ?: string; module?: string };
+  params?: { organ?: string; module?: string; step?: 'gaze' };
 }
 
 export interface ConfirmRequest {
@@ -47,7 +47,7 @@ export interface ConfirmRequest {
 /** The slice of a backend profile the app store cares about. */
 export interface ProfileShape {
   settings?: Record<string, unknown> | null;
-  calibration?: { box?: number[] | null };
+  calibration?: { box?: number[] | null; done?: boolean };
   progress?: { lastOrgan?: string | null; tutorialDone?: boolean };
 }
 
@@ -145,7 +145,7 @@ export const useApp = create<AppState>((set, get) => ({
   /** Apply a signed-in user's stored profile: their settings and their progress. */
   hydrateFromProfile: (profile) => {
     const next: Partial<AppState> = {
-      calibrated: profile.calibration?.box != null,
+      calibrated: profile.calibration?.done === true || profile.calibration?.box != null,
       tutorialDone: !!profile.progress?.tutorialDone,
       lastOrgan: profile.progress?.lastOrgan ?? null,
     };

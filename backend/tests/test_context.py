@@ -242,13 +242,15 @@ async def test_a_page_joining_a_session_learns_the_face_state_at_once(face_clien
     assert kinds == ["status", "awareness", "face"]
 
 
-async def test_the_face_state_is_not_repeated_while_it_is_unchanged(face_client):
+async def test_an_unchanged_face_is_repeated_slowly_not_with_every_frame(face_client):
+    # A slow heartbeat, because the quiz times an absence from these messages
+    # (see test_transport.py) - but nothing like the thirty-a-second of `frame`.
     client, source = face_client
     async with client.ws_connect("/ws") as ws:
         for _ in range(3):
             await ws.receive()  # status, awareness, face
-        seen = [json.loads((await ws.receive()).data)["type"] for _ in range(8)]
-        assert "face" not in seen
+        seen = [json.loads((await ws.receive()).data)["type"] for _ in range(20)]
+        assert seen.count("face") <= seen.count("frame") / 3
 
         source.face = {**source.face, "expression": "confused"}
         for _ in range(12):

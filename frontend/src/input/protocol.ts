@@ -177,7 +177,8 @@ export type ClientMsg =
       action: 'start' | 'corner' | 'reset' | 'gaze' | 'gaze_fit' | 'gaze_set' | 'gaze_reset';
       corner?: 'tl' | 'br';
       screen?: { x: number; y: number };
-      weights?: number[][];
+      /** null forgets the mapping: nobody is signed in, or they never calibrated. */
+      weights?: number[][] | null;
     }
   | {
       v: 1;

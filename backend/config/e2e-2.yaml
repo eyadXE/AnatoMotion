@@ -1,0 +1,10 @@
+# A second test service, so two halves of the browser suite can run side by side.
+# Same as e2e.yaml with its own port and its own accounts: neither half can see
+# or overwrite the other's.
+server:
+  port: 8767
+
+accounts:
+  dir: data/e2e-2
+  seed_demo: true
+  teacher_code: TEACH-2026

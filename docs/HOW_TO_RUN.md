@@ -171,6 +171,9 @@ cd training && uv run python check_live.py
 ## Tests
 
 ```bash
+scripts/test-all.sh                     # everything below except the browser, about 15 s
+scripts/test-all.sh --e2e               # and the browser tests, a few minutes
+
 cd backend && uv run pytest -q          # the vision service
 cd frontend && npm test                  # the browser logic
 cd frontend && npx playwright test       # the whole app, end to end

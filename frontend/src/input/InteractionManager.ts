@@ -6,7 +6,9 @@
  * - G1 pinch-tap: instant select of the hovered target.
  * - G6 thumbs-up: confirms the hovered target if it allows it (dialogs, calibration).
  * - After any select: 400 ms cooldown, and the cursor must leave that target
- *   before it can dwell-select it again (no "Midas touch").
+ *   before it can dwell-select it again (no "Midas touch"). It must also have
+ *   *moved*: whatever a selection brings up under a resting pen - the next quiz
+ *   question, a dialog - is not chosen until the person points at it.
  * - Magnetism: within 24 px of a target edge the cursor eases 30 % toward its centre.
  * - Pointer lost: hover and dwell reset, so nothing is selected by accident.
  * - Layers: while a modal (pause, confirm) is open only its targets are live.
@@ -69,6 +71,8 @@ interface Entry {
 
 export const DRIFT_PX = 18;
 export const COOLDOWN_MS = 400;
+/** How far the cursor must travel after a select before holding still counts again. */
+export const REARM_PX = 48;
 export const MAGNET_PX = 24;
 export const MAGNET_STRENGTH = 0.3;
 export const PICK_HYSTERESIS_MS = 120;
@@ -88,6 +92,7 @@ export class InteractionManager {
   private lastTick = 0;
   private cooldownUntil = 0;
   private mustLeave: string | null = null; // key of the last selected target
+  private restingAt: { x: number; y: number } | null = null; // where the last select happened
   private listeners = new Set<(s: CursorState) => void>();
   private selectListeners = new Set<(e: SelectEvent) => void>();
   private state: CursorState = { x: 0, y: 0, visible: false, mode: 'idle', progress: 0, hoverId: null, hoverSub: null };
@@ -161,6 +166,7 @@ export class InteractionManager {
     }
     const { x, y } = this.applyMagnetism(this.raw.x, this.raw.y);
     this.cursor = { x, y };
+    if (this.restingAt && Math.hypot(x - this.restingAt.x, y - this.restingAt.y) > REARM_PX) this.restingAt = null;
     const hit = this.hitTest(x, y, t);
     this.setHover(hit);
     this.advanceDwell(t, dt);
@@ -233,7 +239,7 @@ export class InteractionManager {
     if (e.opts.disabled || !e.opts.onSelect) return false;
     if (!Number.isFinite(this.dwellTimeFor(e))) return false;
     if (e.opts.pick && (this.hover?.sub === null || e.opts.dwellSubs === false)) return false;
-    if (t < this.cooldownUntil) return false;
+    if (t < this.cooldownUntil || this.restingAt) return false;
     if (this.hover && this.mustLeave === key(this.hover.id, this.hover.sub)) return false;
     return true;
   }
@@ -277,6 +283,7 @@ export class InteractionManager {
     const { id, sub } = this.hover;
     this.cooldownUntil = t + COOLDOWN_MS;
     this.mustLeave = key(id, sub);
+    this.restingAt = { ...this.cursor };
     this.dwellStart = null;
     this.dwellElapsed = 0;
     e.opts.onSelect(method, sub);

@@ -8,6 +8,20 @@ item 2.
 
 ---
 
+> **Updated.** There are six states now, `happy` and `sad` included, and the
+> thresholds changed because in use only two of them ever appeared:
+>
+> * every measurement is taken **from the person's own resting face** (the low
+>   end of the last minute, capped so a long frown stays a frown);
+> * each has **its own threshold**, since a grin reaches 1.0 and a clear frown
+>   only a few tenths;
+> * they are **smoothed** over half a second, so one stray frame no longer
+>   restarts the hold, and confused and frustrated hold for 2.5 s, not 5;
+> * **a minute of focus** puts the interface in calm mode (rule `deep-focus`).
+>
+> The current numbers are in `config/default.yaml` under `face: affect:`. They
+> are tested with typical values, not yet tuned on several real faces.
+
 ## 1. One face pipeline, three features
 
 Items 6, 7 and 8 all need the camera looking at a face. That work is done

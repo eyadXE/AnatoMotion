@@ -135,19 +135,24 @@ face:                             # Phase IV items 6, 7, 8: one face pipeline, t
     # got in the way of signing in; face recognition here is a convenience, not
     # a security boundary.
   affect:                         # item 7 - thresholds on the muscle measurements
-    brow_down: 0.35
-    squint: 0.30
-    mouth_press: 0.35
-    smile: 0.40                   # both mouth corners up = happy
-    mouth_frown: 0.30             # with brow_inner_up, the expression read as sad
-    brow_inner_up: 0.30
+    # Measured from the person's own resting face. The scales differ: a grin
+    # reaches 1.0, while an obvious frown moves mouthFrown by a few tenths.
+    brow_down: 0.22               # with a squint = confused, with a pressed mouth = frustrated
+    brow_down_strong: 0.40        # this far down is confused on its own
+    squint: 0.25
+    mouth_press: 0.20
+    smile: 0.35                   # both mouth corners up = happy
+    mouth_frown: 0.12             # with brow_inner_up, the expression read as sad
+    brow_inner_up: 0.18
+    smoothing_s: 0.5              # one stray frame must not restart the hold
+    resting: {window_s: 60.0, percentile: 20, cap: 0.15, min_s: 3.0}
     jaw_open: 0.55
     eye_closed: 0.60
     perclos_window_s: 20.0        # PERCLOS: the standard drowsiness measure
     perclos_tired: 0.25
     yawn_hold_s: 1.2
-    confused_hold_s: 5.0          # looking stuck for a moment is not being stuck
-    frustrated_hold_s: 5.0
+    confused_hold_s: 2.5          # looking stuck for a moment is not being stuck
+    frustrated_hold_s: 2.5
     tired_hold_s: 4.0
     engaged_hold_s: 2.0
   gaze:                           # item 8
@@ -155,10 +160,12 @@ face:                             # Phase IV items 6, 7, 8: one face pipeline, t
     ridge: 0.001                  # regularisation for the calibration fit
     sample_max_age_s: 0.6         # a sample older than this is not the current dot's
     min_samples: 12               # below this a fit is not worth attempting
+    min_dots: 7                   # ...from at least this many of the nine dots
     # Mean distance from the dots, as a fraction of the screen, above which the
     # fit is REFUSED. Reporting "calibrated" over a hopeless mapping is how
     # this feature came to look broken: it is better to say it failed.
     max_error: 0.22
+    quiet_s: 2.0                  # pen and hands stand down this long after each sample
 
 ar:                               # Phase IV item 3: the organ anchored in the real world
   # The anchor is the ORGAN CARD (see cards.quad): its four corners and its

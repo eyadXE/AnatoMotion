@@ -60,6 +60,10 @@ camera ─┬─► hands + pen ──────────────► ge
 
 ## 3. Two anchor providers, one interface
 
+> **History.** This section describes the marker and palm anchors, which were
+> removed. What runs today is in *What the card anchor does that the marker did
+> not*, below, and in *Holding, sizing and swapping the organ*.
+
 Same pattern the pen uses (colour detector / YOLO detector behind one
 interface):
 
@@ -289,3 +293,15 @@ that, and the difference is obvious the moment you see it.
   A chessboard calibration would be more accurate; for an organ floating on a
   card the error is far below what anyone can see, and asking a student to
   calibrate their webcam before a lecture is not a design.
+
+### Holding, sizing and swapping the organ
+
+* **The card decides the organ**, whichever module is open. The organ is only
+  drawn once the model for *that* card has loaded, so the wrong organ never
+  appears on a card.
+* **📌 Pin** keeps the last pose, so the card can be put down. While pinned, no
+  card can swap or move it.
+* **⊕ ⊖** resize from ¼ to 4 times life size, pinned or not.
+* A swapped organ is measured *before* it joins the scene. Measured inside the
+  AR holder, which is already shrunk onto the card, it came out with the wrong
+  size and place. `e2e/ar.spec.ts` covers all of this in a browser.

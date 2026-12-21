@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { useContext } from '../../core/context';
-import { ALERT_TEXT, ALERTS_BEFORE_CLOSING, FocusMonitor, type FocusReason } from '../../core/focusMonitor';
-import { sessionHeatmap } from '../../core/heatmap';
+import { ALERT_TEXT, FocusMonitor, type FocusReason } from '../../core/focusMonitor';
+import { Heatmap } from '../../core/heatmap';
 import { speak } from '../../core/sound';
 import { vision } from '../../input';
 import { loadOrgan, type OrganContent } from '../../core/content';
@@ -100,20 +100,28 @@ export function QuizScreen() {
    * result: what happens after the last answer is nobody's business.
    */
   const focus = useRef(new FocusMonitor());
+  /**
+   * Where they looked **during this quiz**, and only then. It used to be one
+   * map for the whole session, so the teacher's picture of the exam was mostly
+   * the half hour of studying before it.
+   */
+  const heat = useRef(new Heatmap());
   useEffect(() => {
     if (done || !started) return;
     const monitor = focus.current;
     monitor.reset();
+    heat.current.reset();
     let timer: number | undefined;
     const off = vision.onFace((msg) => {
+      heat.current.observe(msg, useApp.getState().hoveredPart);
       const reason = monitor.observe(msg);
       if (!reason) return;
 
-      // Second warning: the paper closes. The student was told the first time
+      // Second look-away: the paper closes. The student was told the first time
       // and it happened again, so this is a pattern rather than a glance.
       // It is handed in with whatever was answered - taking the paper away
       // and also throwing the answers away would be two punishments.
-      if (monitor.alerts >= ALERTS_BEFORE_CLOSING) {
+      if (monitor.endedEarly) {
         speak(CLOSING_TEXT);
         log({ event: 'adaptation', rule: 'quiz-attention:closed', because: CLOSING_TEXT });
         setClosed(true);
@@ -243,13 +251,20 @@ export function QuizScreen() {
       confused: [...confused.current],
       // Item 8: where they looked, and how much of the quiz they spent
       // looking at it. The heatmap goes with every paper, finished or closed.
-      attention: sessionHeatmap.toJSON(),
+      attention: heat.current.toJSON(),
       focus: focus.current.report(),
       durationS,
     })
       .then(() => showToast('Sent to your teacher'))
       .catch(() => showToast('Saved locally — could not reach the service'));
   };
+
+  // A closed paper submits itself: there is nothing left to decide.
+  useEffect(() => {
+    if (closed) handIn();
+    // `closed` only ever goes from false to true, and `handIn` runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closed]);
 
   useBindings(
     done
@@ -299,9 +314,13 @@ export function QuizScreen() {
             much of the quiz you spent looking at it — never a recording.
           </p>
           <p>
+            The first time you look away you are reminded. <b>The second time the quiz closes</b> and is handed in
+            with what you have answered.
+          </p>
+          <p>
             {gazeReady
               ? '👁 Gaze is calibrated: the full check is on.'
-              : '👁 Gaze is not calibrated, so only "your face left the camera" can be detected. Calibrating takes about twenty seconds.'}
+              : '👁 Gaze is not calibrated, so your teacher would get no heatmap and only "your face left the camera" could be detected. Calibrating takes about fifteen seconds.'}
           </p>
           <div className={s.gateActions}>
             {!gazeReady && (
@@ -309,14 +328,15 @@ export function QuizScreen() {
                 id="quiz:calibrate"
                 label="Calibrate gaze first"
                 icon="◎"
-                onSelect={() => navigate({ name: 'calibration' })}
+                variant="primary"
+                onSelect={() => navigate({ name: 'calibration', params: { step: 'gaze' } })}
               />
             )}
             <GestureButton
               id="quiz:start"
-              label="Start the quiz"
+              label={gazeReady ? 'Start the quiz' : 'Start the quiz without it'}
               icon="▶"
-              variant="primary"
+              variant={gazeReady ? 'primary' : 'secondary'}
               onSelect={() => setStarted(true)}
             />
             <GestureButton id="quiz:leave" label="Not now" icon="◀" onSelect={back} />
@@ -325,9 +345,6 @@ export function QuizScreen() {
       </Screen>
     );
   }
-
-  // A closed paper submits itself: there is nothing left to decide.
-  if (closed && !handedIn && !submitted.current) handIn();
 
   if (done && !handedIn && !closed) {
     const answered = answers.length;
@@ -364,7 +381,7 @@ export function QuizScreen() {
           </div>
           {closed && (
             <p className={s.closedNote} role="alert">
-              Your attention left the quiz twice after a warning, so it was handed in early. Your teacher can see
+              Your attention left the quiz a second time after a warning, so it was handed in early. Your teacher can see
               the answers you had given and where you were looking.
             </p>
           )}
@@ -388,8 +405,8 @@ export function QuizScreen() {
               );
             })}
           </div>
-          {sessionHeatmap.samples > 0 && (
-            <HeatmapView data={sessionHeatmap.toJSON()} caption="Where you looked:" />
+          {heat.current.samples > 0 && (
+            <HeatmapView data={heat.current.toJSON()} caption="Where you looked:" />
           )}
           {/* R5/R10: the same figures the teacher sees, shown to the student
               too. Measuring attention and only telling somebody else about it

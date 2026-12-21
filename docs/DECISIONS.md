@@ -649,3 +649,25 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      then it stays quiet for three minutes - a reward that arrives constantly is wallpaper.
 193. **The reward is decoration and nothing else.** Nothing is scored, nothing reaches the teacher,
      and the balloons never take the pointer.
+194. **The `face` message has a heartbeat.** It was sent only on change, and somebody who has left
+     the camera never changes: one message, then silence. The quiz times an absence from these
+     messages, so it never spoke. An unchanged face is now repeated every 0.2 s.
+195. **A saved gaze calibration is sent when somebody signs in, and on every reconnect.** It was
+     sent once at start-up, before anyone had signed in, so it was never there to send. Signing out
+     clears it: one person's eyes must not be read with another's mapping.
+196. **Pen and hands stand down while the gaze dots are up.** Hiding the cursor was not enough: an
+     invisible one could still dwell on *Skip*. The stand-down expires two seconds after the last
+     sample, so a browser that goes away cannot leave tracking off.
+197. **The second look-away closes the quiz, not the second reminder.** One long look-away used to
+     be enough, because its reminder repeats. Attention has to be back for a second in between.
+198. **After a selection, holding still counts again only once the pen has moved 48 px.** Each quiz
+     question brings new buttons, which reset the leave-before-reselecting rule, so a resting pen
+     answered question after question. The rule is in the interaction manager, for every screen.
+199. **The quiz keeps its own heatmap.** One map for the whole session made the teacher's picture of
+     the exam mostly a picture of the studying before it.
+200. **Expressions are measured from the person's own resting face, each with its own threshold.**
+     Only "happy" and "focused" ever appeared: a grin reaches 1.0 and a frown a few tenths, and one
+     stray frame restarted a five-second hold. The new numbers are tested with typical values and
+     still have to be tried on real faces.
+201. **Finishing calibration is remembered with the account.** Only the machine knew, and signing in
+     overwrote that with the profile, so the wizard came back every time.

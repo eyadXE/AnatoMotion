@@ -1,4 +1,5 @@
 import json
+import time
 
 import pytest
 
@@ -137,3 +138,24 @@ async def test_a_malformed_beacon_is_refused_without_fuss(aiohttp_client, tmp_pa
         "/api/logs", data="not json", headers={"Content-Type": "text/plain", "Origin": "http://localhost:5173"}
     )
     assert resp.status == 400
+
+
+class _NobodyThere(IdleFrameSource):
+    """A camera with an empty chair in front of it: the face state never changes."""
+
+    def face_state(self):
+        return {"present": False, "expression": "engaged", "confidence": 0.0, "perclos": 0.0,
+                "gaze": None, "gazeCalibrated": True}
+
+
+async def test_an_empty_chair_keeps_being_reported(aiohttp_client):
+    """The quiz times an absence from these messages. Sending only *changes*
+    meant one message and then silence, so it never noticed anybody leave."""
+    client = await aiohttp_client(VisionServer(load_config(), _NobodyThere()).build_app())
+    async with client.ws_connect("/ws") as ws:
+        faces = 0
+        deadline = time.monotonic() + 1.5
+        while time.monotonic() < deadline:
+            msg = await ws.receive_json(timeout=2)
+            faces += msg["type"] == "face"
+    assert faces >= 5

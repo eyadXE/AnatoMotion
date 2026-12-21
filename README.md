@@ -10,6 +10,8 @@ system in a page and gives a reading order through the files.
 | | |
 |---|---|
 | [`docs/CODE_GUIDE.md`](docs/CODE_GUIDE.md) | how the code is organised and how to read it |
+| [`team/`](team/README.md) | who did what: one folder per member, explaining their part from the beginning |
+| [`deliverables/`](deliverables/) | the Phase IV hand-in: evaluation report, user scenarios, ANOVA workbook, heuristic evaluation |
 | [`docs/requirements/`](docs/requirements/) | one document per Phase IV grading item: what it does, how it works, the algorithm |
 | [`SPEC.md`](SPEC.md) | the full design spec (source of truth for behaviour) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | every choice that deviates from the spec, and why |
@@ -85,12 +87,12 @@ continues after 2.5 s.
 |---|---|---|
 | 1 | Sign in / sign up; a teacher adds, edits and removes students, sets assignments with auto-written quizzes, and reads class progress | [01-crud-accounts.md](docs/requirements/01-crud-accounts.md) |
 | 2 | The app adapts to who you are, what you are doing, when work is due, and the room: lecture layout, quiz mode, dim-room hints, auto-pause | [02-context-awareness.md](docs/requirements/02-context-awareness.md) |
-| 3 | **AR view**: hold a marker (or your palm) up and the organ sits on it at life size | [03-ar-object.md](docs/requirements/03-ar-object.md) |
+| 3 | **AR view**: hold an organ card up and that organ stands on it at life size; pin it, resize it | [03-ar-object.md](docs/requirements/03-ar-object.md) |
 | 4 | YOLO pen detection — works with **any** pen, no coloured cap (needs a trained model) | [04-yolo-pen.md](docs/requirements/04-yolo-pen.md) |
-| 5 | **Air-drawn commands**: ◯ reset · ✓ confirm · ✗ clear · ? help · → back · ← next | [05-dollar-actions.md](docs/requirements/05-dollar-actions.md) |
+| 5 | **Air-drawn commands**: ◯ reset · ✓ confirm · ✗ clear · ? help · → previous · ← next | [05-dollar-actions.md](docs/requirements/05-dollar-actions.md) |
 | 6 | Sign in by looking at the camera | [06-face-id.md](docs/requirements/06-face-id.md) |
-| 7 | The app notices when you look stuck or tired, and the teacher sees which quiz question confused the class | [07-expression.md](docs/requirements/07-expression.md) |
-| 8 | **Attention heatmap**: where you looked, as a picture and as percentages | [08-gaze-heatmap.md](docs/requirements/08-gaze-heatmap.md) |
+| 7 | The app notices when you look stuck or tired, goes quiet after a minute of focus, and the teacher sees which quiz question confused the class | [07-expression.md](docs/requirements/07-expression.md) |
+| 8 | **Gaze in the quiz**: a spoken reminder when you look away, the quiz closes the second time, and the teacher gets the heatmap | [08-gaze-heatmap.md](docs/requirements/08-gaze-heatmap.md) |
 
 For the AR view, print or open [`docs/ar-marker.png`](docs/ar-marker.png) on a phone, measure the
 black square and set `ar.marker_mm` in `backend/config/default.yaml` — that measurement is what

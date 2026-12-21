@@ -1,8 +1,9 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 /** The e2e vision service, deliberately not the dev one on 8765. */
-export const API = 'http://127.0.0.1:8766/api';
-export const LOCAL = { Origin: 'http://127.0.0.1:5175' };
+const SLOT = Number(process.env.E2E_SLOT ?? 0);
+export const API = `http://127.0.0.1:${8766 + SLOT}/api`;
+export const LOCAL = { Origin: `http://127.0.0.1:${5175 + SLOT}` };
 
 /** Moves the simulated pen onto an element and pinch-taps it (left click = pinch-tap in dev mode). */
 export async function tap(page: Page, text: string | RegExp) {

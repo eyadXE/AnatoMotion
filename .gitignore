@@ -48,3 +48,7 @@ backend/config/calibration.json
 # Playwright
 frontend/test-results/
 frontend/playwright-report/
+
+# The Phase IV hand-in is committed, documents included
+!deliverables/**/*.pdf
+!deliverables/**/*.docx

@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from './core/auth';
 import { contextSnapshot, effectsFor, useContext, useEffects } from './core/context';
-import { sessionHeatmap } from './core/heatmap';
 import { startProfileSync, withoutSync } from './core/profileSync';
 import { routeComponent } from './core/registry';
 import { DWELL_MS } from './core/settings';
@@ -74,15 +73,26 @@ export function App() {
     } else {
       void startStudySession();
       startInput();
-      sessionHeatmap.reset(); // attention is measured per study session
-      // Item 8: this person's gaze mapping lives in their profile, so restore
-      // it rather than making them follow the dots again.
-      const weights = useAuth.getState().profile?.calibration?.gaze;
-      if (Array.isArray(weights)) {
-        vision.send({ v: 1, type: 'calibrate', action: 'gaze_set', weights: weights as number[][] });
-      }
     }
   }, [desk]);
+
+  /**
+   * Item 8: this person's gaze mapping lives in their profile, so give it to
+   * the service whenever it could be missing there: when they sign in, when
+   * they recalibrate, and every time the connection opens.
+   *
+   * It used to be sent once, when the app started - which is *before* anybody
+   * has signed in, so there was never anything to send. Every returning student
+   * was told their gaze was calibrated while the service had no mapping at all.
+   * Signing out sends null: one person's eyes must not be read with another's.
+   */
+  const gazeWeights = useAuth((s) => s.profile?.calibration?.gaze);
+  useEffect(() => {
+    const weights = Array.isArray(gazeWeights) ? (gazeWeights as number[][]) : null;
+    const msg = { v: 1 as const, type: 'calibrate' as const, action: 'gaze_set' as const, weights };
+    vision.send(msg);
+    return vision.onOpen(() => vision.send(msg));
+  }, [gazeWeights]);
 
   /**
    * The keyboard is not an input in the study stage (SPEC §1.3). Swallowing keys
@@ -130,8 +140,8 @@ export function App() {
 
   /**
    * Items 7 and 8: expression and gaze from the shared face pipeline. The
-   * expression goes into the context store, where the rule table reacts to it;
-   * the gaze point is accumulated into this session's heatmap.
+   * expression goes into the context store, where the rule table reacts to it.
+   * The gaze heatmap is the quiz's own business: see `QuizScreen`.
    */
   useEffect(() => {
     let lastExpression = 'engaged';
@@ -141,7 +151,6 @@ export function App() {
         lastExpression = msg.expression;
       }
       useContext.getState().applyFace(msg);
-      sessionHeatmap.observe(msg, useApp.getState().hoveredPart ?? useApp.getState().selectedPart);
     });
   }, []);
 

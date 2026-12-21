@@ -190,3 +190,68 @@ def test_the_confidence_moves_between_state_changes():
     reader.observe({"mouthSmileLeft": 0.45, "mouthSmileRight": 0.45}, 7.0)
     assert reader.snapshot().state == "happy"  # still debounced into happy
     assert reader.snapshot().confidence < strong
+
+
+# ---- expressions as people actually make them ----------------------------------
+#
+# MediaPipe's scales are not alike: a grin reaches 1.0, an obvious frown moves
+# the mouth channels by a few tenths. These use the small numbers, because with
+# large ones every state was reachable in the tests and only two in real life.
+
+
+def _shipped():
+    """A reader with the thresholds the app really ships."""
+    from anatomotion_vision.config import load_config
+
+    return AffectReader(load_config()["face"]["affect"])
+
+
+def _both(name, value):
+    return {f"{name}Left": value, f"{name}Right": value}
+
+
+RESTING = {**_both("browDown", 0.05), **_both("eyeSquint", 0.12), **_both("mouthPress", 0.05),
+           **_both("mouthFrown", 0.01), "browInnerUp": 0.05}
+
+
+@pytest.mark.parametrize(
+    ("expected", "shapes"),
+    [
+        ("happy", _both("mouthSmile", 0.6)),
+        ("sad", {**_both("mouthFrown", 0.18), "browInnerUp": 0.35}),
+        ("confused", {**_both("browDown", 0.35), **_both("eyeSquint", 0.50)}),
+        ("frustrated", {**_both("browDown", 0.35), **_both("mouthPress", 0.32)}),
+        ("tired", {"jawOpen": 0.8}),
+    ],
+)
+def test_every_state_is_reachable_with_a_moderate_expression(expected, shapes):
+    reader = _shipped()
+    t = feed(reader, RESTING, 8.0)
+    assert reader.snapshot().state == "engaged"
+    feed(reader, {**RESTING, **shapes}, 6.0, start=t)
+    assert reader.snapshot().state == expected
+
+
+def test_a_person_whose_brows_sit_low_is_not_always_confused():
+    low_brows = {**RESTING, **_both("browDown", 0.30), **_both("eyeSquint", 0.35)}
+    reader = _shipped()
+    feed(reader, low_brows, 30.0)
+    assert reader.snapshot().state == "engaged"
+
+
+def test_a_long_frown_does_not_become_the_new_normal():
+    frowning = {**RESTING, **_both("browDown", 0.55), **_both("eyeSquint", 0.55)}
+    reader = _shipped()
+    t = feed(reader, RESTING, 5.0)
+    feed(reader, frowning, 120.0, start=t)
+    assert reader.snapshot().state == "confused"
+
+
+def test_one_dropped_frame_does_not_restart_the_clock():
+    reader = _shipped()
+    t = feed(reader, RESTING, 5.0)
+    confused = {**RESTING, **_both("browDown", 0.55), **_both("eyeSquint", 0.55)}
+    for i in range(45):  # 4.5 s, with one relaxed frame every second
+        reader.observe(RESTING if i % 10 == 5 else confused, t)
+        t += 0.1
+    assert reader.snapshot().state == "confused"

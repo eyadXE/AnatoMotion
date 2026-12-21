@@ -126,7 +126,7 @@ export function ClassProgressScreen() {
                                   the whole feature look missing. */}
                               {result?.focus?.endedEarly && (
                                 <small className={s.closedEarly}>
-                                  ⚠ Closed early — attention left the quiz twice after a warning
+                                  ⚠ Closed early — attention left the quiz a second time after a warning
                                 </small>
                               )}
                               {result?.focus && (

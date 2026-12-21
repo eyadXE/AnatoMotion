@@ -27,19 +27,29 @@
 import type { FaceMsg } from '../input/protocol';
 
 /**
- * How many spoken warnings a student gets before the paper is closed.
+ * Which look-away closes the paper.
  *
- * One. The first time attention leaves the exam the app says so out loud and
- * nothing else happens; the second time it hands the paper in. Two chances is
- * enough to tell a glance from a pattern, and a warning that never has a
- * consequence is not a warning.
+ * The first time attention leaves the exam the app says so out loud and nothing
+ * else happens; the second time it hands the paper in. Two chances is enough to
+ * tell a glance from a pattern, and a warning that never has a consequence is
+ * not a warning.
+ *
+ * It counts **look-aways, not alerts**. The reminder repeats while somebody is
+ * still away, and closing on the second *reminder* would end the paper of a
+ * student who looked away once and had no chance to act on the warning.
  */
-export const ALERTS_BEFORE_CLOSING = 2;
+export const LOOK_AWAYS_BEFORE_CLOSING = 2;
 
 /** Attention must be gone this long before it counts at all. */
 export const AWAY_S = 2.5;
 /** And this long again before the alert repeats, so it cannot nag. */
 export const ALERT_COOLDOWN_S = 8;
+/**
+ * Attention must be back this long for a look-away to be over. A webcam gaze
+ * estimate flickers at the edge of the screen, and without this a single good
+ * sample in the middle of one look-away would make it two - and close the quiz.
+ */
+export const BACK_S = 1;
 /** Samples further apart than this are a gap (tab hidden, service restarted). */
 const MAX_STEP_S = 0.5;
 
@@ -65,6 +75,7 @@ export class FocusMonitor {
   private gazeS = 0;
   private onScreenS = 0;
   private awaySince: number | null = null;
+  private backSince: number | null = null;
   private counted = false;
   private lastAlertAt = -Infinity;
   private lastAt: number | null = null;
@@ -81,6 +92,7 @@ export class FocusMonitor {
   reset(): void {
     this.totalS = this.faceS = this.gazeS = this.onScreenS = 0;
     this.awaySince = null;
+    this.backSince = null;
     this.counted = false;
     this.lastAlertAt = -Infinity;
     this.lastAt = null;
@@ -93,7 +105,7 @@ export class FocusMonitor {
 
   /** How long attention has been away right now, in seconds. */
   awayFor(now = performance.now() / 1000): number {
-    return this.awaySince === null ? 0 : Math.max(0, now - this.awaySince);
+    return this.awaySince === null ? 0 : Math.max(0, (this.backSince ?? now) - this.awaySince);
   }
 
   /**
@@ -124,16 +136,20 @@ export class FocusMonitor {
         : null;
 
     if (away === null) {
-      if (this.awaySince !== null) {
-        this.longestAwayS = Math.max(this.longestAwayS, now - this.awaySince);
-        this.awaySince = null;
-        this.counted = false;
-      }
       this.reason = null;
+      if (this.awaySince === null) return null;
+      this.backSince ??= now;
+      // A glance is over at once; a look-away is over when they are really back.
+      if (this.counted && now - this.backSince < BACK_S) return null;
+      if (this.counted) this.longestAwayS = Math.max(this.longestAwayS, this.backSince - this.awaySince);
+      this.awaySince = null;
+      this.backSince = null;
+      this.counted = false;
       return null;
     }
 
     this.reason = away;
+    this.backSince = null;
     if (this.awaySince === null) {
       this.awaySince = now;
       return null;
@@ -141,24 +157,25 @@ export class FocusMonitor {
     const gone = now - this.awaySince;
     if (gone < AWAY_S) return null;
 
-    if (!this.counted) {
-      this.lookAways += 1;
+    // A new look-away always speaks; the same one only repeats itself after a
+    // pause, so it reminds without nagging.
+    const isNew = !this.counted;
+    if (isNew) {
       this.counted = true;
+      this.lookAways += 1;
+      if (this.lookAways >= LOOK_AWAYS_BEFORE_CLOSING) this.endedEarly = true;
     }
     this.longestAwayS = Math.max(this.longestAwayS, gone);
-    if (now - this.lastAlertAt >= ALERT_COOLDOWN_S) {
-      this.lastAlertAt = now;
-      this.alerts += 1;
-      if (this.alerts >= ALERTS_BEFORE_CLOSING) this.endedEarly = true;
-      return away;
-    }
-    return null;
+    if (!isNew && now - this.lastAlertAt < ALERT_COOLDOWN_S) return null;
+    this.lastAlertAt = now;
+    this.alerts += 1;
+    return away;
   }
 
   report(): FocusReport {
     const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
     // An episode still running when the quiz ends still happened.
-    const longest = Math.max(this.longestAwayS, this.awayFor());
+    const longest = Math.max(this.longestAwayS, this.counted ? this.awayFor() : 0);
     return {
       onScreenPct: pct(this.onScreenS, this.gazeS),
       facePresentPct: pct(this.faceS, this.totalS),

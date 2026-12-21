@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, LOCAL, apiLogin, giveModule, resetModules, signInAs, tap } from './helpers';
+import { API, LOCAL, apiLogin, giveModule, markCalibrated, resetModules, signInAs, tap } from './helpers';
 
 /**
  * Item 2 end to end: the app behaves differently depending on the situation.
@@ -17,6 +17,7 @@ test('student: a module, then a quiz that hides the answers', async ({ page, req
   // quiz to sit, which is a separate test below.
   const student = await giveModule(request, 'laila', 'kidney', { quiz: true });
 
+  await markCalibrated(request, 'laila', 'study123');
   await signInAs(page, request, 'laila', 'study123');
   await tap(page, /My modules/);
   await tap(page, /Open the Kidney module/);
@@ -41,8 +42,9 @@ test('student: a module, then a quiz that hides the answers', async ({ page, req
   await expect(page.getByText('Organ overview')).toBeHidden();
   await expect(page.getByText(/Quiz: structure names are hidden/)).toBeVisible();
 
-  // Answer every question, taking the first option each time.
-  for (let i = 0; i < 8; i++) {
+  // Answer every question, taking the first option each time. A click that lands
+  // while the last answer is still being marked is ignored, so allow a few extra.
+  for (let i = 0; i < 14; i++) {
     const options = page.locator('[role=button]').filter({ hasNotText: 'Back' });
     const first = options.nth(0);
     if (!(await first.isVisible().catch(() => false))) break;
@@ -75,6 +77,7 @@ test('teacher: Start lecture gives the presentation layout', async ({ page, requ
     data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true } },
   });
 
+  await markCalibrated(request, 'hani', 'teach123');
   await signInAs(page, request, 'hani', 'teach123');
   await expect(page.getByRole('button', { name: /Start teaching/ })).toBeVisible({ timeout: 20_000 });
   await tap(page, /Start teaching/);
@@ -95,6 +98,7 @@ test('a module without its quiz is material only (R9)', async ({ page, request }
   await resetModules(request);
   await giveModule(request, 'salma', 'lungs'); // no quiz ticked
 
+  await markCalibrated(request, 'salma', 'study123');
   await signInAs(page, request, 'salma', 'study123');
   await tap(page, /My modules/);
   await expect(page.getByText(/Material only/)).toBeVisible({ timeout: 20_000 });
@@ -115,6 +119,7 @@ test('the teacher ticks the quiz box and the student can sit it', async ({ page,
     headers: { ...LOCAL, Authorization: `Bearer ${teacher.token}` },
     data: { calibration: { box: [0.2, 0.2, 0.8, 0.8] }, progress: { tutorialDone: true } },
   });
+  await markCalibrated(request, 'hani', 'teach123');
   await signInAs(page, request, 'hani', 'teach123');
   await tap(page, /Modules & students/);
   await tap(page, /Liver module/);

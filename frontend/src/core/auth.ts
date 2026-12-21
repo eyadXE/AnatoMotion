@@ -34,7 +34,8 @@ export interface PublicUser {
 
 export interface Profile {
   settings: Record<string, unknown> | null;
-  calibration: { box: number[] | null; gaze: unknown };
+  /** `done`: they have been through the wizard, so signing in skips it. */
+  calibration: { box: number[] | null; gaze: unknown; done?: boolean };
   progress: { lastOrgan: string | null; tutorialDone: boolean; partsViewed: string[]; sessions: number };
   notebook: Record<string, string[]>;
 }

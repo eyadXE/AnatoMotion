@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALERTS_BEFORE_CLOSING, ALERT_COOLDOWN_S, AWAY_S, FocusMonitor } from './focusMonitor';
+import { ALERT_COOLDOWN_S, AWAY_S, BACK_S, FocusMonitor, LOOK_AWAYS_BEFORE_CLOSING } from './focusMonitor';
 import type { FaceMsg } from '../input/protocol';
 
 function face(opts: { present?: boolean; x?: number; y?: number; calibrated?: boolean } = {}): FaceMsg {
@@ -158,15 +158,44 @@ describe('closing the paper', () => {
     expect(m.report().endedEarly).toBe(false);
   });
 
-  it('closes the paper on the second warning', () => {
+  it('closes the paper the second time attention leaves', () => {
     const m = new FocusMonitor();
     let t = 0;
-    ({ at: t } = feed(m, face({ x: 1.6 }), AWAY_S + 1, t));   // warning one
-    ({ at: t } = feed(m, face(), 4, t));                       // back to the screen
-    ({ at: t } = feed(m, face({ x: 1.6 }), ALERT_COOLDOWN_S + AWAY_S + 1, t));
-    expect(m.alerts).toBeGreaterThanOrEqual(ALERTS_BEFORE_CLOSING);
-    expect(m.endedEarly).toBe(true);
+    ({ at: t } = feed(m, face({ x: 1.6 }), AWAY_S + 1, t)); // look-away one: warned
+    ({ at: t } = feed(m, face(), 4, t)); // back to the screen
+    const second = feed(m, face({ x: 1.6 }), AWAY_S + 0.5, t);
+    expect(second.alerts).toEqual(['off_screen']); // spoken at once, whatever the cooldown
+    expect(m.lookAways).toBe(LOOK_AWAYS_BEFORE_CLOSING);
     expect(m.report().endedEarly).toBe(true);
+  });
+
+  it('does not close on one long look-away, however often it reminds', () => {
+    // Closing on the second reminder ended the paper of somebody who had
+    // looked away once and never had the chance to act on the warning.
+    const m = new FocusMonitor();
+    const away = feed(m, face({ x: 1.6 }), 60, 0);
+    expect(away.alerts.length).toBeGreaterThan(3);
+    expect(m.report().lookAways).toBe(1);
+    expect(m.endedEarly).toBe(false);
+  });
+
+  it('one stray on-screen reading does not make one look-away into two', () => {
+    const m = new FocusMonitor();
+    let t = 0;
+    ({ at: t } = feed(m, face({ x: 1.05 }), AWAY_S + 1, t));
+    ({ at: t } = feed(m, face({ x: 0.99 }), BACK_S / 2, t)); // flicker at the edge
+    ({ at: t } = feed(m, face({ x: 1.05 }), AWAY_S + 1, t));
+    expect(m.report().lookAways).toBe(1);
+    expect(m.endedEarly).toBe(false);
+  });
+
+  it('counts leaving the camera and looking off the screen alike', () => {
+    const m = new FocusMonitor();
+    let t = 0;
+    ({ at: t } = feed(m, face({ present: false }), AWAY_S + 1, t));
+    ({ at: t } = feed(m, face(), 3, t));
+    feed(m, face({ x: 1.6 }), AWAY_S + 1, t);
+    expect(m.endedEarly).toBe(true);
   });
 
   it('a student who never looks away is never closed', () => {
@@ -178,7 +207,10 @@ describe('closing the paper', () => {
 
   it('a reset clears the closing flag', () => {
     const m = new FocusMonitor();
-    feed(m, face({ x: 1.6 }), AWAY_S + ALERT_COOLDOWN_S + 2, 0);
+    let t = 0;
+    ({ at: t } = feed(m, face({ x: 1.6 }), AWAY_S + 1, t));
+    ({ at: t } = feed(m, face(), 3, t));
+    feed(m, face({ x: 1.6 }), AWAY_S + 1, t);
     expect(m.endedEarly).toBe(true);
     m.reset();
     expect(m.endedEarly).toBe(false);

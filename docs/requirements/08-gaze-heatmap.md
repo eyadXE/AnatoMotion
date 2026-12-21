@@ -7,6 +7,18 @@ rule-table tests.
 
 ---
 
+> **Updated: the calibration is nine dots over the whole screen**, not five in a
+> panel. The old one could not work, because the dots were drawn in a box and
+> fitted as fractions of the screen. Also since then:
+>
+> * the pen and hands are **not tracked while the dots are up**
+>   (`pipeline.calibrating_gaze`), and there is nothing on screen to select;
+> * a fit is refused when it misses the dots by over 22 % of the screen, or saw
+>   fewer than 7 of the 9;
+> * the saved mapping is sent to the service on sign-in and on every reconnect.
+>   It used to be sent once, before anybody had signed in;
+> * the quiz has **its own heatmap**, starting at the first question.
+
 ## 1. How the gaze is measured
 
 Same face pipeline as items 6 and 7, so **no extra cost per frame**. MediaPipe's
@@ -149,9 +161,9 @@ from the same face thread.
 | File | What |
 |---|---|
 | `interpretation/gaze.py` | features, ridge fit, smoothing, regions |
-| `pipeline.py` → `_calibrate_gaze()` | the five-dot protocol and the fit |
+| `pipeline.py` → `_calibrate_gaze()` | the nine-dot protocol and the fit |
 | `services/analytics/heatmap.py` | accumulation, separable blur, colour ramp, merging two sessions |
-| `features/calibration/GazeStep.tsx` | the five dots |
+| `features/calibration/GazeStep.tsx` | the nine dots |
 | `core/heatmap.ts` | browser-side accumulation and canvas rendering |
 | `ui/HeatmapView.tsx` | the picture **and the percentages** |
 
@@ -180,7 +192,7 @@ class view.
 
 ## 9. Demo script
 
-1. Sign in as a new student → the wizard's **fourth step** shows five dots;
+1. Sign in as a new student → the wizard's **fourth step** shows nine dots;
    follow each with your eyes. Twenty seconds, once.
 2. Open an organ and read the info panel → *"You are reading, so the panel stays
    open."*

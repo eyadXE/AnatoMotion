@@ -26,6 +26,8 @@ from .origins import origin_allowed as _origin_allowed
 log = logging.getLogger(__name__)
 
 BOUNDARY = "anatomotionframe"
+#: How long the `face` message may stay unsent while nothing about it changes.
+FACE_HEARTBEAT_S = 0.2
 
 
 class VisionServer:
@@ -57,6 +59,7 @@ class VisionServer:
         self._last_status: dict[str, Any] | None = None
         self._last_awareness: dict[str, Any] | None = None
         self._last_face: dict[str, Any] | None = None
+        self._last_face_at = -1e9
 
     # ---- app wiring -------------------------------------------------------
 
@@ -327,12 +330,21 @@ class VisionServer:
                 await asyncio.gather(*(self._safe_send(ws, payloads) for ws in list(self.clients)))
 
     def _face_payload(self) -> str | None:
-        """The `face` message, when expression or gaze changed (items 7 and 8)."""
+        """The `face` message: on every change, and at least every `FACE_HEARTBEAT_S`.
+
+        The heartbeat is what makes "you left the camera" work. With nobody in
+        view this state never changes, so sending changes alone meant exactly
+        one message and then silence - and the quiz, which times how long the
+        student has been gone *from these messages*, never saw time pass and
+        never spoke.
+        """
         read = getattr(self.source, "face_state", None)
         state = read() if callable(read) else None
-        if not state or state == self._last_face:
+        now = time.monotonic()
+        if not state or (state == self._last_face and now - self._last_face_at < FACE_HEARTBEAT_S):
             return None
         self._last_face = state
+        self._last_face_at = now
         return json.dumps(protocol.face_message(state))
 
     def _awareness_payload(self) -> str | None:

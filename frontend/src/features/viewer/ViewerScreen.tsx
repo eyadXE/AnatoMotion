@@ -91,7 +91,12 @@ export function ViewerScreen() {
       setArOrgan(null);
       return;
     }
-    return vision.onAnchor((anchor) => setArOrgan(anchor?.organ ?? null));
+    return vision.onAnchor((anchor) => {
+      // Only a card can change the organ. Losing sight of it hides the organ
+      // but does not forget which one it was, so it comes straight back; and
+      // while it is pinned, no card can swap it for another.
+      if (anchor?.organ && !useViewer.getState().arPinned) setArOrgan(anchor.organ);
+    });
   }, [arView]);
 
   // ...and load that organ, unless it is the one already open.
