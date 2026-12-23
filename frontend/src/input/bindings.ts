@@ -101,6 +101,11 @@ export function useBindings(bindings: GestureBinding[], opts: { modal?: boolean 
   if (scope.current) scope.current.bindings = bindings;
 }
 
+/** What a stroke does on this screen, or null if it does nothing here. */
+export function strokeLabel(name: StrokeName): string | null {
+  return snapshot.find((x) => x.gesture === name)?.label ?? null;
+}
+
 /** Runs the handler bound to a recognised stroke. Returns false if it isn't bound here. */
 export function dispatchAction(name: StrokeName): boolean {
   const b = snapshot.find((x) => x.gesture === name && (!x.when || x.when()));

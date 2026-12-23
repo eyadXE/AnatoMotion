@@ -158,6 +158,19 @@ on screen because the legend is generated from the bindings.
 
 ---
 
+### Fixed after real use: where a stroke starts, and dropped frames
+
+No stroke was recognised in any real session. A simulation found two causes. The
+move to the starting point was glued onto every shape, because nobody pauses
+first: 0 circles in 40. And one dropped frame threw the stroke away: 6 in 40 with
+3 % of frames lost. Now every point in the last three seconds is tried as a
+start and the best match wins, and gaps under `gap_s` (0.3 s) are ridden through.
+Both cases: 40 in 40, with no false strokes in a minute of ordinary pointing.
+
+The app also shows the pen's path as fading ink while strokes are listened for,
+flashes the symbol in green when one is recognised, and gives a hint for a near
+miss (`near_miss` 0.65 up to `min_score`). A straight move is never a near miss.
+
 ## 4. Code map
 
 | File | What |

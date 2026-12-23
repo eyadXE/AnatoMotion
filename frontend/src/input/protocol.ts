@@ -120,6 +120,8 @@ export interface ActionMsg {
   name: StrokeName;
   source: 'pen' | 'hand';
   score: number;
+  /** False for a near miss: it looked like this, but not enough to act on. */
+  accepted?: boolean;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { giveModule, openModule, resetModules, startSignedIn, tap } from './helpers';
+import { Signals } from './signals';
 
 /**
  * Item 5 end to end: air-drawn strokes, recognised by $1, act on the app.
@@ -107,4 +108,39 @@ test('the pump works even when there is nothing to open, and says why', async ({
   await page.keyboard.press('p');
   await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/your teacher gives these out/i)).toBeVisible();
+});
+
+test('the pen leaves ink, and says what it drew or nearly drew', async ({ page, request }) => {
+  await resetModules(request);
+  await giveModule(request, 'salma', 'heart');
+  const signals = await Signals.on(page);
+  await startSignedIn(page, request, 'salma', 'study123');
+  await openModule(page, /Open the Heart module/);
+  await page.waitForTimeout(2500);
+
+  // No ink where drawing does nothing.
+  await expect(page.getByTestId('ink')).toHaveCount(0);
+  await tap(page, /Air commands off/);
+  await expect(page.getByText(/Air drawing is on/)).toBeVisible();
+  await expect(page.getByTestId('ink')).toBeVisible();
+
+  // Moving the pen leaves a trail.
+  await page.mouse.move(400, 500);
+  await page.mouse.move(700, 650, { steps: 15 });
+  const inked = await page.getByTestId('ink').evaluate((el) => {
+    const c = el as HTMLCanvasElement;
+    return c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  });
+  expect(inked).toBe(true);
+
+  // Nearly a circle: a hint, and the view is not reset.
+  await tap(page, /Zoom in/);
+  signals.send({ type: 'action', name: 'circle', source: 'pen', score: 0.72, accepted: false });
+  await expect(page.getByText(/Almost: that looked a little like a ◯ circle/)).toBeVisible();
+  await expect(page.getByText('1.3×')).toBeVisible();
+
+  // A circle: it says so where it was drawn, and does it.
+  signals.send({ type: 'action', name: 'circle', source: 'pen', score: 0.93, accepted: true });
+  await expect(page.getByTestId('stroke-result')).toHaveText(/◯\s+Reset view/);
+  await expect(page.getByText('1.0×')).toBeVisible();
 });

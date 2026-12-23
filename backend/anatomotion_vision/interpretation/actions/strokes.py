@@ -14,6 +14,17 @@ starts and stops. Two things do that here:
    a short settle time. That matches how people draw in the air: a shape, then a
    pause.
 
+Where it *starts* is harder, because nobody pauses before drawing: the pen is
+moved to the starting point and the shape follows straight on. Taking the whole
+recent path as the shape glued that approach onto every circle, and in a
+simulation not one circle in forty was recognised. So the start is searched for:
+every point in the last few seconds is tried as a start, and the one whose path
+matches a template best wins.
+
+The tracked pen also drops out for a frame now and then. A gap shorter than
+`gap_s` is ridden through; only a longer one abandons the stroke. Treating every
+dropped frame as the end let through 6 circles in 40 with 3 % of frames lost.
+
 A finished candidate is handed to the $1 recognizer, and an action is emitted
 only if the best match clears a confidence threshold *and* that stroke is one of
 the ones this screen asked for. Anything else is dropped silently.
@@ -35,6 +46,19 @@ class ActionEvent:
     source: Literal["pen", "hand"]
     score: float
     ts: float
+    #: False for a near miss: it looked like this stroke, but not enough to act
+    #: on. Reported so the person can be told what to change.
+    accepted: bool = True
+
+
+def _straight(points: list[Point]) -> bool:
+    """Is the path essentially a line, in any direction.
+
+    True when going straight from its first point to its last is nearly as long
+    as the path itself.
+    """
+    length = path_length(points)
+    return length > 0 and math.dist(points[0], points[-1]) > 0.85 * length
 
 
 class StrokeWatcher:
@@ -56,6 +80,12 @@ class StrokeWatcher:
         self.still_speed: float = cfg.get("still_speed", 0.25)  # units per second
         self.min_score: float = cfg.get("min_score", 0.80)
         self.refractory_s: float = cfg.get("refractory_s", 0.8)
+        #: A loss of tracking shorter than this does not end the stroke.
+        self.gap_s: float = cfg.get("gap_s", 0.3)
+        #: Scores from here up to `min_score` are reported as near misses.
+        self.near_miss: float = cfg.get("near_miss", 0.65)
+        #: How far apart the candidate starting points are tried.
+        self.start_step_s: float = cfg.get("start_step_s", 0.1)
 
         self._points: list[Point] = []
         self._times: list[float] = []
@@ -91,9 +121,13 @@ class StrokeWatcher:
             return None
         now = time.monotonic() if now is None else now
         if point is None:
-            # Losing the point mid-stroke is not a pause, it is an abandonment.
-            self.clear()
+            # A dropped frame is ridden through; losing the pen for longer is
+            # an abandonment, not a pause.
+            if self._times and now - self._times[-1] > self.gap_s:
+                self.clear()
             return None
+        if self._times and now - self._times[-1] > self.gap_s:
+            self.clear()
 
         self._points.append(point)
         self._times.append(now)
@@ -107,7 +141,7 @@ class StrokeWatcher:
 
         event = self._classify(settle_start, now)
         self.clear()
-        if event is not None:
+        if event is not None and event.accepted:
             self._last_fire = now
         return event
 
@@ -143,11 +177,33 @@ class StrokeWatcher:
         return i if speed < self.still_speed else None
 
     def _classify(self, settle_start: int, now: float) -> ActionEvent | None:
-        # Everything up to where the hand stopped is the drawing itself.
-        drawn = self._points[: settle_start + 1]
-        if len(drawn) < 4 or path_length(drawn) < self.min_travel:
+        """The best stroke ending where the hand stopped, from any starting point."""
+        end = settle_start + 1
+        drawn_until = self._times[settle_start]
+        best = None
+        last_start = -math.inf
+        for i in range(end):
+            # Starting points a little apart in time, each long enough to be a stroke.
+            if self._times[i] - last_start < self.start_step_s:
+                continue
+            last_start = self._times[i]
+            if drawn_until - self._times[i] < self.min_duration_s or end - i < 4:
+                break
+            candidate = self._points[i:end]
+            if path_length(candidate) < self.min_travel:
+                break  # later starts only get shorter
+            result = self.recognizer.recognize(candidate)
+            if result is None or result.name not in self._enabled:
+                continue
+            # A longer stroke wins a near tie: it is the whole of what was drawn.
+            if best is None or result.score > best.score + 0.02:
+                best = result
+        if best is None or best.score < self.near_miss:
             return None
-        result = self.recognizer.recognize(drawn)
-        if result is None or result.score < self.min_score or result.name not in self._enabled:
+        if best.score < self.min_score and _straight(self._points[:end]) and not _straight(
+            next(tp.points for tp in self.recognizer.templates if tp.name == best.name)
+        ):
+            # Moving the pen across the screen is a straight line, and no pen
+            # stroke is one. It is not worth a hint every time somebody points.
             return None
-        return ActionEvent(result.name, self.source, round(result.score, 3), now)
+        return ActionEvent(best.name, self.source, round(best.score, 3), now, best.score >= self.min_score)

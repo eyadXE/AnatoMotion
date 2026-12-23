@@ -196,9 +196,33 @@ The brief asks for both. One recognizer reads two paths:
 | ← and → sweep | next and previous structure |
 | ✓ tick | confirms, in dialogs and when handing in a quiz |
 
-A stroke ends when the pen has moved far enough and then stops for a quarter of
-a second. In the viewer strokes wait behind the ✎ button, because pinch and
-fist already mean zoom and rotate there.
+## How to draw one
+
+1. **Open a module and press ✎** in the tools. In the viewer strokes wait behind
+   this button, because pinch and fist already mean zoom and rotate there. The
+   pen now leaves a fading line, so you can see what you draw.
+2. **Draw the shape big**, at least a quarter of the screen across, in one go, in
+   under three seconds. You don't need to pause before starting.
+3. **Hold the pen still** for a moment. That is the end of the stroke.
+4. **Look where you drew.** A recognised stroke shows its symbol and what it did,
+   in green. A near miss says what it looked like and what to change.
+
+In a confirm dialog, and after handing in a quiz, a tick works without ✎.
+
+## Where a stroke starts and ends
+
+It **ends** when the pen has moved far enough and then stops for a quarter of a
+second.
+
+Where it **starts** is harder: nobody pauses before drawing, they move the pen to
+the start and carry straight on. So every point in the last three seconds is
+tried as the start, and the one whose path matches best wins. A frame where the
+camera lost the pen is skipped, unless the pen is gone for more than 0.3 s.
+
+Both were found the hard way. No stroke was recognised in any real session, and
+a simulation showed why: with the move to the start included, 0 circles in 40
+matched; with 3 % of frames lost, 6 in 40. After the change: 40 in 40 for both,
+and no false strokes in a minute of ordinary pointing.
 
 ---
 

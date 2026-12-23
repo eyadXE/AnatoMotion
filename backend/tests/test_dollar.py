@@ -242,7 +242,7 @@ def test_only_the_strokes_this_screen_asked_for_can_fire(watcher):
     assert draw(watcher, jitter(CHECK), start=10.0).name == "check"
 
 
-def test_losing_the_pointer_abandons_the_stroke(watcher):
+def test_a_half_drawn_stroke_does_not_spoil_the_next(watcher):
     t = 0.0
     for p in CIRCLE[: len(CIRCLE) // 2]:
         watcher.push(p, t)
@@ -271,3 +271,58 @@ def test_the_hand_watcher_reports_its_own_source():
 
 def test_half_diagonal_matches_the_reference_square():
     assert HALF_DIAGONAL == pytest.approx(0.5 * math.sqrt(2) * 250.0)
+
+
+# ---- the way people actually draw in the air -------------------------------------
+#
+# Found in use: not one stroke was recognised in any real session. Nobody pauses
+# before drawing, and the tracked pen drops out for a frame now and then.
+
+
+def approach_then(shape, frm=(0.05, 0.95)):
+    """Move the pen in from elsewhere and draw straight on, with no pause."""
+    start = shape[0]
+    lead = [(frm[0] + (start[0] - frm[0]) * i / 15, frm[1] + (start[1] - frm[1]) * i / 15) for i in range(15)]
+    return lead + list(shape)
+
+
+@pytest.mark.parametrize("name,shape", [("circle", CIRCLE), ("check", CHECK), ("cross", CROSS), ("question", QUESTION)])
+def test_moving_to_the_start_is_not_part_of_the_shape(watcher, name, shape):
+    event = draw(watcher, approach_then(jitter(shape)))
+    assert event is not None and event.accepted and event.name == name
+
+
+def test_a_dropped_frame_is_ridden_through(watcher):
+    shape = jitter(CIRCLE)
+    with_gaps = [None if i % 9 == 4 else p for i, p in enumerate(shape)]
+    t, event = 0.0, None
+    for p in with_gaps:
+        event = watcher.push(p, t) or event
+        t += 0.03
+    for _ in range(20):
+        event = watcher.push(shape[-1], t) or event
+        t += 0.03
+    assert event is not None and event.name == "circle"
+
+
+def test_losing_the_pen_for_longer_abandons_the_stroke(watcher):
+    t = 0.0
+    for p in CIRCLE[: len(CIRCLE) * 3 // 4]:
+        watcher.push(p, t)
+        t += 0.03
+    assert watcher.push(None, t + 1.0) is None
+    assert not watcher._points, "a second without the pen is not a pause"
+
+
+def test_a_near_miss_is_reported_but_not_accepted():
+    w = StrokeWatcher("pen", pen_templates(), {"min_travel": 0.5, "refractory_s": 0.0, "min_score": 0.99,
+                                               "near_miss": 0.6})
+    w.set_enabled(["circle"])
+    event = draw(w, jitter(CIRCLE, amount=0.05))
+    assert event is not None and event.name == "circle"
+    assert event.accepted is False
+
+
+def test_moving_the_pen_across_the_screen_is_not_a_near_miss(watcher):
+    line = [(0.1 + 0.8 * i / 30, 0.2 + 0.6 * i / 30) for i in range(31)]
+    assert draw(watcher, jitter(line, amount=0.004)) is None

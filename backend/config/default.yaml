@@ -194,6 +194,8 @@ actions:                          # Phase IV item 5: $1 stroke recognition
     settle_s: 0.25                # stillness that closes a stroke
     still_speed: 0.25             # screen fractions per second counted as "still"
     min_score: 0.80               # $1 score below this is ignored
+    near_miss: 0.65               # ...but from here up it is reported, so the app can coach
+    gap_s: 0.3                    # a tracking dropout this short does not end the stroke
     refractory_s: 0.8
   hand:                           # the skeleton: the gesture-hand wrist, in frame space
     min_travel: 0.30

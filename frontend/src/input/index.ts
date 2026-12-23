@@ -60,7 +60,7 @@ export function startInput(): void {
   onInput((e) => {
     if (e.kind === 'pointer') interaction.pointer(e.x * window.innerWidth, e.y * window.innerHeight);
     else if (e.kind === 'pointerLost') interaction.pointerLost();
-    else if (e.kind === 'action') dispatchAction(e.name);
+    else if (e.kind === 'action' && e.accepted !== false) dispatchAction(e.name); // a near miss only coaches
     else if (e.kind === 'gesture' && e.phase === 'end') {
       if (dispatchGesture(e.name)) {
         if (e.name === 'pinch_tap') interaction.pinchTap();

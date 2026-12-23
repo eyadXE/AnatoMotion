@@ -159,3 +159,10 @@ async def test_an_empty_chair_keeps_being_reported(aiohttp_client):
             msg = await ws.receive_json(timeout=2)
             faces += msg["type"] == "face"
     assert faces >= 5
+
+
+def test_an_action_says_whether_it_was_accepted():
+    from anatomotion_vision.interpretation.actions.strokes import ActionEvent
+
+    assert protocol.action_message(ActionEvent("circle", "pen", 0.91, 1.0))["accepted"] is True
+    assert protocol.action_message(ActionEvent("circle", "pen", 0.7, 1.0, False))["accepted"] is False

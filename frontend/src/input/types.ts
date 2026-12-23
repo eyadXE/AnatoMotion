@@ -22,7 +22,7 @@ export type InputEvent =
   | { kind: 'pointerLost' }
   | { kind: 'gesture'; name: GestureName; phase: GesturePhase; progress?: number }
   | { kind: 'continuous'; zoomDelta: number; rotate: { dx: number; dy: number }; scroll: number }
-  | { kind: 'action'; name: StrokeName; source: 'pen' | 'hand'; score: number };
+  | { kind: 'action'; name: StrokeName; source: 'pen' | 'hand'; score: number; accepted?: boolean };
 
 export interface InputAdapter {
   connect(): void;

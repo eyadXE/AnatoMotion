@@ -113,6 +113,8 @@ def action_message(event: Any) -> dict[str, Any]:
         "name": event.name,
         "source": event.source,
         "score": event.score,
+        # False: a near miss, reported so the app can say what to change.
+        "accepted": getattr(event, "accepted", True),
     }
 
 

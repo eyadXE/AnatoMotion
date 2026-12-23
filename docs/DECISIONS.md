@@ -687,3 +687,8 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 207. **In the still AR view the organ stands left of centre and a little smaller.** The person is in
      the middle of the camera picture and wants to see both. The camera's view is shifted, not the
      organ, so it turns about its own middle and pointing at a structure still works.
+208. **A stroke's start is searched for, and short tracking gaps are ridden through.** Taking the
+     last few seconds whole included the move to the starting point, and one lost frame discarded
+     the stroke; no stroke was ever recognised in use. Every point is now tried as the start.
+209. **The pen leaves ink where strokes are listened for, and near misses are explained.** Drawing
+     in the air with nothing to see gave no way to learn what the recognizer wanted.
