@@ -25,39 +25,38 @@ OUT = ROOT / "deliverables" / "AnatoMotion_Phase4_Report.docx"
 FIGURE = ROOT / "deliverables" / "02-experiment" / "route_times.png"
 W = 6.77  # usable width, inches
 
-# --- the four scenarios: who, goal, then step -> what the system does ---------
+# --- the four scenarios, told as short stories -------------------------------
 SCENARIOS = [
-    ("A. A student studies a module", "Nour, a medical student", "learn the heart before the quiz", [
-        ("Looks at the camera on the welcome screen.", "Face identification signs her in; no keyboard or mouse anywhere."),
-        ("Shows the heart card to the camera (or opens, closes, opens her hand).", "Our CNN recognises the card and opens that module in one step."),
-        ("Points the pen at a structure and holds still.", "Its name appears; holding still selects it and opens its notes."),
-        ("Makes a fist and moves it; pinches and pulls.", "The 3D heart rotates and zooms."),
-        ("Presses AR.", "The heart stands beside her in the live camera picture; a fist turns it."),
-        ("Frowns at a hard part, then studies calmly for 30 s.", "Confused: a hint appears. Focused: a short encouraging message."),
-        ("Draws a circle in the air; sweeps her open hand left.", "$1 recognises the circle (view resets) and the sweep (back)."),
-    ]),
-    ("B. A student sits the quiz", "Nour", "answer the heart quiz honestly", [
-        ("Points at Take the quiz.", "A screen says what is watched; it offers gaze calibration if needed."),
-        ("Follows nine dots with her eyes (13 s, once per person).", "Her gaze mapping is fitted and saved with her account."),
-        ("Answers by pointing and holding still.", "Structure names and notes are hidden, so she answers from memory."),
-        ("Looks away from the screen for 3 s.", "The app says out loud: \u201cPlease look back at your quiz.\u201d"),
-        ("Looks away a second time.", "The quiz closes, hands itself in, and tells her why."),
-        ("Reads her result.", "Score, time per question and her own gaze heatmap."),
-    ]),
-    ("C. A teacher assigns work and evaluates it", "Dr Hani", "give a module, then read the results", [
-        ("Signs in by face as a teacher.", "The teaching screen opens, not a student's."),
-        ("Modules & students \u2192 Heart \u2192 holds still on a student's card.", "The student is added; doing it again removes them."),
-        ("Holds still on the Quiz box.", "The quiz opens for that student."),
-        ("Opens Results the next day.", "Score, time, the questions the student looked confused on, % of the quiz spent looking at it, look-aways, and the gaze heatmap."),
-        ("Sees \u201c\u26a0 Closed early\u201d on one paper.", "A short score is explained by the attention record, framed as a reason to ask, not proof."),
-    ]),
-    ("D. A teacher teaches a lecture", "Dr Hani, projector on", "show the heart to the room", [
-        ("Start teaching \u2192 Heart.", "Lecture mode: large labels, no notes panel, nothing saved to his own progress."),
-        ("Rotates and zooms with fist and pinch.", "The whole room follows on the projector."),
-        ("Presses AR, then Card, and holds up the brain card.", "The brain appears on the card he is holding and turns with it."),
-        ("Sweeps his open hand left, then right.", "Back to the module list, then forward again."),
-        ("Gives a thumbs-up.", "The menu opens to end the lecture."),
-    ]),
+    ("A. A student studies a module",
+     "Nour, a medical student, sits in front of the laptop and looks at the camera; face identification signs her in, "
+     "with no keyboard or mouse anywhere. She holds up the heart card and our CNN recognises it and opens the heart "
+     "module straight away (opening, closing and opening her hand would list her modules instead). She points the pen "
+     "at a structure and its name appears; holding still selects it and opens its notes. A fist moved in the air "
+     "rotates the heart and a pinch zooms it. She presses AR and the heart stands beside her in the live camera "
+     "picture, where she turns it with her fist. When she frowns at a hard part the app reads her expression as "
+     "confused and offers a hint; after 30 seconds of calm focus it shows her a short encouraging message. Drawing a "
+     "circle in the air resets the view, and a sweep of her open hand to the left takes her back."),
+    ("B. A student sits the quiz",
+     "Nour points at Take the quiz. Before any question, the app tells her that the camera will watch whether she is "
+     "looking at the screen, and offers to calibrate her gaze: she follows nine dots with her eyes for about 13 "
+     "seconds, once, and the result is saved with her account. She answers by pointing and holding still, while "
+     "structure names and notes are hidden so she must answer from memory. When she looks away for three seconds, "
+     "the app says out loud: \u201cPlease look back at your quiz.\u201d When she looks away a second time, the quiz "
+     "closes, hands in what she has answered, and tells her why. Her result shows her score, the time for each "
+     "question and a heatmap of where she looked."),
+    ("C. A teacher assigns work and evaluates it",
+     "Dr Hani signs in by face as a teacher and lands on the teaching screen. Under Modules & students he picks the "
+     "heart and holds still on a student's card to give them the module; doing it again would take it away. He holds "
+     "still on the Quiz box to open the quiz for that student. The next day he opens Results: for each student he sees "
+     "the score, the time taken, the questions they looked confused on, how much of the quiz they spent looking at it, "
+     "how often they looked away, and a heatmap of their gaze. One paper is marked \u201cClosed early\u201d, which "
+     "explains its short score; the page reminds him that a webcam estimate is a reason to ask, not proof."),
+    ("D. A teacher teaches a lecture",
+     "With the laptop on the projector, Dr Hani chooses Start teaching and the heart. Lecture mode shows large labels, "
+     "hides the notes panel and records nothing to his own progress. He rotates and zooms the heart with his fist and "
+     "a pinch while the room watches. He presses AR, then Card, and holds up the brain card: a brain appears on the "
+     "card in his hand and turns as he turns it. A sweep of his open hand to the left goes back to the module list, a "
+     "sweep to the right returns, and a thumbs-up opens the menu to end the lecture."),
 ]
 
 # --- Lecture 11: Nielsen's ten, as a consolidated matrix -----------------------
@@ -136,11 +135,9 @@ def main():
 
     # ---- 1. scenarios -----------------------------------------------------------
     h.heading(doc, "1.  User scenarios")
-    for title, who, goal, steps in SCENARIOS:
+    for title, story in SCENARIOS:
         h.para(doc, title, size=10.5, bold=True, color=h.INK, space_before=5, space_after=1).paragraph_format.keep_with_next = True
-        h.para(doc, f"{who}  \u00b7  Goal: {goal}", size=8.5, italic=True, color=h.MUTED, space_after=2).paragraph_format.keep_with_next = True
-        h.table(doc, [["#", "The user", "The system"]] + [[i + 1, u, s] for i, (u, s) in enumerate(steps)],
-                [0.3, 2.85, 3.62], size=8.5, align_right=(0,))
+        h.para(doc, story, space_after=3)
 
     # ---- 2. experiment ----------------------------------------------------------
     h.heading(doc, "2.  Experiment: card versus hand gesture")
