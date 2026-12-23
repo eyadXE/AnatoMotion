@@ -148,10 +148,10 @@ HEURISTICS = [
              "the cybersickness risk the framework is most concerned with does not "
              "arise here.", 0,
              "AR is composited on a monitor; the user's viewpoint is their own eyes."),
-            ("Holding an arm up to point, and a card up to the camera, is tiring. This "
-             "is gorilla-arm fatigue and it is inherent to mid-air interaction.", 3,
-             "Partly mitigated: the AR organ stands still by itself, so no card has to be "
-             "put down, and view tools duplicate every gesture for one-handed use. "
+            ("Holding an arm up to point is tiring. This is gorilla-arm fatigue and it is "
+             "inherent to mid-air interaction.", 3,
+             "Partly mitigated: the AR organ stands still, so no card has to be held up, "
+             "and view tools duplicate every gesture for one-handed use. "
              "A long session is still physically demanding and we have not measured it."),
             ("The session clock suggests a break after a while.", 0, "Context rule 'long-session'."),
             ("PERCLOS drowsiness detection runs continuously and suggests a break.", 0,
