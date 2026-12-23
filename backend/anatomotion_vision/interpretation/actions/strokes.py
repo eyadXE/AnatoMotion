@@ -86,6 +86,17 @@ class StrokeWatcher:
         self.near_miss: float = cfg.get("near_miss", 0.65)
         #: How far apart the candidate starting points are tried.
         self.start_step_s: float = cfg.get("start_step_s", 0.1)
+        #: Also search for where it ended. A swipe is rarely followed by a still
+        #: hand: it drops, or leaves the camera, and that tail is not the swipe.
+        self.search_end: bool = cfg.get("search_end", False)
+        #: How fast, on average, the stroke must move: a swipe is quick, and an
+        #: open hand drifting about is not swiping. 0 means any speed.
+        self.min_speed: float = cfg.get("min_speed", 0.0)
+        #: For straight strokes: how steep they may be (rise over run). 0.4 is about 22 degrees.
+        self.max_slope: float = cfg.get("max_slope", 0.4)
+        #: When every template is a straight line, only straight paths are tried,
+        #: which keeps searching both ends cheap.
+        self._lines_only = all(_straight(t.points) for t in templates)
 
         self._points: list[Point] = []
         self._times: list[float] = []
@@ -121,13 +132,14 @@ class StrokeWatcher:
             return None
         now = time.monotonic() if now is None else now
         if point is None:
-            # A dropped frame is ridden through; losing the pen for longer is
-            # an abandonment, not a pause.
+            # A dropped frame is ridden through. Losing the point for longer ends
+            # the stroke: a hand that sweeps out of the camera has finished, so
+            # what was drawn is judged before it is forgotten.
             if self._times and now - self._times[-1] > self.gap_s:
-                self.clear()
+                return self._finish(len(self._points) - 1, now)
             return None
         if self._times and now - self._times[-1] > self.gap_s:
-            self.clear()
+            self._finish(len(self._points) - 1, now)
 
         self._points.append(point)
         self._times.append(now)
@@ -139,13 +151,32 @@ class StrokeWatcher:
         if settle_start is None:
             return None
 
-        event = self._classify(settle_start, now)
+        return self._finish(settle_start, now)
+
+    def _finish(self, last: int, now: float) -> ActionEvent | None:
+        """Judge the stroke that ended at `last`, then start afresh."""
+        event = None
+        if last >= 3 and now - self._last_fire >= self.refractory_s:
+            event = self._classify(last, now)
         self.clear()
         if event is not None and event.accepted:
             self._last_fire = now
         return event
 
     # ---- internals ---------------------------------------------------------
+
+    def _level(self, a: Point, b: Point, length: float) -> bool:
+        """A straight sweep, close to level: what a swipe looks like, and a reach mostly does not."""
+        dx, dy = abs(b[0] - a[0]), abs(b[1] - a[1])
+        return math.hypot(dx, dy) >= 0.85 * length and dy <= dx * self.max_slope
+
+    def _spread(self, indices) -> list[int]:
+        """Those of `indices` at least `start_step_s` apart in time."""
+        picked: list[int] = []
+        for i in indices:
+            if not picked or abs(self._times[i] - self._times[picked[-1]]) >= self.start_step_s:
+                picked.append(i)
+        return picked
 
     def _trim(self, now: float) -> None:
         """Forget samples older than the longest stroke we will consider."""
@@ -178,29 +209,33 @@ class StrokeWatcher:
 
     def _classify(self, settle_start: int, now: float) -> ActionEvent | None:
         """The best stroke ending where the hand stopped, from any starting point."""
-        end = settle_start + 1
-        drawn_until = self._times[settle_start]
-        best = None
-        last_start = -math.inf
-        for i in range(end):
-            # Starting points a little apart in time, each long enough to be a stroke.
-            if self._times[i] - last_start < self.start_step_s:
-                continue
-            last_start = self._times[i]
-            if drawn_until - self._times[i] < self.min_duration_s or end - i < 4:
-                break
-            candidate = self._points[i:end]
-            if path_length(candidate) < self.min_travel:
-                break  # later starts only get shorter
-            result = self.recognizer.recognize(candidate)
-            if result is None or result.name not in self._enabled:
-                continue
-            # A longer stroke wins a near tie: it is the whole of what was drawn.
-            if best is None or result.score > best.score + 0.02:
-                best = result
+        # Distance travelled up to each sample, so any stretch's length is one subtraction.
+        along = [0.0]
+        for a, b in zip(self._points, self._points[1:]):
+            along.append(along[-1] + math.dist(a, b))
+        ends = self._spread(range(settle_start, 2, -1)) if self.search_end else [settle_start]
+        best, best_span = None, (0, settle_start)
+        for last in ends:
+            end = last + 1
+            for i in self._spread(range(end)):
+                if self._times[last] - self._times[i] < self.min_duration_s or end - i < 4:
+                    break
+                length = along[last] - along[i]
+                if length < self.min_travel:
+                    break  # later starts only get shorter
+                if length < self.min_speed * (self._times[last] - self._times[i]):
+                    continue
+                if self._lines_only and not self._level(self._points[i], self._points[last], length):
+                    continue
+                result = self.recognizer.recognize(self._points[i:end])
+                if result is None or result.name not in self._enabled:
+                    continue
+                # A longer stroke wins a near tie: it is the whole of what was drawn.
+                if best is None or result.score > best.score + 0.02:
+                    best, best_span = result, (i, end)
         if best is None or best.score < self.near_miss:
             return None
-        if best.score < self.min_score and _straight(self._points[:end]) and not _straight(
+        if best.score < self.min_score and _straight(self._points[slice(*best_span)]) and not _straight(
             next(tp.points for tp in self.recognizer.templates if tp.name == best.name)
         ):
             # Moving the pen across the screen is a straight line, and no pen

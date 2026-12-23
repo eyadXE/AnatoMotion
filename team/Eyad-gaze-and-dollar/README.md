@@ -186,15 +186,31 @@ The brief asks for both. One recognizer reads two paths:
 | Path | Comes from | Strokes |
 |---|---|---|
 | The **object** | the pen tip | circle, tick, cross, question mark |
-| The **skeleton** | the wrist of the other hand | sweep left, sweep right |
+| The **skeleton** | the wrist of the gesture hand, while it is open | sweep left, sweep right |
 
-| Stroke | In the viewer (with ✎ on) |
+| Stroke | Does |
 |---|---|
-| ◯ circle | reset the view |
-| ✗ cross | clear the selection |
-| ? question mark | what can I do here? |
-| ← and → sweep | next and previous structure |
-| ✓ tick | confirms, in dialogs and when handing in a quiz |
+| ◯ circle | resets the view (viewer, ✎ on) |
+| ✗ cross | clears the selection (viewer, ✎ on); cancels a dialog |
+| ? question mark | what can I do here? (viewer, ✎ on) |
+| ✓ tick | confirms a dialog; hands in a quiz |
+| ← sweep left, open hand | **back**, on every screen but the quiz, calibration and welcome |
+| → sweep right, open hand | **forward**, to the screen Back just left |
+
+## How to sweep
+
+Open your hand, palm to the camera, and move it **quickly and level** across about
+a fifth of the camera's view: to your left for back, to your right for forward.
+It doesn't matter how the sweep ends; your hand can stop, drop or leave the
+picture. With one hand and no pen, the same hand sweeps.
+
+Getting this reliable took the same kind of fixes as the pen. A simulation showed
+three causes of failure: the swipe had to cover 30 % of the view, it was lost if
+the hand left the camera or dropped at the end, and with one hand up sweeps were
+off. Now all twelve simulated cases are recognised 37 to 40 times in 40. To keep
+false sweeps down only an open hand is followed (a fist turning the model never
+counts), and the sweep must be quick (`min_speed`) and nearly level
+(`max_slope`). The numbers are in `actions: hand:` in the config.
 
 ## How to draw one
 

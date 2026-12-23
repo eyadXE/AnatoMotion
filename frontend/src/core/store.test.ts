@@ -43,6 +43,37 @@ describe('navigation guards', () => {
     expect(currentRoute(useApp.getState()).name).toBe('library');
   });
 
+  it('forward returns to the screens Back left, in order', () => {
+    useApp.setState({ stack: [{ name: 'home' }], ahead: [] });
+    const { navigate, back, forward } = useApp.getState();
+    navigate({ name: 'modules' });
+    navigate({ name: 'viewer', params: { organ: 'heart', module: 'heart' } });
+    back();
+    back();
+    expect(useApp.getState().stack.map((r) => r.name)).toEqual(['home']);
+    forward();
+    expect(useApp.getState().stack.map((r) => r.name)).toEqual(['home', 'modules']);
+    forward();
+    expect(useApp.getState().stack.at(-1)).toEqual({ name: 'viewer', params: { organ: 'heart', module: 'heart' } });
+    forward(); // nothing more ahead: stays put
+    expect(useApp.getState().stack).toHaveLength(3);
+  });
+
+  it('going somewhere new forgets the way forward', () => {
+    useApp.setState({ stack: [{ name: 'home' }], ahead: [] });
+    useApp.getState().navigate({ name: 'modules' });
+    useApp.getState().back();
+    expect(useApp.getState().ahead).toHaveLength(1);
+    useApp.getState().navigate({ name: 'settings' });
+    expect(useApp.getState().ahead).toHaveLength(0);
+  });
+
+  it('back from the start menu remembers nothing to go forward to', () => {
+    useApp.setState({ stack: [{ name: 'home' }], ahead: [] });
+    useApp.getState().back();
+    expect(useApp.getState().ahead).toHaveLength(0);
+  });
+
   it('resetTo replaces the whole stack, for a stage change', () => {
     useApp.setState({ stack: [{ name: 'home' }, { name: 'library' }], paused: true });
     useApp.getState().resetTo({ name: 'welcome' });

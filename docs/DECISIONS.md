@@ -692,3 +692,6 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
      the stroke; no stroke was ever recognised in use. Every point is now tried as the start.
 209. **The pen leaves ink where strokes are listened for, and near misses are explained.** Drawing
      in the air with nothing to see gave no way to learn what the recognizer wanted.
+210. **Back and forward are open-hand sweeps again, on every screen but the quiz.** Requested by the
+     team. They are $1 strokes now, not the removed swipe gesture: open hand only, quick, level, and
+     recognised however the sweep ends. The opposite sweep undoes an accidental one.

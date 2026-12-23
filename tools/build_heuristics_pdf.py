@@ -77,10 +77,10 @@ HEURISTICS = [
             ("There is no spatial audio or landmark structure in the AR scene, because "
              "there is no scene - one object sits on one card.", 0,
              "Not applicable rather than missing: the heuristic assumes a world to navigate."),
-            ("Back is a button in the corner, not a gesture. The swipe that used to do "
-             "it was removed as unreliable, which is correct, but it leaves navigation "
-             "dependent on finding one fixed target.", 1,
-             "The button is large, always in the same place, and in the legend."),
+            ("Back and forward are open-hand sweeps as well as the corner button. A sweep "
+             "can still fire when somebody only reaches across with an open hand.", 1,
+             "Only open, quick, level sweeps count, and the opposite sweep undoes one. "
+             "Off in the quiz, where leaving by accident would cost something."),
         ],
     },
     {

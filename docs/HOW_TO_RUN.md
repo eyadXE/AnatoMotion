@@ -109,7 +109,8 @@ Three things worth knowing:
 | ✊ Fist and move | Rotate the model |
 | 👍 **Thumbs-up, held still 0.7 s** | **The menu.** Inside a dialog it confirms instead |
 | ✊ **Open, close, open** | Your modules (student start menu) |
-| ◯ ✓ ✗ ? drawn with the pen, ← → swept by hand | In the viewer, press ✎ first. Draw big, then hold still; the pen leaves ink |
+| ◯ ✓ ✗ ? drawn with the pen | In the viewer, press ✎ first. Draw big, then hold still; the pen leaves ink |
+| ← → quick sweep of the open hand | Back and forward, on every screen but the quiz |
 
 ## The AR view
 

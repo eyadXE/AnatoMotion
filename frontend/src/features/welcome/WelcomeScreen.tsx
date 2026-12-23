@@ -124,7 +124,7 @@ export function WelcomeScreen() {
   );
 
   return (
-    <Screen crumbs={['Welcome']} back={false}>
+    <Screen crumbs={['Welcome']} back={false} sweeps={false}>
       <div className={s.wrap}>
         {step === 'action' && (
           <>

@@ -15,8 +15,8 @@ import s from './InkTrail.module.css';
  * the result is shown where you drew it: the shape's symbol in green when it
  * was recognised, and a hint when it nearly was.
  *
- * Only on screens that bind a stroke - in the viewer, once ✎ is on - so the
- * ink never appears where drawing would do nothing.
+ * Only on screens that listen for a pen shape - in the viewer, once ✎ is on -
+ * so the ink never appears where drawing would do nothing.
  */
 const TRAIL_MS = 1600;
 const RESULT_MS = 1400;
@@ -30,14 +30,19 @@ export const STROKE_LOOK: Record<StrokeName, { symbol: string; word: string }> =
   sweep_right: { symbol: '→', word: 'sweep right' },
 };
 
+/** Does this screen listen for shapes drawn with the pen? Sweeps are the hand's, and leave no ink. */
+function drawsWithPen(): boolean {
+  return activeStrokeNames().some((name) => !name.startsWith('sweep'));
+}
+
 export function InkTrail() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [listening, setListening] = useState(() => activeStrokeNames().length > 0);
+  const [listening, setListening] = useState(drawsWithPen);
   const [result, setResult] = useState<{ text: string; ok: boolean; x: number; y: number; at: number } | null>(null);
   const flashUntil = useRef(0);
   const showToast = useApp((st) => st.showToast);
 
-  useEffect(() => subscribeBindings(() => setListening(activeStrokeNames().length > 0)), []);
+  useEffect(() => subscribeBindings(() => setListening(drawsWithPen())), []);
 
   // What the recognizer made of it, and the session log, whatever the screen.
   useEffect(
@@ -50,7 +55,11 @@ export function InkTrail() {
         const look = STROKE_LOOK[e.name];
         const c = interaction.cursorState;
         if (e.accepted === false) {
-          showToast(`Almost: that looked a little like a ${look.symbol} ${look.word}. Draw it bigger and in one go, then hold the pen still.`);
+          showToast(
+            e.source === 'hand'
+              ? `Almost: that looked a little like a ${look.word}. Sweep your open hand further and quicker, level with the floor.`
+              : `Almost: that looked a little like a ${look.symbol} ${look.word}. Draw it bigger and in one go, then hold the pen still.`,
+          );
           return;
         }
         flashUntil.current = performance.now() + RESULT_MS;

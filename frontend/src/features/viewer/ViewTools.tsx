@@ -130,7 +130,7 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
           set({ airCommands: !airCommands });
           if (!airCommands) {
             useApp.getState().showToast(
-              'Air drawing is on. Draw a shape big with the pen, then hold still: ◯ reset view · ✗ clear · ? help · sweep your other hand ← → to change structure.',
+              'Air drawing is on. Draw a shape big with the pen, then hold still: ◯ reset view · ✗ clear · ? help · sweep your open hand ← back, → forward.',
             );
           }
         }}

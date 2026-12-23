@@ -171,6 +171,16 @@ The app also shows the pen's path as fading ink while strokes are listened for,
 flashes the symbol in green when one is recognised, and gives a hint for a near
 miss (`near_miss` 0.65 up to `min_score`). A straight move is never a near miss.
 
+### Sweeps are Back and Forward
+
+On every screen but the quiz, calibration and welcome, an open-hand sweep **left
+goes back** and **right goes forward** (`ui/Screen.tsx`, `store.forward()`). The
+hand watcher follows the wrist only while the hand is open, accepts a sweep that
+ends with the hand dropping or leaving the camera (`search_end`), and needs it to
+be quick (`min_speed`) and level (`max_slope`). With one hand and no pen, that
+hand sweeps too: the pen and hand watchers know different strokes, so one movement
+cannot fire twice.
+
 ## 4. Code map
 
 | File | What |

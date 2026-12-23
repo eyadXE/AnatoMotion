@@ -756,11 +756,15 @@ class LivePipeline:
         box sits. The skeleton trajectory is the gesture hand's wrist in frame
         space.
 
-        With one hand up and no pen (Step.one_hand) both trajectories come from
-        that same hand, so one sweep would be recognised twice and the handler
-        would run twice - a "Back" sweep would pop two screens. The pointer is
-        the better of the two there (mapped, smoothed, fingertip rather than
-        wrist), so the skeleton watcher stands down.
+        The skeleton is followed **only while the hand is open**. A sweep is
+        made with an open hand; a fist moving sideways is rotating the model,
+        and must never be read as "go back". A frame or two of another pose
+        (motion blur) is ridden through like any dropped frame.
+
+        With one hand up and no pen, that hand is both the pointer and the
+        gesture hand, and it is followed for sweeps too. The two watchers know
+        different strokes - the pen draws shapes, the hand sweeps lines - so one
+        movement cannot fire twice.
         """
         pen_point = (step.pointer.x, step.pointer.y) if step.pointer else None
         event = self.pen_strokes.push(pen_point, now)
@@ -768,7 +772,7 @@ class LivePipeline:
             self._actions.append(event)
 
         wrist = None
-        if step.ndh_obs is not None and not step.one_hand:
+        if step.ndh_obs is not None and step.ndh.pose == "open":
             lm = step.ndh_obs.landmarks
             wrist = (float(lm[0][0]), float(lm[0][1]))
         event = self.hand_strokes.push(wrist, now)

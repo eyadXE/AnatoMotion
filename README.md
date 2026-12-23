@@ -89,7 +89,7 @@ continues after 2.5 s.
 | 2 | The app adapts to who you are, what you are doing, when work is due, and the room: lecture layout, quiz mode, dim-room hints, auto-pause | [02-context-awareness.md](docs/requirements/02-context-awareness.md) |
 | 3 | **AR view**: the organ stands still in the camera picture, turned and zoomed by hand; or it follows an organ card at life size | [03-ar-object.md](docs/requirements/03-ar-object.md) |
 | 4 | YOLO pen detection — works with **any** pen, no coloured cap (needs a trained model) | [04-yolo-pen.md](docs/requirements/04-yolo-pen.md) |
-| 5 | **Air-drawn commands**: ◯ reset · ✓ confirm · ✗ clear · ? help · → previous · ← next | [05-dollar-actions.md](docs/requirements/05-dollar-actions.md) |
+| 5 | **Air-drawn commands**: ◯ reset · ✓ confirm · ✗ clear · ? help, with the pen; open-hand sweep ← back · → forward | [05-dollar-actions.md](docs/requirements/05-dollar-actions.md) |
 | 6 | Sign in by looking at the camera | [06-face-id.md](docs/requirements/06-face-id.md) |
 | 7 | The app notices when you look stuck or tired, says something kind after thirty seconds of focus, and the teacher sees which quiz question confused the class | [07-expression.md](docs/requirements/07-expression.md) |
 | 8 | **Gaze in the quiz**: a spoken reminder when you look away, the quiz closes the second time, and the teacher gets the heatmap | [08-gaze-heatmap.md](docs/requirements/08-gaze-heatmap.md) |

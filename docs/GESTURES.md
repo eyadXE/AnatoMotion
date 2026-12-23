@@ -37,9 +37,14 @@ thumb in to make a quick fist. It now needs a *longer* thumb than "extended"
 does (`thumb_up_extend`), a 0.7 s still hold, and it stands down entirely while
 a pump is under way.
 
-The `sweep_right` $1 *stroke* still exists — it is one of the six templates the
-recognizer knows (item 5) — but it no longer means Back. In the viewer's air
-commands it steps to the previous structure, the mirror of the left sweep.
+**Back and forward came back as sweeps of the open hand**, on every screen except
+the quiz, calibration and the welcome screen: **← left goes back, → right goes
+forward** to the screen Back just left, like a browser's two arrows. They are $1
+strokes (item 5), not the old swipe gesture, and they were made reliable first:
+only an open hand is followed, so a fist turning the model never counts; the
+sweep must be quick and nearly level; and it is recognised however it ends, even
+when the hand drops or leaves the camera. A sweep that fires by accident is undone
+by the opposite one.
 
 Rules: after any select there is a 400 ms cooldown and the cursor must leave the target before it
 can be dwell-selected again; gestures not listed on the current screen's legend are ignored;

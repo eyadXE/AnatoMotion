@@ -310,7 +310,7 @@ def test_losing_the_pen_for_longer_abandons_the_stroke(watcher):
     for p in CIRCLE[: len(CIRCLE) * 3 // 4]:
         watcher.push(p, t)
         t += 0.03
-    assert watcher.push(None, t + 1.0) is None
+    watcher.push(None, t + 1.0)  # what was drawn is judged, then forgotten
     assert not watcher._points, "a second without the pen is not a pause"
 
 
@@ -326,3 +326,59 @@ def test_a_near_miss_is_reported_but_not_accepted():
 def test_moving_the_pen_across_the_screen_is_not_a_near_miss(watcher):
     line = [(0.1 + 0.8 * i / 30, 0.2 + 0.6 * i / 30) for i in range(31)]
     assert draw(watcher, jitter(line, amount=0.004)) is None
+
+
+# ---- swipes with the open hand --------------------------------------------------
+
+
+def swipe(direction, ending, span=0.25, dur=0.3):
+    x0, y, n = 0.5 - direction * span / 2, 0.55, int(dur * 30)
+    pts = [(x0, y)] * 8
+    for i in range(n + 1):
+        s = (1 - math.cos(math.pi * i / n)) / 2
+        pts.append((x0 + direction * span * s, y - 0.04 * math.sin(math.pi * s)))
+    if ending == "drops":
+        pts += [(pts[-1][0], y + 0.03 * i) for i in range(12)]
+    elif ending == "stops":
+        pts += [pts[-1]] * 12
+    return pts + [None] * 15
+
+
+@pytest.fixture
+def hand_watcher():
+    from anatomotion_vision.config import load_config
+
+    w = StrokeWatcher("hand", hand_templates(), load_config()["actions"]["hand"])
+    w.set_enabled(["sweep_left", "sweep_right"])
+    return w
+
+
+@pytest.mark.parametrize("ending", ["stops", "drops", "leaves the camera"])
+@pytest.mark.parametrize("direction,name", [(1, "sweep_right"), (-1, "sweep_left")])
+def test_a_quick_swipe_is_recognised_however_it_ends(hand_watcher, direction, name, ending):
+    t, fired = 0.0, []
+    for p in swipe(direction, ending):
+        e = hand_watcher.push(p, t)
+        if e and e.accepted:
+            fired.append(e.name)
+        t += 1 / 30
+    assert fired == [name]
+
+
+def test_a_slow_drift_of_the_open_hand_is_not_a_swipe(hand_watcher):
+    t, fired = 0.0, 0
+    for p in swipe(1, "stops", span=0.3, dur=2.0):
+        e = hand_watcher.push(p, t)
+        fired += bool(e and e.accepted)
+        t += 1 / 30
+    assert fired == 0
+
+
+def test_a_steep_movement_is_not_a_swipe(hand_watcher):
+    t, fired = 0.0, 0
+    pts = [(0.3 + 0.012 * i, 0.3 + 0.012 * i) for i in range(20)] + [None] * 15  # 45 degrees, quick
+    for p in pts:
+        e = hand_watcher.push(p, t)
+        fired += bool(e and e.accepted)
+        t += 1 / 30
+    assert fired == 0

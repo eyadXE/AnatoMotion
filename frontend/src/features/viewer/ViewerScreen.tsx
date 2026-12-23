@@ -26,7 +26,7 @@ const SCROLL_PX_PER_UNIT = 900;
 
 /** Shown when the "?" stroke is drawn: the air commands this screen understands. */
 const HELP_TEXT =
-  'Air commands: ◯ reset view · ✗ clear selection · ← sweep for the next structure · → sweep for the one before';
+  'Air commands: ◯ reset view · ✗ clear selection · ? this help · sweep your open hand ← back or → forward';
 
 /** S4 Organ Viewer + S5 Info Panel. */
 export function ViewerScreen() {
@@ -160,15 +160,6 @@ export function ViewerScreen() {
     };
   }, [moduleId]);
 
-  /** Move through the organ's structures in order (bound to a left sweep). */
-  const stepPart = (delta: number) => {
-    if (!content) return;
-    const list = content.parts;
-    const at = list.findIndex((p) => p.id === useApp.getState().selectedPart);
-    const next = list[(at + delta + list.length) % list.length];
-    if (next) choose(next.id);
-  };
-
   const choose = (partId: string | null) => {
     selectPart(partId);
     log({ event: 'part_select', organ: organId, part: partId });
@@ -254,11 +245,7 @@ export function ViewerScreen() {
         B.stroke('circle', 'Reset view', () => useViewer.getState().resetView()),
         B.stroke('cross', 'Clear selection', () => choose(null)),
         B.stroke('question', 'What can I do?', () => showToast(HELP_TEXT)),
-        B.stroke('sweep_left', 'Next structure', () => stepPart(1)),
-        // The right sweep used to mean Back everywhere, which is gone. Here it
-        // is the mirror of the left one, which is what the shape suggests
-        // anyway, and it keeps all six $1 templates in live use (item 5).
-        B.stroke('sweep_right', 'Previous structure', () => stepPart(-1)),
+        // The two sweeps are Back and Forward everywhere, from `Screen`.
       ]
     : [];
 
