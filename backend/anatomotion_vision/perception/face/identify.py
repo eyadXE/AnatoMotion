@@ -12,12 +12,12 @@ what the default here is.
 
 **What is stored.** Only the numbers. An embedding cannot be turned back into a
 photograph - it is a point in a 128-dimensional space, not a compressed image.
-A small avatar photo is saved as well, but only because the team chose to show
+A small avatar photo is saved as well, but only because the design is to show
 one in the class list, it is kept in `backend/data/avatars/`, it never leaves
 the machine, and deleting the account deletes it.
 
 **What this does not do.** There is no liveness check, so **a photograph held up
-to the camera can sign in**. That is a deliberate choice by the team - a blink
+to the camera can sign in**. That is a deliberate choice - a blink
 test was tried and removed because it got in the way of signing in - and it
 means face recognition here is a convenience, not a security boundary. The
 report says so plainly.

@@ -46,11 +46,11 @@ reproduces it exactly from a fixed seed. `out/organ_cards.onnx` **is** committed
 | | |
 |---|---|
 | Parameters | 214,459 |
-| Validation accuracy | 99.3 % |
-| Mean IoU | 0.63 |
+| Validation accuracy | 99.2 % |
+| Mean IoU | 0.66 |
 | Training | ~5 min, laptop CPU |
 
-The validation set came from the same generator as the training set. That 99.3 %
+The validation set came from the same generator as the training set. That 99.2 %
 says the model learned the generator; it does **not** say the object route works
 in a room. `check_live.py` is the only thing here that can tell you that.
 

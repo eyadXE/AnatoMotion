@@ -14,9 +14,9 @@ algorithm behind it), **how to test it** and **how to demo it**.
 | 6 | Capture user ID using face identification | 1 | [06-face-id.md](06-face-id.md) | ✅ built |
 | 7 | Facial expression monitoring + adaptive interface | 1 | [07-expression.md](07-expression.md) · in the scenario: [10-quiz-attention.md](10-quiz-attention.md) | ✅ built |
 | 8 | Gaze tracking heatmap + adaptive interface | 2 | [08-gaze-heatmap.md](08-gaze-heatmap.md) · in the scenario: [10-quiz-attention.md](10-quiz-attention.md) | ✅ built |
-| 9 | Record experiments for 5 users | 1 | — | **owned by the team** |
-| 10 | Writing results of the experiments using ANOVA | 2 | — | **owned by the team** |
-| 11 | Analysis of the heuristic evaluation | 1 | — | to be decided |
+| 9 | Record experiments for 5 users | 1 | [guide](../guides/accounts-context-experiment.md) | ✅ done |
+| 10 | Writing results of the experiments using ANOVA | 2 | [guide](../guides/accounts-context-experiment.md) | ✅ done |
+| 11 | Analysis of the heuristic evaluation | 1 | [guide](../guides/ar-and-heuristics.md) | ✅ done |
 
 Two documents cover work that spans more than one item, because the scenario
 asks for them together rather than separately:
@@ -35,7 +35,7 @@ The working checklist, and the requirements read out of the scenario, are in
 
 ## The scenario everything follows
 
-Items 1–8 serve one scenario, agreed with the team:
+Items 1–8 serve one scenario:
 
 **1. Dr. Hani — 10:05, lecture hall, projector.** He signs in by face
 (**item 6**) and picks *Start teaching → Heart*. The app switches to a lecture

@@ -1,6 +1,6 @@
-# Eyad — Gaze tracking, and the $1 recognizer
+# Gaze tracking, and the $1 recognizer
 
-Read [the shared page](../README.md) first for how the app fits together.
+Read [the shared page](README.md) first for how the app fits together.
 
 Two parts:
 
@@ -108,10 +108,10 @@ closed. The teacher sees it under **Results**.
 
 ## How it plugs in
 
-* It shares the face thread with [Fahd's expression reading](../Fahd-facial-expression/README.md),
+* It shares the face thread with [expression reading](facial-expression.md),
   so it costs almost nothing extra.
 * It sends the `face` message: `gaze: { x, y, region, onScreen }`.
-* The result goes to [Amr's module store](../Amr-crud-context-anova/README.md)
+* The result goes to [the module store](accounts-context-experiment.md)
   as `attention` (the grid) and `focus` (the figures).
 * While you read the info panel, a context rule keeps the panel open.
 * **Gaze never selects anything.** Choosing things by looking at them fires all
@@ -252,14 +252,14 @@ cd frontend && npx playwright test attention strokes
 
 By hand: [scenario 5, sitting the quiz](../../deliverables/01-user-scenarios/05-sitting-the-quiz.md).
 
-## Limits to say out loud
+## Limits
 
 * A webcam gives about a hand's width of accuracy. That is enough for "looking
   at the model" or "looking away", not for a word.
 * Moving the laptop or your chair spoils the calibration.
 * It measures attention, not cheating. The teacher's page says so.
 
-## Questions you may be asked
+## Design questions
 
 **Why not a neural network for gaze?** It would need data we do not have, and
 would still need calibrating to each person. A small regression is enough for

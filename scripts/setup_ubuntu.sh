@@ -39,6 +39,10 @@ fetch "$ROOT/backend/models/face_detection_yunet_2023mar.onnx" \
 fetch "$ROOT/backend/models/face_recognition_sface_2021dec.onnx" \
   "$ZOO/face_recognition_sface/face_recognition_sface_2021dec.onnx"
 
+# Trained in this repository (training/), so it is copied rather than downloaded.
+echo "==> Organ-card model"
+cp "$ROOT/training/out/organ_cards.onnx" "$ROOT/backend/models/organ_cards.onnx"
+
 echo "==> Frontend: npm dependencies"
 (cd "$ROOT/frontend" && npm ci)
 

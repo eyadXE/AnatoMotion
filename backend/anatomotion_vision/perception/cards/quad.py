@@ -24,8 +24,9 @@ the search is for *that* hue, not for "a rectangle".
 1. crop the classifier's box, with a margin, since its box is loose;
 2. mask pixels whose hue is near the expected one and which are saturated
    enough to be the band rather than a shadow;
-3. close the mask, so the white panel does not split the ring in two;
-4. take the largest contour and its convex hull;
+3. close a small copy of the mask, so the white panel does not split the ring in
+   two, and take the largest blob;
+4. take the convex hull of the full-resolution mask inside that blob;
 5. fit a quadrilateral to the hull, loosening the tolerance until exactly four
    corners come out;
 6. check it: convex, big enough, and not an absurd shape.
@@ -59,6 +60,9 @@ CARD_BGR: dict[str, tuple[int, int, int]] = {
 
 #: Width / height of a card as drawn (600 x 800).
 CARD_ASPECT = 0.75
+
+#: Longest side of the mask while the ring is being closed, in pixels.
+CLOSE_SIDE = 240
 
 
 @dataclass(frozen=True)
@@ -137,26 +141,44 @@ def find_card_quad(
 
     roi = bgr[y0:y1, x0:x1]
     hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
-    hue = hsv[:, :, 0].astype(np.int16)
-    target = _hue_of(colour)
     # Hue is circular: 179 and 0 are neighbours, which matters for the red card.
-    delta = np.minimum(np.abs(hue - target), 180 - np.abs(hue - target))
-    mask = ((delta <= cfg.hue_tol) & (hsv[:, :, 1] >= cfg.min_sat) & (hsv[:, :, 2] >= cfg.min_val)).astype(np.uint8) * 255
+    # A lookup table per channel does the same test as arithmetic, much faster.
+    levels = np.arange(256)
+    delta = np.abs(levels - _hue_of(colour))
+    near = np.minimum(delta, 180 - delta) <= cfg.hue_tol
+    table = np.stack([near, levels >= cfg.min_sat, levels >= cfg.min_val], axis=1).astype(np.uint8) * 255
+    mask = cv2.inRange(cv2.LUT(hsv, table.reshape(256, 1, 3)), (255, 255, 255), (255, 255, 255))
     if mask.mean() < cfg.min_fill * 255:
         return None
 
     # Close the ring: without this the white panel splits the band into pieces.
-    side = max(3, int(0.06 * max(mask.shape)) | 1)
+    # The kernel grows with the card, so at full resolution this one step took
+    # tens of milliseconds on a card held close. Closing only decides which
+    # pixels belong together, so it runs on a small copy of the mask ...
+    shrink = min(1.0, CLOSE_SIDE / max(mask.shape))
+    small = cv2.resize(mask, None, fx=shrink, fy=shrink, interpolation=cv2.INTER_AREA) if shrink < 1 else mask
+    small = np.where(small >= 128, 255, 0).astype(np.uint8)
+    side = max(3, int(0.06 * max(small.shape)) | 1)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side, side))
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    small = cv2.morphologyEx(small, cv2.MORPH_CLOSE, kernel)
 
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours, _ = cv2.findContours(small, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
         return None
-    contour = max(contours, key=cv2.contourArea)
-    area = cv2.contourArea(contour)
-    if area < cfg.min_fill * mask.size:
+    largest = max(contours, key=cv2.contourArea)
+    if cv2.contourArea(largest) < cfg.min_fill * small.size:
         return None
+
+    # ... and the corners still come from the full-resolution pixels inside it.
+    region = np.zeros_like(small)
+    cv2.drawContours(region, [largest], -1, 255, cv2.FILLED)
+    if shrink < 1:
+        region = cv2.dilate(region, np.ones((3, 3), np.uint8))  # keep the edge pixels that shrinking lost
+        region = cv2.resize(region, (mask.shape[1], mask.shape[0]), interpolation=cv2.INTER_NEAREST)
+    outlines, _ = cv2.findContours(cv2.bitwise_and(mask, region), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not outlines:
+        return None
+    contour = np.concatenate(outlines)
 
     hull = cv2.convexHull(contour)
     quad = _fit_quad(hull)

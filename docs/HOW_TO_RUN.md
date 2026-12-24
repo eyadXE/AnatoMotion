@@ -3,7 +3,6 @@
 ## Start it
 
 ```bash
-cd /home/pc/Desktop/HCI_project
 scripts/dev.sh
 ```
 

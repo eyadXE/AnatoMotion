@@ -1,6 +1,6 @@
-# Zeyad — Object detection
+# Object detection
 
-Read [the shared page](../README.md) first for how the app fits together.
+Read [the shared page](README.md) first for how the app fits together.
 
 The app recognises two real objects:
 
@@ -77,7 +77,7 @@ flowchart LR
 
 It runs through OpenCV (`cv2.dnn`), so the app does not need PyTorch.
 
-**The story worth telling.** The first version called an *empty room* "heart" on
+**What went wrong first.** The first version called an *empty room* "heart" on
 368 of 452 frames. It opened the heart lesson, the student went back, and it
 opened again. Two changes fixed it:
 
@@ -101,7 +101,7 @@ again.
 | [`interpretation/pointer.py`](../../backend/anatomotion_vision/interpretation/pointer.py) | tip to cursor, with smoothing |
 | [`backend/tools/train_pen.py`](../../backend/tools/train_pen.py) | trains the YOLO pen model |
 
-> **Know this before the discussion.** The YOLO code is written and tested, but
+> **Status.** The YOLO code is written and tested, but
 > the pen model **has not been trained yet**: there is no
 > `backend/models/pen_yolo.onnx`. Until there is, the app follows a pen by its
 > **coloured cap**. To finish it:
@@ -138,10 +138,10 @@ used to grab the cursor.
 * The card sends a `card` message, and
   [`HomeScreen.tsx`](../../frontend/src/features/home/HomeScreen.tsx) opens that
   lesson if the student has it.
-* In AR, the same detection tells [Mohamed's part](../Mohamed-ar-and-heuristics/README.md)
+* In AR, the same detection tells [the AR view](ar-and-heuristics.md)
   which organ to draw and where.
-* The card route is one half of [Amr's experiment](../Amr-crud-context-anova/README.md).
-* The pen tip is also what draws [Eyad's strokes](../Eyad-gaze-and-dollar/README.md).
+* The card route is one half of [the experiment](accounts-context-experiment.md).
+* The pen tip is also what draws [air-drawn strokes](gaze-and-strokes.md).
 * The card network only runs on screens that can use a card.
 
 ## Test it
@@ -152,7 +152,7 @@ cd backend && uv run pytest tests/test_cards.py tests/test_yolo_pen.py tests/tes
 
 By hand: [scenario 3, two routes to a module](../../deliverables/01-user-scenarios/03-two-routes-to-a-module.md).
 
-## Limits to say out loud
+## Limits
 
 * The validation pictures come from the same generator as the training ones. A
   high score shows the network learned our generator; the empty-room test is
@@ -162,7 +162,7 @@ By hand: [scenario 3, two routes to a module](../../deliverables/01-user-scenari
 * Liver (amber) and arm (orange) are the closest in colour, so warm light can
   confuse them.
 
-## Questions you may be asked
+## Design questions
 
 **Why not use YOLO for the cards too?** Six flat cards we designed ourselves are
 an easy problem. A network of 214 thousand numbers does it in a moment on a

@@ -599,3 +599,32 @@ def test_an_anchor_without_a_card_names_no_organ():
     anchor = ARAnchor("card", (0.0, 0.0, 0.4), (0.0, 0.0, 0.0, 1.0), 0.12, 0.9)
     msg = protocol.frame_message(FrameState(anchor=anchor))
     assert msg["anchor"]["organ"] is None
+
+
+def test_the_corners_fit_the_card_on_simulated_photographs():
+    """Accuracy of the geometric gate against the generator's exact boxes, at
+    the size of a real frame. The first version scored 0.81 here."""
+    import sys
+
+    sys.path.insert(0, str(MODEL.parents[2] / "training"))
+    from build_dataset import ORGANS, load_cards, sample  # type: ignore[import-not-found]
+
+    from anatomotion_vision.perception.cards.quad import QuadConfig, find_card_quad
+
+    rng, size, scores = np.random.default_rng(5), 720, []
+    cards = load_cards(size)
+    while len(scores) < 80:
+        image, label, box = sample(cards, rng, size, p_background=0.0)
+        if label >= len(ORGANS):
+            continue
+        quad = find_card_quad(image, box, ORGANS[label], QuadConfig())
+        if quad is None:
+            scores.append(0.0)
+            continue
+        cx, cy, w, h = (v * size for v in box)
+        (left, top), (right, bottom) = quad.min(axis=0), quad.max(axis=0)
+        overlap = max(0.0, min(right, cx + w / 2) - max(left, cx - w / 2)) * max(
+            0.0, min(bottom, cy + h / 2) - max(top, cy - h / 2)
+        )
+        scores.append(overlap / ((right - left) * (bottom - top) + w * h - overlap))
+    assert np.mean(scores) > 0.78

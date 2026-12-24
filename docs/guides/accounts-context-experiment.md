@@ -1,6 +1,6 @@
-# Amr — CRUD, context awareness, and the ANOVA
+# CRUD, context awareness, and the ANOVA
 
-Read [the shared page](../README.md) first for how the app fits together.
+Read [the shared page](README.md) first for how the app fits together.
 
 1. **CRUD.** Accounts, modules and quiz results: creating, reading, updating and
    deleting them, with no keyboard.
@@ -172,7 +172,7 @@ By hand: scenarios
 [3](../../deliverables/01-user-scenarios/03-two-routes-to-a-module.md) and
 [6](../../deliverables/01-user-scenarios/06-teacher-reads-the-results.md).
 
-## Limits to say out loud
+## Limits
 
 * Five users, one try each. It is a real result from a small sample.
 * We did not write down which route each person tried first. If everyone did the
@@ -180,7 +180,7 @@ By hand: scenarios
 * JSON files suit one classroom computer, not a university.
 * Anyone can sign up as a teacher. A code would need a keyboard.
 
-## Questions you may be asked
+## Design questions
 
 **Why not a database?** One computer and a few dozen people. Files are readable,
 need no setup, and are written safely.
