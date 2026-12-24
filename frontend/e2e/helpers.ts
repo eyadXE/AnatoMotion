@@ -55,6 +55,9 @@ export async function startSignedIn(page: Page, request: APIRequestContext, user
  * same way a successful scan would.
  */
 export async function signInAs(page: Page, request: APIRequestContext, username: string, password: string) {
+  // A new account starts with calibration. Without this, the tests passed only
+  // on a machine where an earlier run had already been through it.
+  await markCalibrated(request, username, password);
   const { token, user } = await apiLogin(request, username, password);
   await page.addInitScript((t) => localStorage.setItem('anatomotion.token', JSON.stringify(t)), token);
   await page.goto('/');
