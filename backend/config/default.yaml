@@ -194,11 +194,16 @@ actions:                          # Phase IV item 5: $1 stroke recognition
     settle_s: 0.25                # stillness that closes a stroke
     still_speed: 0.25             # screen fractions per second counted as "still"
     min_score: 0.80               # $1 score below this is ignored
+    near_miss: 0.65               # ...but from here up it is reported, so the app can coach
+    gap_s: 0.3                    # a tracking dropout this short does not end the stroke
     refractory_s: 0.8
-  hand:                           # the skeleton: the gesture-hand wrist, in frame space
-    min_travel: 0.30
-    min_duration_s: 0.20
+  hand:                           # the skeleton: the gesture-hand wrist, in frame space, open hand only
+    min_travel: 0.20              # a swipe across a fifth of the camera's view
+    min_duration_s: 0.15
     max_duration_s: 2.0
+    search_end: true              # a swipe ends when the hand drops or leaves, not when it stops
+    min_speed: 0.75               # frame widths a second: a swipe is quick, a drifting hand is not
+    max_slope: 0.4                # and nearly level (about 22 degrees at most)
     settle_s: 0.20
     still_speed: 0.30
     min_score: 0.80

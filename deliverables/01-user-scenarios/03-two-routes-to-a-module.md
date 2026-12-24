@@ -47,6 +47,12 @@
    *Expect:* lines with `"method":"pointer"`, `"gesture"` and `"object"`, each
    with the elapsed `ms`.
 
+10. **Sweep your open hand quickly to your left.**
+    *Expect:* back one screen. Sweep again to go back further.
+
+11. **Sweep your open hand to your right.**
+    *Expect:* forward again, to the screen you just left.
+
 ## What you should be able to say afterwards
 
 - The card route took one step, the gesture route two.
@@ -61,3 +67,5 @@
 | 6 Object route | | |
 | 7 Put down, shown again | | |
 | 8 Card for a module you lack | | |
+| 10 Sweep left: back | | |
+| 11 Sweep right: forward | | |

@@ -59,6 +59,8 @@ export interface Persisted {
 
 interface AppState extends Persisted {
   stack: Route[];
+  /** Screens left by going back, newest last, so a sweep right can return to them. */
+  ahead: Route[];
   settings: Settings;
   paused: boolean;
   confirm: ConfirmRequest | null;
@@ -71,6 +73,8 @@ interface AppState extends Persisted {
   navigate: (route: Route) => void;
   replace: (route: Route) => void;
   back: () => void;
+  /** Return to the screen that Back just left. */
+  forward: () => void;
   home: () => void;
   setSetting: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   resetSettings: () => void;
@@ -92,6 +96,7 @@ let toastId = 0;
 export const useApp = create<AppState>((set, get) => ({
   ...persisted,
   stack: [{ name: 'welcome' }],
+  ahead: [],
   settings: sanitizeSettings(load('settings', DEFAULT_SETTINGS)),
   paused: false,
   confirm: null,
@@ -101,20 +106,29 @@ export const useApp = create<AppState>((set, get) => ({
   hoveredPart: null,
 
   navigate: (route) =>
-    set((s) => ({ stack: [...s.stack, route], paused: false, selectedPart: null, hoveredPart: null })),
+    set((s) => ({ stack: [...s.stack, route], ahead: [], paused: false, selectedPart: null, hoveredPart: null })),
   replace: (route) =>
-    set((s) => ({ stack: [...s.stack.slice(0, -1), route], paused: false, selectedPart: null, hoveredPart: null })),
+    set((s) => ({ stack: [...s.stack.slice(0, -1), route], ahead: [], paused: false, selectedPart: null, hoveredPart: null })),
   back: () =>
     set((s) => {
       // never go back past the start menu into boot, calibration or the desk stage
+      const leaving = s.stack[s.stack.length - 1];
       const stack = s.stack.length > 1 ? s.stack.slice(0, -1) : s.stack;
       const top = stack[stack.length - 1];
+      // Remember where we were, unless Back went nowhere (already at the start).
+      const ahead = leaving && s.stack.length > 1 && leaving.name !== 'home' ? [...s.ahead, leaving] : s.ahead;
       if (!top || top.name === 'boot' || top.name === 'calibration' || top.name === 'welcome') {
-        return { stack: [{ name: 'home' }] };
+        return { stack: [{ name: 'home' }], ahead };
       }
-      return { stack, paused: false, selectedPart: null, hoveredPart: null };
+      return { stack, ahead, paused: false, selectedPart: null, hoveredPart: null };
     }),
-  home: () => set({ stack: [{ name: 'home' }], paused: false, selectedPart: null, hoveredPart: null }),
+  forward: () =>
+    set((s) => {
+      const next = s.ahead[s.ahead.length - 1];
+      if (!next) return {};
+      return { stack: [...s.stack, next], ahead: s.ahead.slice(0, -1), paused: false, selectedPart: null, hoveredPart: null };
+    }),
+  home: () => set({ stack: [{ name: 'home' }], ahead: [], paused: false, selectedPart: null, hoveredPart: null }),
 
   setSetting: (key, value) => {
     const settings = { ...get().settings, [key]: value };
@@ -141,7 +155,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
   setParticipant: (participantId) => set({ participantId }),
   /** Replace the whole route stack (used when a stage changes: sign in / sign out). */
-  resetTo: (route) => set({ stack: [route], paused: false, confirm: null, selectedPart: null, hoveredPart: null }),
+  resetTo: (route) => set({ stack: [route], ahead: [], paused: false, confirm: null, selectedPart: null, hoveredPart: null }),
   /** Apply a signed-in user's stored profile: their settings and their progress. */
   hydrateFromProfile: (profile) => {
     const next: Partial<AppState> = {

@@ -1,6 +1,6 @@
-# Eyad — Gaze tracking, and the $1 recognizer
+# Gaze tracking, and the $1 recognizer
 
-Read [the shared page](../README.md) first for how the app fits together.
+Read [the shared page](README.md) first for how the app fits together.
 
 Two parts:
 
@@ -108,10 +108,10 @@ closed. The teacher sees it under **Results**.
 
 ## How it plugs in
 
-* It shares the face thread with [Fahd's expression reading](../Fahd-facial-expression/README.md),
+* It shares the face thread with [expression reading](facial-expression.md),
   so it costs almost nothing extra.
 * It sends the `face` message: `gaze: { x, y, region, onScreen }`.
-* The result goes to [Amr's module store](../Amr-crud-context-anova/README.md)
+* The result goes to [the module store](accounts-context-experiment.md)
   as `attention` (the grid) and `focus` (the figures).
 * While you read the info panel, a context rule keeps the panel open.
 * **Gaze never selects anything.** Choosing things by looking at them fires all
@@ -186,19 +186,59 @@ The brief asks for both. One recognizer reads two paths:
 | Path | Comes from | Strokes |
 |---|---|---|
 | The **object** | the pen tip | circle, tick, cross, question mark |
-| The **skeleton** | the wrist of the other hand | sweep left, sweep right |
+| The **skeleton** | the wrist of the gesture hand, while it is open | sweep left, sweep right |
 
-| Stroke | In the viewer (with ✎ on) |
+| Stroke | Does |
 |---|---|
-| ◯ circle | reset the view |
-| ✗ cross | clear the selection |
-| ? question mark | what can I do here? |
-| ← and → sweep | next and previous structure |
-| ✓ tick | confirms, in dialogs and when handing in a quiz |
+| ◯ circle | resets the view (viewer, ✎ on) |
+| ✗ cross | clears the selection (viewer, ✎ on); cancels a dialog |
+| ? question mark | what can I do here? (viewer, ✎ on) |
+| ✓ tick | confirms a dialog; hands in a quiz |
+| ← sweep left, open hand | **back**, on every screen but the quiz, calibration and welcome |
+| → sweep right, open hand | **forward**, to the screen Back just left |
 
-A stroke ends when the pen has moved far enough and then stops for a quarter of
-a second. In the viewer strokes wait behind the ✎ button, because pinch and
-fist already mean zoom and rotate there.
+## How to sweep
+
+Open your hand, palm to the camera, and move it **quickly and level** across about
+a fifth of the camera's view: to your left for back, to your right for forward.
+It doesn't matter how the sweep ends; your hand can stop, drop or leave the
+picture. With one hand and no pen, the same hand sweeps.
+
+Getting this reliable took the same kind of fixes as the pen. A simulation showed
+three causes of failure: the swipe had to cover 30 % of the view, it was lost if
+the hand left the camera or dropped at the end, and with one hand up sweeps were
+off. Now all twelve simulated cases are recognised 37 to 40 times in 40. To keep
+false sweeps down only an open hand is followed (a fist turning the model never
+counts), and the sweep must be quick (`min_speed`) and nearly level
+(`max_slope`). The numbers are in `actions: hand:` in the config.
+
+## How to draw one
+
+1. **Open a module and press ✎** in the tools. In the viewer strokes wait behind
+   this button, because pinch and fist already mean zoom and rotate there. The
+   pen now leaves a fading line, so you can see what you draw.
+2. **Draw the shape big**, at least a quarter of the screen across, in one go, in
+   under three seconds. You don't need to pause before starting.
+3. **Hold the pen still** for a moment. That is the end of the stroke.
+4. **Look where you drew.** A recognised stroke shows its symbol and what it did,
+   in green. A near miss says what it looked like and what to change.
+
+In a confirm dialog, and after handing in a quiz, a tick works without ✎.
+
+## Where a stroke starts and ends
+
+It **ends** when the pen has moved far enough and then stops for a quarter of a
+second.
+
+Where it **starts** is harder: nobody pauses before drawing, they move the pen to
+the start and carry straight on. So every point in the last three seconds is
+tried as the start, and the one whose path matches best wins. A frame where the
+camera lost the pen is skipped, unless the pen is gone for more than 0.3 s.
+
+Both were found the hard way. No stroke was recognised in any real session, and
+a simulation showed why: with the move to the start included, 0 circles in 40
+matched; with 3 % of frames lost, 6 in 40. After the change: 40 in 40 for both,
+and no false strokes in a minute of ordinary pointing.
 
 ---
 
@@ -212,14 +252,14 @@ cd frontend && npx playwright test attention strokes
 
 By hand: [scenario 5, sitting the quiz](../../deliverables/01-user-scenarios/05-sitting-the-quiz.md).
 
-## Limits to say out loud
+## Limits
 
 * A webcam gives about a hand's width of accuracy. That is enough for "looking
   at the model" or "looking away", not for a word.
 * Moving the laptop or your chair spoils the calibration.
 * It measures attention, not cheating. The teacher's page says so.
 
-## Questions you may be asked
+## Design questions
 
 **Why not a neural network for gaze?** It would need data we do not have, and
 would still need calibrating to each person. A small regression is enough for

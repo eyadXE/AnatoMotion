@@ -53,5 +53,14 @@ frontend/playwright-report/
 !deliverables/**/*.pdf
 !deliverables/**/*.docx
 
+# Submitted course reports, and the scripts that build them: kept locally
+deliverables/AnatoMotion_*_Report.*
+tools/build_report.py
+tools/build_brief.py
+paper/
+
+# Tool caches
+.ruff_cache/
+
 # Left by LibreOffice while a document is open
 .~lock.*#

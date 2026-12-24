@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { giveModule, openModule, resetModules, startSignedIn, tap } from './helpers';
+import { Signals } from './signals';
 
 /**
  * Item 5 end to end: air-drawn strokes, recognised by $1, act on the app.
@@ -23,13 +24,49 @@ test('strokes act only where the screen binds them, and the legend says so', asy
   await page.keyboard.press('1'); // circle
   await expect(page.getByRole('button', { name: /My modules/ })).toBeVisible();
 
-  // Nor does the module list: the right sweep used to be Back here, and Back
-  // is a button now.
-  await tap(page, /My modules/);
-  await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
+  // Nothing to go back to or forward to from the start menu, so no sweeps.
+  await expect(page.getByText('Sweep your hand left')).toBeHidden();
   await expect(page.getByText('Sweep your hand right')).toBeHidden();
-  await page.keyboard.press('5');
-  await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible();
+});
+
+test('an open-hand sweep goes back, and the other way goes forward again', async ({ page, request }) => {
+  await resetModules(request);
+  await giveModule(request, 'karim', 'brain', { quiz: true });
+  await startSignedIn(page, request, 'karim', 'study123');
+  const modules = page.getByRole('heading', { name: 'My modules' });
+  const menu = page.getByRole('button', { name: /My modules/ });
+
+  await tap(page, /My modules/);
+  await expect(modules).toBeVisible();
+  await expect(page.getByText('Sweep your hand left')).toBeVisible();
+  await expect(page.getByText('Sweep your hand right')).toBeHidden(); // nowhere to go forward yet
+  await tap(page, /Open the Brain module/);
+  await expect(page.getByText('Brain module')).toBeVisible({ timeout: 20_000 });
+
+  await page.keyboard.press('6'); // sweep left: back to the list
+  await expect(modules).toBeVisible();
+  await page.keyboard.press('6'); // and back to the start menu
+  await expect(menu).toBeVisible();
+  await expect(page.getByText('Sweep your hand right')).toBeVisible();
+  await page.keyboard.press('5'); // sweep right: forward to the list
+  await expect(modules).toBeVisible();
+  await page.keyboard.press('5'); // and on to the module
+  await expect(page.getByText('Brain module')).toBeVisible({ timeout: 20_000 });
+
+  // Going somewhere new forgets the way forward, as a browser does.
+  await page.keyboard.press('6');
+  await expect(modules).toBeVisible();
+  await tap(page, /Open the Brain module/);
+  await expect(page.getByText('Brain module')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Sweep your hand right')).toBeHidden();
+
+  // Never in a quiz: one sweep would walk out of the exam.
+  await tap(page, /Take the quiz/);
+  await tap(page, /Start the quiz/);
+  await expect(page.getByText('Question 1 of')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Sweep your hand left')).toBeHidden();
+  await page.keyboard.press('6');
+  await expect(page.getByText('Question 1 of')).toBeVisible();
 });
 
 test('in the viewer, strokes stay off until Air commands is switched on', async ({ page, request }) => {
@@ -50,13 +87,7 @@ test('in the viewer, strokes stay off until Air commands is switched on', async 
   await page.keyboard.press('4');
   await expect(page.getByText(/Air commands: ◯ reset view/)).toBeVisible();
 
-  // Both sweeps step through the structures now: the right one is the mirror
-  // of the left, which is where it went when it stopped meaning Back.
-  await expect(page.getByText('Sweep your hand right')).toBeVisible();
-  await page.keyboard.press('6');
-  await expect(page.getByText('Selected structure')).toBeVisible({ timeout: 5000 });
-  await page.keyboard.press('5');
-  await expect(page.getByText('Selected structure')).toBeVisible();
+  // A drawn cross clears the selection.
   await page.keyboard.press('3');
   await expect(page.getByText('Organ overview')).toBeVisible({ timeout: 5000 });
 });
@@ -107,4 +138,39 @@ test('the pump works even when there is nothing to open, and says why', async ({
   await page.keyboard.press('p');
   await expect(page.getByRole('heading', { name: 'My modules' })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/your teacher gives these out/i)).toBeVisible();
+});
+
+test('the pen leaves ink, and says what it drew or nearly drew', async ({ page, request }) => {
+  await resetModules(request);
+  await giveModule(request, 'salma', 'heart');
+  const signals = await Signals.on(page);
+  await startSignedIn(page, request, 'salma', 'study123');
+  await openModule(page, /Open the Heart module/);
+  await page.waitForTimeout(2500);
+
+  // No ink where drawing does nothing.
+  await expect(page.getByTestId('ink')).toHaveCount(0);
+  await tap(page, /Air commands off/);
+  await expect(page.getByText(/Air drawing is on/)).toBeVisible();
+  await expect(page.getByTestId('ink')).toBeVisible();
+
+  // Moving the pen leaves a trail.
+  await page.mouse.move(400, 500);
+  await page.mouse.move(700, 650, { steps: 15 });
+  const inked = await page.getByTestId('ink').evaluate((el) => {
+    const c = el as HTMLCanvasElement;
+    return c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  });
+  expect(inked).toBe(true);
+
+  // Nearly a circle: a hint, and the view is not reset.
+  await tap(page, /Zoom in/);
+  signals.send({ type: 'action', name: 'circle', source: 'pen', score: 0.72, accepted: false });
+  await expect(page.getByText(/Almost: that looked a little like a ◯ circle/)).toBeVisible();
+  await expect(page.getByText('1.3×')).toBeVisible();
+
+  // A circle: it says so where it was drawn, and does it.
+  signals.send({ type: 'action', name: 'circle', source: 'pen', score: 0.93, accepted: true });
+  await expect(page.getByTestId('stroke-result')).toHaveText(/◯\s+Reset view/);
+  await expect(page.getByText('1.0×')).toBeVisible();
 });

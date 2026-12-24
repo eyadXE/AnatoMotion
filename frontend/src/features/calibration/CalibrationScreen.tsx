@@ -75,7 +75,7 @@ export function CalibrationScreen() {
 
   const dark = service.status?.lighting === 'dark';
   return (
-    <Screen crumbs={['Setup', 'Calibration']} back={false}>
+    <Screen crumbs={['Setup', 'Calibration']} back={false} sweeps={false}>
       <div className={s.wrap}>
         <ProgressSteps steps={STEPS} current={step} />
         {step === 0 && <PenStep onDone={() => setStep(1)} />}

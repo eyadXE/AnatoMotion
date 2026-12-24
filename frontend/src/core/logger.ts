@@ -25,6 +25,7 @@ export type LogEvent =
   | { event: 'adaptation'; rule: string; because: string }
   // Phase IV item 2: the gesture route versus the object route, timed
   | { event: 'route_start'; method: 'gesture' | 'object' | 'pointer' }
+  | { event: 'stroke'; name: string; source: 'pen' | 'hand'; score: number; accepted: boolean }
   | { event: 'route_open'; method: 'gesture' | 'object' | 'pointer'; module: string; ms: number };
 
 let buffer: Record<string, unknown>[] = [];

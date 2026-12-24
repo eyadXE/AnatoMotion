@@ -158,6 +158,29 @@ on screen because the legend is generated from the bindings.
 
 ---
 
+### Fixed after real use: where a stroke starts, and dropped frames
+
+No stroke was recognised in any real session. A simulation found two causes. The
+move to the starting point was glued onto every shape, because nobody pauses
+first: 0 circles in 40. And one dropped frame threw the stroke away: 6 in 40 with
+3 % of frames lost. Now every point in the last three seconds is tried as a
+start and the best match wins, and gaps under `gap_s` (0.3 s) are ridden through.
+Both cases: 40 in 40, with no false strokes in a minute of ordinary pointing.
+
+The app also shows the pen's path as fading ink while strokes are listened for,
+flashes the symbol in green when one is recognised, and gives a hint for a near
+miss (`near_miss` 0.65 up to `min_score`). A straight move is never a near miss.
+
+### Sweeps are Back and Forward
+
+On every screen but the quiz, calibration and welcome, an open-hand sweep **left
+goes back** and **right goes forward** (`ui/Screen.tsx`, `store.forward()`). The
+hand watcher follows the wrist only while the hand is open, accepts a sweep that
+ends with the hand dropping or leaving the camera (`search_end`), and needs it to
+be quick (`min_speed`) and level (`max_slope`). With one hand and no pen, that
+hand sweeps too: the pen and hand watchers know different strokes, so one movement
+cannot fire twice.
+
 ## 4. Code map
 
 | File | What |

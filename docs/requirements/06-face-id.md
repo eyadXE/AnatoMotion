@@ -98,14 +98,14 @@ The camera still never runs silently: you ask for it, it opens, it closes.
 
 ## 4. No liveness check — stated, not hidden
 
-A blink test was built and then **removed at the team's request**: it got in
+A blink test was built and then **removed on purpose**: it got in
 the way of signing in, which is the thing it was protecting.
 
 The consequence is straightforward and belongs in the report rather than in a
 footnote: **a photograph held up to the camera will sign in.** Face recognition
 here is a convenience that saves typing a password — and since there is no
 password at all, it is the whole front door. For a single-machine classroom
-tool with no sensitive data behind it, the team judged the trade worth making.
+tool with no sensitive data behind it, the trade was judged worth making.
 
 There is a test asserting that a photograph *does* get in, so the limitation is
 recorded in the suite rather than discovered during a demo.
@@ -115,7 +115,7 @@ recorded in the suite rather than discovered during a demo.
 | | |
 |---|---|
 | **What is stored** | 128 numbers per enrolled user, on their account record. An embedding **cannot be turned back into a photograph** — it is a point in a 128-dimensional space, not a compressed image. |
-| **The photo** | A 160×160 avatar is saved as well, because the team chose to show faces in the class list. It lives in `backend/data/avatars/`, is served only to local pages, and is deleted with the account. |
+| **The photo** | A 160×160 avatar is saved as well, because the design is to show faces in the class list. It lives in `backend/data/avatars/`, is served only to local pages, and is deleted with the account. |
 | **Where it goes** | Nowhere. Everything stays on the machine; `backend/data/` is git-ignored. |
 | **Consent** | Opt-in, from Settings, with the copy on screen stating what is kept before you agree. |
 | **Deletion** | *Settings → Delete face data* removes the template and the photo. Deleting the account removes both too. |

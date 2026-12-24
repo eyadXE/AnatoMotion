@@ -162,7 +162,7 @@ export class WsVisionAdapter implements InputAdapter {
         this.setState({ awareness: msg });
         break;
       case 'action':
-        this.emit({ kind: 'action', name: msg.name, source: msg.source, score: msg.score });
+        this.emit({ kind: 'action', name: msg.name, source: msg.source, score: msg.score, accepted: msg.accepted !== false });
         break;
       case 'face':
         for (const cb of this.faceListeners) cb(msg);

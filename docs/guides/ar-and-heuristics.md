@@ -1,6 +1,6 @@
-# Mohamed — AR display, and the heuristic evaluation
+# AR display, and the heuristic evaluation
 
-Read [the shared page](../README.md) first for how the app fits together.
+Read [the shared page](README.md) first for how the app fits together.
 
 1. **AR.** The organ stands still in the camera picture, and you turn it and zoom
    it with your hand. It can also stand on an organ card and follow it.
@@ -43,7 +43,7 @@ time for the hands.
 
 ```mermaid
 flowchart LR
-  A[Camera frame] --> B[Which card?<br/>Zeyad's CNN]
+  A[Camera frame] --> B[Which card?<br/>The card CNN]
   B --> C[Four corners<br/>by colour]
   C --> D[Position and angle<br/>solvePnP]
   D --> E[Smoothing]
@@ -104,7 +104,7 @@ Each organ's real size is in
 
 ## How it plugs in
 
-* The card is recognised by [Zeyad's detector](../Zeyad-object-detection/README.md).
+* The card is recognised by [the card detector](object-detection.md).
   The same card opens a module on the start menu and holds the organ in AR.
 * Following a card, the card decides the organ: with the heart lesson open, a brain card shows a
   brain.
@@ -149,11 +149,9 @@ attached to the room, and following a card it can still wobble. The single most
 serious finding is tired arms, severity 3, which comes with any mid-air
 interface.
 
-**Before you hand it in:** the severities are a draft, made from the code, the
-tests and our own use. Open the app, go through the list, and change any number
-you disagree with in `HEURISTICS` at the top of the script. Running it again
-recalculates everything. The method asks for several evaluators, so ask two
-teammates to do the same.
+**How to read the score:** the severities come from one evaluation pass, based on the code, the
+tests and use of the app. The method asks for several evaluators, so treat it as a first estimate.
+The numbers live in `HEURISTICS` at the top of the script; running it again recalculates everything.
 
 ---
 
@@ -167,7 +165,7 @@ cd frontend && npx playwright test ar
 
 By hand: [scenario 4, studying with AR](../../deliverables/01-user-scenarios/04-studying-with-ar.md).
 
-## Limits to say out loud
+## Limits
 
 * A hand in front of the organ does not hide it.
 * Real size is only right if the card is really 12 cm tall. If you print it at
@@ -175,7 +173,7 @@ By hand: [scenario 4, studying with AR](../../deliverables/01-user-scenarios/04-
 * The camera picture arrives slightly later than the pose, so on a fast movement
   the organ can lead the card.
 
-## Questions you may be asked
+## Design questions
 
 **Is it real AR without a headset?** With ▣ Card on, yes: a virtual object fixed to
 a real one, in 3D, live. Standing still, the organ is placed over the live picture

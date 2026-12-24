@@ -307,7 +307,7 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
     assumed hand size, so its confidence is fixed lower.
 93. **`SOLVEPNP_IPPE_SQUARE`,** the solver made for four coplanar points on a square: faster and
     better conditioned than the general iterative one.
-94. **Detector parameters are tuned for a phone screen**, which is how the team will show the
+94. **Detector parameters are tuned for a phone screen**, which is how a demo will show the
     marker: a wider adaptive-threshold sweep and sub-pixel corner refinement, because screens are
     glossy and backlit.
 95. **The OpenCV → three.js flip is one matrix premultiply**, not hand-flipped quaternion
@@ -413,7 +413,7 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 126. **`/api/session/start` is no longer authenticated.** The welcome screen needs a camera preview
      *before* anyone can sign in, because the face is the sign-in. Local origins only, as
      everywhere else; a foreign page still gets 403, and there is a test for it.
-127. **No fallback if recognition fails** (the team's choice): you try again. The screen says what
+127. **No fallback if recognition fails** (by design): you try again. The screen says what
      usually fixes it - light, no hat or sunglasses, arm's length away.
 128. **Face controls are gone from Settings.** Enrolment now happens at sign-up, and a "delete my
      face data" button would have deleted the only way that person can get back in.
@@ -687,3 +687,15 @@ Running log of choices the spec leaves open or that deviate from it (SPEC header
 207. **In the still AR view the organ stands left of centre and a little smaller.** The person is in
      the middle of the camera picture and wants to see both. The camera's view is shifted, not the
      organ, so it turns about its own middle and pointing at a structure still works.
+208. **A stroke's start is searched for, and short tracking gaps are ridden through.** Taking the
+     last few seconds whole included the move to the starting point, and one lost frame discarded
+     the stroke; no stroke was ever recognised in use. Every point is now tried as the start.
+209. **The pen leaves ink where strokes are listened for, and near misses are explained.** Drawing
+     in the air with nothing to see gave no way to learn what the recognizer wanted.
+210. **Back and forward are open-hand sweeps again, on every screen but the quiz.** They are $1 strokes now, not the removed swipe gesture: open hand only, quick, level, and
+     recognised however the sweep ends. The opposite sweep undoes an accidental one.
+211. **The card gate closes the ring on a small copy of the mask.** The elliptical closing grew with
+     the card and dominated the cost of the gate. A rectangular kernel was four times faster but
+     fitted the card slightly worse, so it was rejected. Closing at 240 px only decides which pixels
+     belong together; the corners still come from the full-resolution mask. On simulated 720 px
+     frames the 95th percentile fell from 20.7 to 5.4 ms and the mean IoU rose from 0.813 to 0.840.

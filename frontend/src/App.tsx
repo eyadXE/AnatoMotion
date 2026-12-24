@@ -12,6 +12,7 @@ import { log } from './core/logger';
 import { AdaptiveBanner } from './ui/AdaptiveBanner';
 import { DwellCursor } from './ui/DwellCursor';
 import { FocusMessage } from './ui/FocusMessage';
+import { InkTrail } from './ui/InkTrail';
 import { Banners, ConfirmDialog, HoldProgress, PauseOverlay, Toast } from './ui/Overlays';
 import './core/logger';
 
@@ -202,6 +203,7 @@ export function App() {
       <PauseOverlay />
       <ConfirmDialog />
       <Toast />
+      <InkTrail />
       <DwellCursor />
     </>
   );

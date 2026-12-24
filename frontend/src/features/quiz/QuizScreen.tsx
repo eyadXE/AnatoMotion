@@ -286,7 +286,7 @@ export function QuizScreen() {
 
   if (error) {
     return (
-      <Screen crumbs={['Module']}>
+      <Screen sweeps={false} crumbs={['Module']}>
         <div className={s.result}>
           <p className={s.scoreSub}>{error}</p>
           <GestureButton id="quiz:back" label="Back" icon="◀" variant="primary" onSelect={back} />
@@ -305,7 +305,7 @@ export function QuizScreen() {
    */
   if (!started && !error && questions.length > 0) {
     return (
-      <Screen crumbs={['Module', module?.name ?? '…', 'Before you start']}>
+      <Screen sweeps={false} crumbs={['Module', module?.name ?? '…', 'Before you start']}>
         <div className={s.gate}>
           <h1>{module?.name} quiz</h1>
           <p>
@@ -349,7 +349,7 @@ export function QuizScreen() {
   if (done && !handedIn && !closed) {
     const answered = answers.length;
     return (
-      <Screen crumbs={['Module', module?.name ?? '…', 'Hand in']}>
+      <Screen sweeps={false} crumbs={['Module', module?.name ?? '…', 'Hand in']}>
         <div className={s.result}>
           <div className={s.score}>✓</div>
           <p className={s.scoreSub}>
@@ -374,7 +374,7 @@ export function QuizScreen() {
     const score = answers.filter((a) => a.correct).length;
     const report = focus.current.report();
     return (
-      <Screen crumbs={crumbs}>
+      <Screen sweeps={false} crumbs={crumbs}>
         <div className={s.result}>
           <div className={s.score}>
             {score}/{questions.length}
@@ -435,7 +435,7 @@ export function QuizScreen() {
   }
 
   return (
-    <Screen crumbs={crumbs}>
+    <Screen sweeps={false} crumbs={crumbs}>
       <div className={s.wrap}>
         <div className={s.head}>
           <div className={s.dots} aria-hidden>

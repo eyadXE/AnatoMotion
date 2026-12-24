@@ -481,7 +481,7 @@ Run hands (CPU) and YOLO (GPU) in **separate threads** against the latest frame.
   "sources":["Gray's Anatomy for Students, 4th ed."], "reviewedBy": null }
 ```
 - The 3D picking key is `meshNames`. A mesh with no part entry is non-interactive. It shows no hover, because a missing hover is better than a misleading one.
-- The **v1 content minimum** is the organ overview plus **4–6 parts per organ**. Text is written or checked by the team's medical-student collaborator, who fills in `reviewedBy`.
+- The **v1 content minimum** is the organ overview plus **4–6 parts per organ**. Text is written or checked by a medical expert, who fills in `reviewedBy`.
 
 ### 8.2 3D assets (verified 2026-10-16)
 
@@ -619,7 +619,7 @@ Logging works like this:
 ---
 
 ## 14. Open questions (resolve before or while building)
-1. Final app name, and the team member names and IDs for the About screen.
-2. Pen and tip color, once the team picks one physical pen (default: neon-green cap).
+1. Final app name for the About screen.
+2. Pen and tip color, once one physical pen is chosen (default: neon-green cap).
 3. Which 4–6 parts per organ get written first, chosen by the medical-student collaborator.
 4. Does the course require Unity in later phases? If so, L4–L6 get a Unity port that reuses the same WS protocol (§6.2). No backend change is needed.

@@ -262,7 +262,5 @@ times.
 
 | | |
 |---|---|
-| [`07-assigned-work.png`](../screenshots/07-assigned-work.png) | the assignment strip in the viewer |
 | [`08-quiz-choice.png`](../screenshots/08-quiz-choice.png) | a quiz question answered by pointing |
-| [`09-quiz-point.png`](../screenshots/09-quiz-point.png) | quiz mode: names hidden, with the reason announced |
 | [`10-lecture-mode.png`](../screenshots/10-lecture-mode.png) | lecture layout |

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useApp } from '../../core/store';
 import { GestureButton } from '../../ui/GestureButton';
 import s from './Viewer.module.css';
 import { useViewer, ZOOM_MAX, ZOOM_MIN } from './viewerStore';
@@ -125,7 +126,14 @@ export function ViewTools({ hasShells }: { hasShells: boolean }) {
         label="✎"
         ariaLabel={airCommands ? 'Air commands on: turn off' : 'Air commands off: turn on'}
         selected={airCommands}
-        onSelect={() => set({ airCommands: !airCommands })}
+        onSelect={() => {
+          set({ airCommands: !airCommands });
+          if (!airCommands) {
+            useApp.getState().showToast(
+              'Air drawing is on. Draw a shape big with the pen, then hold still: ◯ reset view · ✗ clear · ? help · sweep your open hand ← back, → forward.',
+            );
+          }
+        }}
       />
       <GestureButton
         id="viewer:auto-rotate"

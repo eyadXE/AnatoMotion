@@ -169,9 +169,9 @@ With `--dev`: mouse = pen, left click = pinch-tap, wheel = zoom, right-drag =
 rotate, **M** or **T** = thumbs-up (the menu), **P** = the hand pump.
 
 ```bash
-cd backend  && uv run pytest                      # 318 tests
-cd frontend && npm test && npm run typecheck      # 105 tests
-cd frontend && npm run test:e2e                   # 16 browser tests
+cd backend  && uv run pytest                      # 465 tests
+cd frontend && npm test && npm run typecheck      # 141 tests
+cd frontend && npm run test:e2e                   # 30 browser tests
 ```
 
 The tests are also the best documentation of the rules: `test_accounts.py` states

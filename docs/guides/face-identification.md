@@ -1,6 +1,6 @@
-# Badr — Face identification
+# Face identification
 
-Read [the shared page](../README.md) first for how the app fits together.
+Read [the shared page](README.md) first for how the app fits together.
 
 There are no usernames and no passwords, because there is no keyboard. You look
 at the camera, and the app knows who you are.
@@ -84,10 +84,10 @@ sequenceDiagram
 
 ## How it plugs in
 
-* It creates the account that everything in [Amr's part](../Amr-crud-context-anova/README.md)
+* It creates the account that everything in [the account system](accounts-context-experiment.md)
   belongs to: modules, results, progress.
 * Signing in loads the person's profile, including
-  [Eyad's gaze calibration](../Eyad-gaze-and-dollar/README.md), so they do it
+  [the gaze calibration](gaze-and-strokes.md), so they do it
   only once.
 * It is separate from the face thread that reads expression and gaze. That one
   asks *what is this face doing*; this one asks *whose is it*, and only when
@@ -113,14 +113,14 @@ By hand: [scenario 1, signing up](../../deliverables/01-user-scenarios/01-first-
 The tests check every decision using made-up 128-number faces. They cannot check
 that it knows *your* face; only signing up can.
 
-## Limits to say out loud
+## Limits
 
 * **A photograph will sign in.** We built a blink test and removed it, because
   it got in the way of signing in. There is a test that records this on purpose.
 * There is no other way in. If the camera cannot see you, move or add light.
 * Fine for a classroom tool. Not for anything that needs real security.
 
-## Questions you may be asked
+## Design questions
 
 **Detection or recognition?** Detection says *there is a face here* (YuNet).
 Recognition says *whose* (SFace).

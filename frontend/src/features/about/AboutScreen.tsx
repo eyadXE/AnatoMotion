@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { APP_NAME, COURSE, TEAM } from '../../app.config';
+import { APP_NAME, AUTHOR, COURSE } from '../../app.config';
 import { contentUrl } from '../../core/content';
 import { useApp } from '../../core/store';
 import { useScreen } from '../../core/useScreen';
@@ -48,14 +48,8 @@ export function AboutScreen() {
             A study tool for medical students to explore 3D organs without keyboard, mouse or touch: the pen in your
             dominant hand is the pointer, your other hand makes the gestures.
           </p>
-          <h2>Team</h2>
-          <ul className={s.team}>
-            {TEAM.map((m) => (
-              <li key={m.name}>
-                <b>{m.name}</b> <span>{m.id}</span> {m.role && <em>{m.role}</em>}
-              </li>
-            ))}
-          </ul>
+          <h2>Author</h2>
+          <p>{AUTHOR}</p>
           <p className={s.muted}>{COURSE}</p>
           {study && (
             <div className={s.study}>
@@ -84,7 +78,7 @@ export function AboutScreen() {
             Sources: {[...new Set(credits.map((c) => `${c.source} (${c.url})`).filter((x) => !x.includes('—')))].join('; ')}
           </p>
           <p className={s.muted}>
-            Anatomy text is a draft and has not yet been reviewed by the team's medical-student collaborator.
+            Anatomy text is a draft and has not yet been reviewed by a medical expert.
           </p>
         </section>
       </div>

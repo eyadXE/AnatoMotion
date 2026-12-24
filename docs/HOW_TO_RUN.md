@@ -3,7 +3,6 @@
 ## Start it
 
 ```bash
-cd /home/pc/Desktop/HCI_project
 scripts/dev.sh
 ```
 
@@ -109,7 +108,8 @@ Three things worth knowing:
 | ✊ Fist and move | Rotate the model |
 | 👍 **Thumbs-up, held still 0.7 s** | **The menu.** Inside a dialog it confirms instead |
 | ✊ **Open, close, open** | Your modules (student start menu) |
-| ◯ ✓ ✗ ? ← → drawn in the air | Screen-specific; the legend says which |
+| ◯ ✓ ✗ ? drawn with the pen | In the viewer, press ✎ first. Draw big, then hold still; the pen leaves ink |
+| ← → quick sweep of the open hand | Back and forward, on every screen but the quiz |
 
 ## The AR view
 

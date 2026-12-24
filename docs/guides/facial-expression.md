@@ -1,6 +1,6 @@
-# Fahd — Facial expression detection
+# Facial expression detection
 
-Read [the shared page](../README.md) first for how the app fits together.
+Read [the shared page](README.md) first for how the app fits together.
 
 The camera reads the student's expression while they study, shows them what it
 read, and changes the screen when that helps.
@@ -108,10 +108,10 @@ much beside the text. One message is seen, and then it is gone.
 
 ## How it plugs in
 
-* It shares the face thread with [Eyad's gaze tracking](../Eyad-gaze-and-dollar/README.md).
+* It shares the face thread with [gaze tracking](gaze-and-strokes.md).
   One MediaPipe run gives both.
 * It sends `expression` and `confidence` in the `face` message.
-* The rules live in the same table as [Amr's context rules](../Amr-crud-context-anova/README.md).
+* The rules live in the same table as [the context rules](accounts-context-experiment.md).
   Every rule announces itself and can be switched off in Settings.
 * In a quiz, a question the student looked confused on is marked, and the
   teacher sees "stuck on q3". That is one mark per question, not a recording.
@@ -130,7 +130,7 @@ By hand: [scenario 7, focus and expressions](../../deliverables/01-user-scenario
 `backend/config/default.yaml` under `affect:` and restart. The tests use typical
 numbers; the only real check is a real face in front of a camera.
 
-## Limits to say out loud
+## Limits
 
 * These are **expressions, not emotions**. The same face can mean different
   things in different people (Barrett et al., 2019). That is why the badge says
@@ -138,7 +138,7 @@ numbers; the only real check is a real face in front of a camera.
 * Glasses, a beard, or poor light make the small movements harder to read.
 * No picture of the face is kept.
 
-## Questions you may be asked
+## Design questions
 
 **Did you train a model?** Not for the app. MediaPipe gives the measurements,
 and rules we can explain turn them into states.

@@ -79,7 +79,7 @@ if identifier.match(result["embedding"], enrolled) is not None:
 ```
 
 **If it does not recognise you, you try again.** There is no password to fall
-back to — the team's decision — so the screen says what usually fixes it: more
+back to — by design — so the screen says what usually fixes it: more
 light, no hat or sunglasses, about an arm's length away.
 
 ### The camera is open before anyone is signed in
@@ -197,8 +197,8 @@ asserts its exact key set — so `faceTemplate` cannot leak by a later change.
 ## 6. What this costs, said plainly
 
 * **No password means no second factor.** If the camera cannot see you, you
-  cannot get in. The team chose retry-only over any fallback.
-* **There is no liveness check** (also removed at the team's request), so a
+  cannot get in. The design is retry-only over any fallback.
+* **There is no liveness check** (also removed by design), so a
   photograph held up to the camera will sign in. See
   [06-face-id.md §4](06-face-id.md).
 * **Anyone can claim the teacher role**, because the access code that used to

@@ -576,7 +576,7 @@ async def test_signing_up_needs_a_role(face_setup):
 
 
 async def test_a_photograph_can_sign_in_and_that_is_accepted(face_setup):
-    """There is no liveness check, by the team's choice.
+    """There is no liveness check, by design.
 
     This test exists so the limitation is recorded rather than discovered: a
     photograph held up to the camera is indistinguishable from the person, and
